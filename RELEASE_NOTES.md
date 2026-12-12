@@ -1,10 +1,22 @@
-# Release Notes — `go-flowAPI` (`v1.5.1`)
+# Release Notes — `go-flowAPI` (`v1.5.2`)
+
+## Release Notes (`v1.5.2`) — Apache Kafka Integration (`flow v1.5.2`)
+
+### Added & Updated
+- Upgraded `github.com/etl-madness/flow` to `v1.5.2` (`go.mod`, `product_version.json`), adding native `<kafka operation="read|write">` execution and AST validation across `/api/v1/validate`, `/api/v1/execute`, and `/api/v1/execute/stream`.
+- Synced bundled `xsd/pipeline.xsd` with `flow v1.5.2` (`KafkaType` and `<kafka>` placement in `<flow>`, `<preflight>`, `<group>`, `<parallel>`, `<if>`, `<foreach>`, `<while>`, and `<lock>`).
+- Extended `DatabaseSink.registerNodesRecursive` and `nodeIdentityFromAST` in `telemetry.go` to register database targets (`db="..."`) and `"kafka"` node identities for `<kafka>` steps, and updated `formatScriptResults` in `executor.go` to format string `ReturnCode` error diagnostics cleanly across `markdown`, `text`, and `csv` outputs.
+- Added `kafka_pipeline_test.go` covering XSD/AST validation, variable round-trips (including tombstones and headers), SQLite outbox writes and transactional `<group transaction="true">` reads with rollback redelivery, SSE streaming, `-data-dir` TLS file path confinement, and `pipeline_events` telemetry.
+
+---
 
 ## Release Notes (`v1.5.1`) — `flow v1.5.1` Engine Upgrade, Standardized Variable Attributes, XSD Bundle & Distributed Lock Table
 
-### Fixed 
+### Fixed
 - Upgraded `github.com/etl-madness/flow` to `v1.5.1` to address minor bug fixes and improvements in `<if>` when using `condition` expressions such as ` evaluation for >, <, >=, <=, ==, and !=, including {{Variable}} interpolation.`.
-- 
+
+---
+
 ## Release Notes (`v1.5.0`) — `flow v1.5.0` Engine Upgrade, Standardized Variable Attributes, XSD Bundle & Distributed Lock Table
 
 ### Overview

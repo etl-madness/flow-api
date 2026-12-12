@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pipeline name="condition_expression_example"
+          description="Demonstrates a numeric condition expression using a pipeline variable.">
+  <variables>
+    <variable name="PendingRecords" type="int" value="1200"/>
+  </variables>
+
+  <flow>
+    <if id="CheckThreshold" condition="{{PendingRecords}} > 1000">
+      <then>
+        <file_save id="HighPriorityBatchWorker"
+                   file="high-priority-batch.txt">Process high-priority batch</file_save>
+      </then>
+      <else>
+        <file_save id="StandardBatchWorker"
+                   file="standard-batch.txt">Process standard batch</file_save>
+      </else>
+    </if>
+  </flow>
+</pipeline>

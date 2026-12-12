@@ -1398,13 +1398,13 @@ func formatScriptResults(format string, results []flow.ScriptResult) string {
 		buf.WriteString("| Script ID | Return Code | Duration | Output |\n|---|---|---|---|\n")
 		for _, r := range results {
 			out := strings.ReplaceAll(r.ResultsString, "\n", " ")
-			fmt.Fprintf(&buf, "| %s | %d | %v | %s |\n", r.ScriptID, r.ReturnCode, r.Duration, out)
+			fmt.Fprintf(&buf, "| %s | %v | %v | %s |\n", r.ScriptID, r.ReturnCode, r.Duration, out)
 		}
 		return buf.String()
 	case "text":
 		var buf bytes.Buffer
 		for _, r := range results {
-			fmt.Fprintf(&buf, "[%s] (rc=%d, duration=%v): %s\n", r.ScriptID, r.ReturnCode, r.Duration, r.ResultsString)
+			fmt.Fprintf(&buf, "[%s] (rc=%v, duration=%v): %s\n", r.ScriptID, r.ReturnCode, r.Duration, r.ResultsString)
 		}
 		return buf.String()
 	case "csv":
@@ -1412,7 +1412,7 @@ func formatScriptResults(format string, results []flow.ScriptResult) string {
 	default:
 		var buf bytes.Buffer
 		for _, r := range results {
-			fmt.Fprintf(&buf, "%s,%d,%v,%s\n", r.ScriptID, r.ReturnCode, r.Duration, r.ResultsString)
+			fmt.Fprintf(&buf, "%s,%v,%v,%s\n", r.ScriptID, r.ReturnCode, r.Duration, r.ResultsString)
 		}
 		return buf.String()
 	}
