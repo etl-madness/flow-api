@@ -13,7 +13,12 @@ RUN go mod download
 # Copy go-flowAPI source and compile static binary
 COPY . .
 ARG FLOW_EXTRA_LDFLAGS=""
-RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w ${FLOW_EXTRA_LDFLAGS}" -o /out/go-flowAPI .
+RUN EXTRA_LDFLAGS="${FLOW_EXTRA_LDFLAGS}" \
+    && case "$EXTRA_LDFLAGS" in \
+         \'*\') EXTRA_LDFLAGS="${EXTRA_LDFLAGS#\'}"; EXTRA_LDFLAGS="${EXTRA_LDFLAGS%\'}" ;; \
+         \"*\") EXTRA_LDFLAGS="${EXTRA_LDFLAGS#\"}"; EXTRA_LDFLAGS="${EXTRA_LDFLAGS%\"}" ;; \
+       esac \
+    && CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w ${EXTRA_LDFLAGS}" -o /out/go-flowAPI .
 
 # Stage 2: Runtime image with .NET SDK and PowerShell
 FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine3.24

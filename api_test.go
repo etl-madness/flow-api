@@ -1881,6 +1881,11 @@ func TestDBTelemetryAndConfigDialects(t *testing.T) {
 		{Kind: flow.NodeIf, GroupID: "if1"},
 		{Kind: flow.NodeForEach, GroupID: "fe1"},
 		{Kind: flow.NodeWhile, GroupID: "w1"},
+		{Kind: flow.NodeLock, Lock: &flow.LockElement{ID: "lk1", DBName: "lock_db"}},
+		{Kind: flow.NodeHDFS, HDFS: &flow.HDFSElement{ID: "hd1", DBName: "hdfs_db"}},
+		{Kind: flow.NodeHadoopJob, HadoopJob: &flow.HadoopJobElement{ID: "hj1"}},
+		{Kind: flow.NodeKafka, Kafka: &flow.KafkaElement{ID: "kf1", DBName: "kafka_db"}},
+		{Kind: flow.NodeKafka},
 		{Kind: flow.NodeKind(999)},
 	}
 	sink := NewDatabaseSink(nil, "postgres", true, true)
