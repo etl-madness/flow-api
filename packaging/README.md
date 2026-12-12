@@ -183,6 +183,21 @@ On Windows PowerShell (builds `.zip` with zero extra tools, builds `.msi` into `
 .\packaging\scripts\Build-Windows.ps1 -Format all -Arch both
 ```
 
+For Windows PowerShell builds, the version comes from `-Version`, then
+`$env:VERSION`, then the latest reachable Git tag. Artifact filenames preserve
+a leading `v`, if supplied. MSI product versions are numeric and omit the leading
+`v` and any prerelease or build suffixes.
+
+Set optional Go linker flags without literal outer quotes, for example:
+
+```powershell
+$env:FLOW_EXTRA_LDFLAGS = '-X github.com/etl-madness/flow.DefaultSchema=etl'
+```
+
+The PowerShell builders also accept a single `-X` assignment accidentally
+wrapped in literal quotes. Quotes needed within individual linker arguments
+are passed through unchanged.
+
 From Linux/macOS/FreeBSD (cross-compiles `.zip`, builds `.msi` if `wixl`/`wix` is installed, and generates WinGet YAML manifests):
 ```sh
 sh ./packaging/scripts/build-windows.sh amd64

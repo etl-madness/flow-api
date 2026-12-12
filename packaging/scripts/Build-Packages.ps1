@@ -28,12 +28,13 @@ param(
 $ErrorActionPreference = "Stop"
 
 $ScriptsDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+. (Join-Path $ScriptsDir "LinkerFlags.ps1")
 $PackagingDir = Split-Path -Parent $ScriptsDir
 $RepoRoot = Split-Path -Parent $PackagingDir
 $BuildRoot = Join-Path $PackagingDir "build"
 $DistDir = Join-Path $PackagingDir "dist"
 
-if ([string]::IsNullOrWhiteSpace($Version)) {
+if ([string]::IsNullOrWhiteSpace($Version) -and $Target -notin @("windows", "winget", "msi", "zip")) {
     try {
         $rawTag = git -C $RepoRoot describe --tags --abbrev=0 2>$null
         if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace($rawTag)) {
@@ -87,7 +88,7 @@ function Build-GoBinary {
 
         $ldflags = "-s -w"
         if (-not [string]::IsNullOrWhiteSpace($env:FLOW_EXTRA_LDFLAGS)) {
-            $ldflags = "$ldflags $($env:FLOW_EXTRA_LDFLAGS)"
+            $ldflags = "$ldflags $(Get-FlowExtraLinkerFlags $env:FLOW_EXTRA_LDFLAGS)"
         }
         go build -trimpath -ldflags="$ldflags" -o (Join-Path $OutDir "go-flowAPI") .
         if ($LASTEXITCODE -ne 0) { throw "go build failed for go-flowAPI ($GoOS/$GoArch)" }

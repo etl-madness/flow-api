@@ -8,6 +8,10 @@
 - Extended `DatabaseSink.registerNodesRecursive` and `nodeIdentityFromAST` in `telemetry.go` to register database targets (`db="..."`) and `"kafka"` node identities for `<kafka>` steps, and updated `formatScriptResults` in `executor.go` to format string `ReturnCode` error diagnostics cleanly across `markdown`, `text`, and `csv` outputs.
 - Added `kafka_pipeline_test.go` covering XSD/AST validation, variable round-trips (including tombstones and headers), SQLite outbox writes and transactional `<group transaction="true">` reads with rollback redelivery, SSE streaming, `-data-dir` TLS file path confinement, and `pipeline_events` telemetry.
 
+### Fixed
+- Corrected Windows package version resolution to prefer `-Version`, `VERSION`, or the latest reachable Git tag, preserve a leading `v` in artifact filenames, and reject MSI versions outside Windows Installer limits.
+- Normalized accidentally quoted single `-X` linker assignments in PowerShell package builds so configured Go linker overrides are applied.
+
 ---
 
 ## Release Notes (`v1.5.1`) — `flow v1.5.1` Engine Upgrade, Standardized Variable Attributes, XSD Bundle & Distributed Lock Table
