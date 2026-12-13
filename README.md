@@ -1,16 +1,16 @@
-# `go-flowAPI` — Orchestration, Artifact CRUD, Execution & Telemetry REST API (`v1.5.2`)
+# `go-flowAPI` — Orchestration, Artifact CRUD, Execution & Telemetry REST API (`v1.5.3`)
 
-> **Version:** `1.5.2` | **Core Engine:** `github.com/etl-madness/flow v1.5.2` | **OpenAPI 3.0.3:** `/api/v1/openapi.json` | **Swagger UI:** `/swagger/`  
+> **Version:** `1.5.3` | **Core Engine:** `github.com/etl-madness/flow v1.5.3` | **OpenAPI 3.0.3:** `/api/v1/openapi.json` | **Swagger UI:** `/swagger/`  
 > **Companion Studio UI:** `FlowUI` | **Release Notes:** [`RELEASE_NOTES.md`](./RELEASE_NOTES.md) | **Online Docs:** [etl-madness.github.io/flow-docs](https://etl-madness.github.io/flow-docs/)
 
 **`go-flowAPI`** is the centralized REST and Server-Sent Events (SSE) API gateway for the **ETL Madness Flow Ecosystem**. It provides database-backed artifact CRUD and file upload (`pipelines`, `options`, `configs`), reusable non-runnable templates, synchronous and live-streaming pipeline execution with per-job sandboxed workspaces, granular user/group pipeline ACLs, cryptographic utilities, Active Directory Kerberos integration, and full audit/telemetry logging across **SQL Server, PostgreSQL, MySQL/MariaDB, SQLite, and Oracle**.
 
 ---
 
-## What's New in `v1.5.2`
+## What's New in `v1.5.3`
 
-- **Apache Kafka Integration (`<kafka>` via `github.com/etl-madness/flow v1.5.2`)**: Supports bounded `<kafka operation="read|write">` steps across `/api/v1/validate`, `/api/v1/execute`, and `/api/v1/execute/stream`, including JSON message envelope variables, database-backed reads (`target_table` with deferred offset commits after `<group transaction="true">` SQL commits) and `SELECT` outbox writes, TLS/mTLS & SASL (`PLAIN`, `SCRAM-SHA-256`, `SCRAM-SHA-512`), per-job `-data-dir` TLS certificate path confinement, bundled `xsd/pipeline.xsd` `KafkaType` validation, and `kafka` node telemetry in `pipeline_events`.
-- **Upgraded to `github.com/etl-madness/flow v1.5.0`–`v1.5.2` & Standardized Variable Attributes (`input_variable` / `output_variable`)**: Enforces the canonical `v1.5.x` pipeline XML schema (`xsd/pipeline.xsd`, bundled in `/app/xsd/`) and AST validation across `/api/v1/validate` and `/api/v1/execute`, plus support for `<kafka>`, `<lock>`, `<hdfs>`, `<hadoop_job>`, numeric `<if condition="...">` expressions, and Apache Hive / Impala / Trino drivers.
+- **Apache Kafka Read-Without-Commit & Idle Timeouts (`<kafka>` via `github.com/etl-madness/flow v1.5.3`)**: Supports bounded `<kafka operation="read|write">` steps across `/api/v1/validate`, `/api/v1/execute`, and `/api/v1/execute/stream`, including non-committing reads (`commit_offsets="false"`, both consumer-group peeks and groupless direct partition reads), clean empty-poll timeouts (`idle_timeout` returning `0` messages after broker/group readiness without masking dead brokers), JSON message envelope variables, database-backed reads (`target_table` with deferred offset commits after `<group transaction="true">` SQL commits) and `SELECT` outbox writes, TLS/mTLS & SASL (`PLAIN`, `SCRAM-SHA-256`, `SCRAM-SHA-512`), per-job `-data-dir` TLS certificate path confinement, bundled `xsd/pipeline.xsd` `KafkaType` validation, and `kafka` node telemetry in `pipeline_events`.
+- **Upgraded to `github.com/etl-madness/flow v1.5.0`–`v1.5.3` & Standardized Variable Attributes (`input_variable` / `output_variable`)**: Enforces the canonical `v1.5.x` pipeline XML schema (`xsd/pipeline.xsd`, bundled in `/app/xsd/`) and AST validation across `/api/v1/validate` and `/api/v1/execute`, plus support for `<kafka>`, `<lock>`, `<hdfs>`, `<hadoop_job>`, numeric `<if condition="...">` expressions, and Apache Hive / Impala / Trino drivers.
 - **Distributed Lock Table (`TableLocks` / `flow_locks`) & Extended AST Telemetry (`telemetry.go`, `tables.go`)**: Exposes `TableLocks` (`dbo.flow_locks`) across `-tables-config`, `-print-ddl`, `/api/v1/health`, and `docker/init/*.sql`, and tracks database targets and node telemetry for `<kafka>`, `<lock>`, `<hdfs>`, `<hadoop_job>`, `<kv>`, `<kv_bulk>`, and transactional `<group>` nodes.
 - **Windows / Active Directory Template Role Resolution Fix (`auth.go`)**: Fixed `AuthenticateWindowsIdentityWithPassword` so combinable `template-viewer` and `template-admin` capabilities are preserved across all matched Windows user and AD group entries instead of being stripped during base-role rank merging. Also supports standalone `template-viewer` / `template-admin` Windows/AD principals.
 - **Reusable Pipeline, Options & Config Templates (`/api/v1/templates`)**: Store non-runnable templates in `flow_template_content` with full authorship (`created_by`, `updated_by`) and timestamps (`created_at`, `updated_at`). Users only see their own templates by default unless granted `template-viewer` (view/instantiate all) or `template-admin` / `all` (full cross-user management). Instantiate any template into a live `pipeline`, `options`, or `config` via `POST /api/v1/templates/{id}/instantiate` with full pipeline ACL enforcement.
@@ -144,7 +144,7 @@ FLOW_API_DSN="sqlserver://flow_api:YourStrong!Passw0rd@host.docker.internal:1433
 
 ## OS Packaging & Background Services (`/opt/flow-api` & Windows SCM)
 
-All OS package scripts, service units, `man`/`info` manuals, and WinGet/MSI manifests live in **[`packaging/`](./packaging/README.md)**. Packages compile static binaries (`CGO_ENABLED=0`), install isolated under `/opt/flow-api` (or `C:\Program Files\ETL Madness\Flow API\`), and support `FLOW_EXTRA_LDFLAGS` for custom build-time schema/table defaults:
+All OS package scripts, service units, `man`/`info` manuals, and WinGet/MSI manifests live in **[`packaging/`](./packaging/README.md)**. Packages compile static binaries (`CGO_ENABLED=0`), install isolated under `/opt/flow-api` (or `C:\Program Files\ETL Madness\Flow API\` for the machine MSI and `%LOCALAPPDATA%\Programs\ETL Madness\Flow API\` for the current-user MSI), and support `FLOW_EXTRA_LDFLAGS` for custom build-time schema/table defaults:
 
 | Target Platform | Package Format | Build Script | OS Service Integration |
 | :--- | :--- | :--- | :--- |
@@ -154,7 +154,7 @@ All OS package scripts, service units, `man`/`info` manuals, and WinGet/MSI mani
 | **macOS** | `.pkg` | `sh ./packaging/scripts/build-macos-pkg.sh [arm64\|amd64\|universal]` | `launchd` |
 | **FreeBSD** | `.pkg` | `FREEBSD_MAJOR=15 sh ./packaging/scripts/build-freebsd-pkg.sh [amd64\|arm64]` | `rc.d` (`/usr/local/etc/rc.d/go_flow_api` + `sysrc`) |
 | **OpenBSD** | `.tgz` | `sh ./packaging/scripts/build-openbsd-pkg.sh [amd64\|arm64]` | `rc.d` (`/etc/rc.d/go_flow_api` + `rcctl`) |
-| **Windows** | `.zip`, `.msi`, WinGet | `.\packaging\scripts\Build-Windows.ps1 -Format all` | Native Windows SCM (`Install-GoFlowAPIService.ps1`) |
+| **Windows** | `.zip`, machine/user `.msi`, WinGet | `.\packaging\scripts\Build-Windows.ps1 -Format all` | Native Windows SCM (`Install-GoFlowAPIService.ps1`) |
 
 ```sh
 # Build for current host OS (optionally baking a custom default schema)
