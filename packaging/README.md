@@ -2,7 +2,7 @@
 
 This directory contains build scripts, package metadata, OS service definitions (`systemd`, OpenRC, SysVinit, FreeBSD `rc.d`, OpenBSD `rc.d`, macOS `launchd`, and native Windows Service scripts), `man` pages, GNU `info` documentation, WiX `.msi` manifests, and WinGet YAML manifests for packaging **ETL Madness Flow API (`go-flowAPI`)** across Linux (`.deb`, `.rpm` for RHEL/Fedora/SUSE/openSUSE, and `.pkg.tar.zst` for Arch Linux), macOS (`.pkg`), FreeBSD (`.pkg`), OpenBSD (`.tgz`), and Windows (`.zip` & `.msi` for WinGet).
 
-- **Isolated Prefixes (Zero File Conflicts with System or `go-flow`)**: Unix packages install under `/opt/flow-api`, Windows `.msi` installs under `C:\Program Files\ETL Madness\Flow API\`, and WinGet portable `.zip` installs inside `%LOCALAPPDATA%\Microsoft\WinGet\Packages\ETLMadness.GoFlowAPI_...`. It can be installed side-by-side with `go-flow` (`/opt/flow`) with zero file collisions.
+- **Isolated Prefixes (Zero File Conflicts with System or `go-flow`)**: Unix packages install under `/opt/flow-api`, the machine Windows `.msi` installs under `C:\Program Files\ETL Madness\Flow API\`, the user MSI installs under `%LOCALAPPDATA%\Programs\ETL Madness\Flow API\`, and WinGet portable `.zip` installs inside `%LOCALAPPDATA%\Microsoft\WinGet\Packages\ETLMadness.GoFlowAPI_...`. It can be installed side-by-side with `go-flow` (`/opt/flow`) with zero file collisions.
 - **Non-Colliding Package Metadata**: OS packages use `go-flow-api` (`com.etlmadness.go-flow-api` on macOS, `ETLMadness.GoFlowAPI` on WinGet).
 - **Native OS Services & `rc` Scripts Included**: Includes production-ready service definitions, unprivileged `flowapi` daemon account provisioning, preserved `go-flow-api.env` configuration files (`noreplace` / `conffiles`), and native Windows Service Control Manager (SCM) support built directly into `go-flowAPI.exe`. Services remain **disabled until you configure `FLOW_API_DSN`** and enable them.
 
@@ -21,9 +21,9 @@ All packages compile `go-flowAPI` (`go-flowAPI.exe` on Windows) as a 100% pure-G
 | **SQL Init DDL Scripts** | `/opt/flow-api/share/sql/{sqlite,postgres,sqlserver}-init.sql` | `/opt/flow-api/share/sql/*.sql` | `/opt/flow-api/share/sql/*.sql` | `<Prefix>\share\sql\*.sql` |
 | **Reference Docs** | `/opt/flow-api/share/doc/*.md` & `/opt/flow-api/share/{man,info}/*` | `/opt/flow-api/share/doc/*.md` & `/opt/flow-api/share/{man,info}/*` | `/opt/flow-api/share/doc/*.md` & `/opt/flow-api/share/{man,info}/*` | `<Prefix>\docs\*.md` & `<Prefix>\share\man\man{1,5}\*` |
 | **State & Log Dirs** | `/var/lib/go-flow-api` & `/var/log/go-flow-api` | `/var/db/go-flow-api` & `/var/log/go-flow-api` | `/var/db/go-flow-api` & `/var/log/go-flow-api` | `C:\ProgramData\ETL Madness\Flow API\{data,logs}` |
-| **`PATH` / `MANPATH` / `INFOPATH`** | `/etc/profile.d/go-flow-api.sh` | `/private/etc/paths.d/go-flow-api` & `/private/etc/manpaths.d/go-flow-api` | FreeBSD: `/usr/local/etc/profile.d/go-flow-api.sh` & `/usr/local/etc/man.d/go-flow-api.conf`<br>OpenBSD: `/etc/profile.d/go-flow-api.sh` | MSI `Part="last"` `PATH` append / WinGet `Links` |
+| **`PATH` / `MANPATH` / `INFOPATH`** | `/etc/profile.d/go-flow-api.sh` | `/private/etc/paths.d/go-flow-api` & `/private/etc/manpaths.d/go-flow-api` | FreeBSD: `/usr/local/etc/profile.d/go-flow-api.sh` & `/usr/local/etc/man.d/go-flow-api.conf`<br>OpenBSD: `/etc/profile.d/go-flow-api.sh` | MSI appends to machine or current-user `PATH` / WinGet `Links` |
 
-*(On Windows, `<Prefix>` is `C:\Program Files\ETL Madness\Flow API` for `.msi` or `%LOCALAPPDATA%\Microsoft\WinGet\Packages\ETLMadness.GoFlowAPI_...` for portable `.zip`.)*
+*(On Windows, `<Prefix>` is `C:\Program Files\ETL Madness\Flow API` for the machine MSI, `%LOCALAPPDATA%\Programs\ETL Madness\Flow API` for the user MSI, or `%LOCALAPPDATA%\Microsoft\WinGet\Packages\ETLMadness.GoFlowAPI_...` for portable `.zip`.)*
 
 ---
 
@@ -76,7 +76,7 @@ packaging/
 │   └── PLIST.tmpl                           # OpenBSD pkg_create packing list template
 ├── windows/
 │   ├── go-flow-api.wxs                      # WiX Toolset v4/v5/v6 MSI manifest
-│   └── go-flow-api-wix3.wxs                 # WiX v3 / Linux msitools (wixl) MSI manifest
+│   └── go-flow-api-wix3.wxs                 # WiX v3 candle/light MSI manifest
 ├── winget/
 │   └── README.md                            # WinGet validation, local install & publishing guide
 ├── man/
@@ -175,20 +175,51 @@ OPENBSD_SIGNIFY_KEY="/etc/signify/my-pkg.sec" \
   sh ./packaging/scripts/build-openbsd-pkg.sh amd64
 ```
 
-### 7. Windows (`.zip` & `.msi`) + WinGet (`ETLMadness.GoFlowAPI`)
-On Windows PowerShell (builds `.zip` with zero extra tools, builds `.msi` into `C:\Program Files\ETL Madness\Flow API\` when WiX Toolset is installed via `dotnet tool install --global wix`, generates WinGet 1.6.0 manifests in `packaging/dist/winget/`, and runs `winget validate`):
+### 7. Windows (`.zip` & scoped `.msi`) + WinGet (`ETLMadness.GoFlowAPI`)
+On Windows PowerShell (builds `.zip` with zero extra tools, builds machine and current-user `.msi` installers when WiX is installed via `dotnet tool install --global wix`, generates WinGet 1.6.0 manifests in `packaging/dist/winget/`, and runs `winget validate`):
 ```powershell
 .\packaging\scripts\Build-Windows.ps1 -Format all -Arch amd64
 # Or build both x64 and arm64:
 .\packaging\scripts\Build-Windows.ps1 -Format all -Arch both
 ```
 
-From Linux/macOS/FreeBSD (cross-compiles `.zip`, builds `.msi` if `wixl`/`wix` is installed, and generates WinGet YAML manifests):
+For Windows PowerShell builds, the version comes from `-Version`, then
+`$env:VERSION`, then the latest reachable Git tag. Artifact filenames preserve
+a leading `v`, if supplied. MSI product versions are numeric and omit the leading
+`v` and any prerelease or build suffixes.
+
+Set optional Go linker flags without literal outer quotes, for example:
+
+```powershell
+$env:FLOW_EXTRA_LDFLAGS = '-X github.com/etl-madness/flow.DefaultSchema=etl'
+```
+
+The PowerShell builders also accept a single `-X` assignment accidentally
+wrapped in literal quotes. Quotes needed within individual linker arguments
+are passed through unchanged.
+
+The machine MSI retains its existing product and upgrade identity and installs
+under `C:\Program Files\ETL Madness\Flow API\`. The user MSI is named
+`go-flow-api-<version>-windows-<arch>-user.msi`, installs under
+`%LOCALAPPDATA%\Programs\ETL Madness\Flow API`, and updates only the current
+user's `PATH`. Upgrades stay within the same scope; switching scopes requires
+installing the other MSI and explicitly uninstalling the previous one.
+Registering the Windows service remains a separate elevated operation.
+
+From Linux/macOS/FreeBSD (cross-compiles `.zip`, builds both `.msi` scopes when
+WiX `wix` is installed, and generates WinGet YAML manifests):
 ```sh
 sh ./packaging/scripts/build-windows.sh amd64
 ```
 
 See [winget/README.md](winget/README.md) for local `winget install --manifest` testing and Authenticode code signing.
+On Windows, validate MSI scope metadata without installing either package:
+```powershell
+.\packaging\scripts\WindowsMsi.Tests.ps1 `
+  -MachineMsi ".\packaging\dist\go-flow-api-<version>-windows-amd64.msi" `
+  -UserMsi ".\packaging\dist\go-flow-api-<version>-windows-amd64-user.msi"
+```
+Optionally pass `-BaselineMachineMsi <path>` to verify existing machine component and upgrade identities remain unchanged.
 
 ---
 
@@ -318,14 +349,26 @@ doas pkg_delete go-flow-api
 # WinGet (once published, or via --manifest .\packaging\dist\winget\e\ETLMadness\GoFlowAPI\1.3.2\)
 winget install --id ETLMadness.GoFlowAPI
 winget install --id ETLMadness.GoFlowAPI --scope machine --installer-type wix
+winget install --id ETLMadness.GoFlowAPI --scope user --installer-type wix
 
-# Standalone silent MSI install into C:\Program Files\ETL Madness\Flow API\
+# Machine MSI (requires an elevated shell)
 msiexec /i .\packaging\dist\go-flow-api-1.3.2-windows-amd64.msi /qn /norestart
 
-# Uninstall MSI (remove Windows Service first if registered)
+# Current-user MSI (does not require elevation)
+msiexec /i .\packaging\dist\go-flow-api-1.3.2-windows-amd64-user.msi /qn /norestart
+
+# Uninstall the current-user MSI without elevation
+msiexec /x .\packaging\dist\go-flow-api-1.3.2-windows-amd64-user.msi /qn /norestart
+
+# If registered, remove the machine-level Windows Service from an elevated shell before uninstalling the machine MSI
 & "C:\Program Files\ETL Madness\Flow API\share\services\windows\Uninstall-GoFlowAPIService.ps1"
 msiexec /x .\packaging\dist\go-flow-api-1.3.2-windows-amd64.msi /qn /norestart
 ```
+
+MSI upgrades stay within their original scope. To switch between machine and
+current-user installation, install the other MSI and explicitly uninstall the
+original one; the two scopes can coexist. MSI PATH changes apply to the matching
+machine or user environment, so open a new shell after install or uninstall.
 
 ---
 
@@ -491,6 +534,9 @@ For background OS services (`systemd`, OpenRC, SysVinit, FreeBSD `rc.d`, OpenBSD
 On a domain-joined Windows workstation or Windows Server, `go-flowAPI.exe` uses native **Windows SSPI** for Kerberos/Integrated SQL Server authentication and resolves the active account's `DOMAIN\<Group>` SIDs directly from the Windows security token (`win_groups_windows.go`)—no `krb5.conf`, keytab, or `ad-groups.txt` file is needed:
 
 > **Windows DSN Note:** Omit `authenticator=krb5` on native Windows so `go-mssqldb` uses the native Windows SSPI Kerberos provider (`winsspi`) rather than looking for `/etc/krb5.conf`.
+> The executable path below assumes the machine MSI. For the current-user MSI,
+> use `%LOCALAPPDATA%\Programs\ETL Madness\Flow API\bin\go-flowAPI.exe`
+> instead.
 
 ```powershell
 # 1. Interactive mode (runs under your current domain session; check tickets with Windows klist)
@@ -721,7 +767,11 @@ sudo launchctl bootout system/com.etlmadness.go-flow-api
 
 `go-flowAPI.exe` natively implements the Windows Service Control Manager dispatcher (`golang.org/x/sys/windows/svc`) — **no NSSM or third-party wrapper executable is required**.
 
-Run the bundled PowerShell helper from an **elevated (Administrator) PowerShell** prompt:
+The commands below assume a machine MSI under `C:\Program Files\ETL Madness\Flow API\`.
+For files installed by the current-user MSI, use
+`%LOCALAPPDATA%\Programs\ETL Madness\Flow API\share\services\windows\` instead.
+Service registration is machine-level and always requires an **elevated
+(Administrator) PowerShell** prompt, even when using the current-user MSI.
 
 ```powershell
 # Option A: Default install (NT AUTHORITY\NetworkService, config & logs in C:\ProgramData\ETL Madness\Flow API\)
@@ -774,4 +824,8 @@ man 5 go-flow-api.env
 info go-flow-api
 ```
 
-On Windows, reference guides and SQL DDL scripts are installed to `C:\Program Files\ETL Madness\Flow API\docs\` and `C:\Program Files\ETL Madness\Flow API\share\sql\` (`.msi`) or `%LOCALAPPDATA%\Microsoft\WinGet\Packages\ETLMadness.GoFlowAPI_...\docs\` (`.zip`).
+On Windows, reference guides and SQL DDL scripts are installed to
+`C:\Program Files\ETL Madness\Flow API\` for the machine MSI,
+`%LOCALAPPDATA%\Programs\ETL Madness\Flow API\` for the current-user MSI, or
+`%LOCALAPPDATA%\Microsoft\WinGet\Packages\ETLMadness.GoFlowAPI_...\` for the
+portable `.zip`.

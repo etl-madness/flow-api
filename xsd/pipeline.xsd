@@ -212,11 +212,13 @@
         <xs:attribute name="topic" type="xs:string" use="required" />
         <xs:attribute name="group" type="xs:string" />
         <xs:attribute name="start_offset" type="xs:string" />
+        <xs:attribute name="commit_offsets" type="xs:boolean" />
         <xs:attribute name="input_variable" type="xs:string" />
         <xs:attribute name="output_variable" type="xs:string" />
         <xs:attribute name="db" type="xs:string" />
         <xs:attribute name="target_table" type="xs:string" />
         <xs:attribute name="timeout" type="xs:string" />
+        <xs:attribute name="idle_timeout" type="xs:string" />
         <xs:attribute name="max_messages" type="xs:nonNegativeInteger" />
         <xs:attribute name="max_message_bytes" type="xs:nonNegativeInteger" />
         <xs:attribute name="max_batch_bytes" type="xs:nonNegativeInteger" />

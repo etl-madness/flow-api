@@ -1,4 +1,18 @@
-# Release Notes — `go-flowAPI` (`v1.5.2`)
+# Release Notes — `go-flowAPI` (`v1.5.3`)
+
+## Release Notes (`v1.5.3`) — Kafka Read Options (`flow v1.5.3`) & Windows MSI Packaging
+
+### Added & Updated
+- Upgraded `github.com/etl-madness/flow` to `v1.5.3` (`go.mod`, `product_version.json`), adding `<kafka operation="read">` support across `/api/v1/validate`, `/api/v1/execute`, and `/api/v1/execute/stream` for:
+  - **Non-Committing Reads (`commit_offsets="false"`)**: Optional boolean attribute (default `true`) enabling both consumer-group peeks (`group` set, reading from committed offsets without advancing them) and groupless direct partition reads (`group` omitted, reading from `start_offset`), plus immediate consumer cleanup inside `<group transaction="true">`.
+  - **Clean Empty-Poll Timeout (`idle_timeout`)**: Optional positive Go duration (`<= timeout`) that verifies broker connectivity, topic metadata, and consumer-group assignment under `timeout` before starting the idle poll timer—returning `0` messages cleanly (`[]` in `output_variable` or `"0"` in `LAST_OUTPUT`) when empty while still failing on dead brokers, auth errors, missing topics, or `timeout` expirations.
+- Synced bundled `xsd/pipeline.xsd` (`KafkaType`) with `flow v1.5.3` (`commit_offsets` and `idle_timeout` attributes) and extended `kafka_pipeline_test.go` with XSD/AST validation and end-to-end mock-broker tests for group peeks, groupless direct reads, and `idle_timeout` empty polls.
+
+### Windows Packaging
+- Added a current-user Windows MSI alongside the existing machine installer, with separate upgrade identities, per-user installation under `%LOCALAPPDATA%\Programs`, user-scoped `PATH` updates, and matching WinGet scope entries. The machine MSI identity remains unchanged.
+- Added MSI metadata checks for scope, component identities, PATH behavior, user install location, and uninstall cleanup. MSI builds now require WiX `wix` or WiX v3 `candle/light`; the unsupported `wixl` fallback was removed.
+
+---
 
 ## Release Notes (`v1.5.2`) — Apache Kafka Integration (`flow v1.5.2`)
 
@@ -7,6 +21,10 @@
 - Synced bundled `xsd/pipeline.xsd` with `flow v1.5.2` (`KafkaType` and `<kafka>` placement in `<flow>`, `<preflight>`, `<group>`, `<parallel>`, `<if>`, `<foreach>`, `<while>`, and `<lock>`).
 - Extended `DatabaseSink.registerNodesRecursive` and `nodeIdentityFromAST` in `telemetry.go` to register database targets (`db="..."`) and `"kafka"` node identities for `<kafka>` steps, and updated `formatScriptResults` in `executor.go` to format string `ReturnCode` error diagnostics cleanly across `markdown`, `text`, and `csv` outputs.
 - Added `kafka_pipeline_test.go` covering XSD/AST validation, variable round-trips (including tombstones and headers), SQLite outbox writes and transactional `<group transaction="true">` reads with rollback redelivery, SSE streaming, `-data-dir` TLS file path confinement, and `pipeline_events` telemetry.
+
+### Fixed
+- Corrected Windows package version resolution to prefer `-Version`, `VERSION`, or the latest reachable Git tag, preserve a leading `v` in artifact filenames, and reject MSI versions outside Windows Installer limits.
+- Normalized accidentally quoted single `-X` linker assignments in PowerShell package builds so configured Go linker overrides are applied.
 
 ---
 

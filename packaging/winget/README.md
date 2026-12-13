@@ -19,9 +19,10 @@ packaging/dist/winget/e/ETLMadness/GoFlowAPI/<version>/
    - Always built with zero external dependencies (supports both user and machine WinGet scopes automatically).
    - Extracts into `%LOCALAPPDATA%\Microsoft\WinGet\Packages\ETLMadness.GoFlowAPI_...` (or `%ProgramFiles%\WinGet\Packages\...` with `--scope machine`), exposes `go-flowAPI` via WinGet `Links` (at the end of `PATH`), and includes `share\services\windows\Install-GoFlowAPIService.ps1` + SQL initialization scripts (`share\sql\*.sql`).
 
-2. **Windows Installer `.msi` (`Scope: machine`, `InstallerType: wix`)**
-   - Built automatically whenever WiX Toolset (`dotnet tool install --global wix`, Chocolatey `wixtoolset`, or Linux `msitools` `wixl`) is installed.
-   - Installs isolated into `C:\Program Files\ETL Madness\Flow API\` (`bin\`, `docs\`, `share\sql\`, `share\services\windows\`, `share\man\`) and appends `C:\Program Files\ETL Madness\Flow API\bin` to the **end** of the machine `PATH` (`Part="last"`) so existing binaries are never replaced or shadowed.
+2. **Windows Installer `.msi` (`InstallerType: wix`)**
+   - Builds separate `Scope: machine` and `Scope: user` MSI installers for each architecture when WiX (`wix` or WiX v3 `candle/light`) is installed.
+   - The machine MSI retains its existing upgrade identity, installs under `C:\Program Files\ETL Madness\Flow API\`, and appends its `bin\` directory to the end of the machine `PATH`.
+   - The current-user MSI installs under `%LOCALAPPDATA%\Programs\ETL Madness\Flow API\` without elevation and appends its `bin\` directory to the end of the current user's `PATH`. Scope-specific upgrade identities prevent cross-scope upgrades. Switching scopes requires installing the other package and uninstalling the original explicitly.
 
 ---
 
@@ -36,11 +37,20 @@ winget validate --manifest .\packaging\dist\winget\e\ETLMadness\GoFlowAPI\1.3.2\
 
 # 3. Enable local manifest installs (one-time admin setting) & test install
 winget settings --enable LocalManifestFiles
-winget install --manifest .\packaging\dist\winget\e\ETLMadness\GoFlowAPI\1.3.2\
+winget install --manifest .\packaging\dist\winget\e\ETLMadness\GoFlowAPI\1.3.2\ --scope user --installer-type wix
+
+# Or select the machine MSI (requires an elevated shell)
+winget install --manifest .\packaging\dist\winget\e\ETLMadness\GoFlowAPI\1.3.2\ --scope machine --installer-type wix
 
 # 4. (Optional, Elevated PowerShell) Register & start the native Windows Service ('GoFlowAPI'):
 & "C:\Program Files\ETL Madness\Flow API\share\services\windows\Install-GoFlowAPIService.ps1" -Start
 ```
+
+The service command above assumes a machine MSI. For a current-user install,
+replace its path with
+`$env:LOCALAPPDATA\Programs\ETL Madness\Flow API\share\services\windows\Install-GoFlowAPIService.ps1`.
+Registering the Windows service is a separate machine-level operation and still
+requires elevation, including when the API files were installed with the current-user MSI.
 
 ---
 
@@ -58,4 +68,4 @@ Or via Chocolatey:
 choco install wixtoolset -y
 ```
 
-On Linux build runners, install `msitools` (`apt install msitools` or `dnf install msitools`) to cross-build the `.msi` via `wixl`.
+The Unix cross-build script requires WiX `wix` to produce the two scoped MSIs. It does not use `wixl`, because the user installer requires scope-specific PATH and registry entries.

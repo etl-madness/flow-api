@@ -1,13 +1,56 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- WiX Toolset v4 / v5 / v6 manifest for ETL Madness Flow API (.msi) -->
-<!-- Installs isolated under C:\Program Files\ETL Madness\Flow API\ with native Windows Service scripts -->
+<!-- Supports machine and current-user installs with separate identities and PATH scopes. -->
+<?ifdef UserInstall ?>
+<?define FlowScope = "perUser" ?>
+<?define FlowSystemPath = "no" ?>
+<?define FlowFileKeyPath = "no" ?>
+<?define FlowParent = "UserProgramsFolder" ?>
+<?define FlowUpgradeCode = "{6D9A5E64-7E3D-4C8A-8E0C-96C3498D9A16}" ?>
+<?define FlowName = "ETL Madness Flow API (Current User)" ?>
+<?define FlowExeGuid = "44C6BFDD-78BA-428F-A576-EE3646CD09AD" ?>
+<?define FlowLicenseGuid = "EE56DF23-0AD6-4D09-B430-DDC76486BA3E" ?>
+<?define FlowDocSchemaGuid = "C6717760-16B6-4F2B-B43B-F0E94D803478" ?>
+<?define FlowDocBootstrapGuid = "51BC3AFA-BA47-4DAA-9A8E-86824D599CF5" ?>
+<?define FlowDocEndpointsGuid = "92CE8789-F54A-46E2-BE51-8825909DA719" ?>
+<?define FlowDocKerberosGuid = "FF2151B8-0E3F-4DDC-92F1-BD4A1A0DEE0D" ?>
+<?define FlowSqlSqliteGuid = "DC19F964-B745-4A30-B340-53FA9C77801F" ?>
+<?define FlowSqlPostgresGuid = "8955C10B-716F-47FB-A414-6D1B3A197D94" ?>
+<?define FlowSqlServerGuid = "05C5F056-B10C-4CFA-B1D4-34083D7E3227" ?>
+<?define FlowWinSvcInstallGuid = "453399E2-84D8-4DCE-B25C-A45112FCB79A" ?>
+<?define FlowWinSvcUninstallGuid = "95247026-74AC-4AFB-BE6F-939BB10E7C4E" ?>
+<?define FlowWinEnvExampleGuid = "FFE57C39-2D51-4F21-A7AF-0E0C850FEF05" ?>
+<?define FlowManApi1Guid = "54EEF57E-A0B4-4DE5-8183-31468CE9EF1A" ?>
+<?define FlowManEnv5Guid = "D043CE79-1D71-4E7D-A573-F35F85863101" ?>
+<?else?>
+<?define FlowScope = "perMachine" ?>
+<?define FlowSystemPath = "yes" ?>
+<?define FlowFileKeyPath = "yes" ?>
+<?define FlowParent = "ProgramFiles6432Folder" ?>
+<?define FlowUpgradeCode = "{4B9E2C71-8A54-4D39-B61E-9C20F5A4D831}" ?>
+<?define FlowName = "ETL Madness Flow API" ?>
+<?define FlowExeGuid = "*" ?>
+<?define FlowLicenseGuid = "*" ?>
+<?define FlowDocSchemaGuid = "*" ?>
+<?define FlowDocBootstrapGuid = "*" ?>
+<?define FlowDocEndpointsGuid = "*" ?>
+<?define FlowDocKerberosGuid = "*" ?>
+<?define FlowSqlSqliteGuid = "*" ?>
+<?define FlowSqlPostgresGuid = "*" ?>
+<?define FlowSqlServerGuid = "*" ?>
+<?define FlowWinSvcInstallGuid = "*" ?>
+<?define FlowWinSvcUninstallGuid = "*" ?>
+<?define FlowWinEnvExampleGuid = "*" ?>
+<?define FlowManApi1Guid = "*" ?>
+<?define FlowManEnv5Guid = "*" ?>
+<?endif?>
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="ETL Madness Flow API"
+  <Package Name="$(FlowName)"
            Manufacturer="ETL Madness"
            Version="$(FlowMsiVersion)"
-           UpgradeCode="{4B9E2C71-8A54-4D39-B61E-9C20F5A4D831}"
+           UpgradeCode="$(FlowUpgradeCode)"
            ProductCode="$(FlowProductCode)"
-           Scope="perMachine"
+           Scope="$(FlowScope)"
            InstallerVersion="500"
            Compressed="yes">
 
@@ -17,7 +60,14 @@
     <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
     <MediaTemplate EmbedCab="yes" />
 
-    <StandardDirectory Id="ProgramFiles6432Folder">
+    <?ifdef UserInstall ?>
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="UserProgramsFolder" Name="Programs" />
+    </StandardDirectory>
+    <?else?>
+    <StandardDirectory Id="ProgramFiles6432Folder" />
+    <?endif?>
+    <DirectoryRef Id="$(FlowParent)">
       <Directory Id="VendorFolder" Name="ETL Madness">
         <Directory Id="INSTALLFOLDER" Name="Flow API">
           <Directory Id="BinFolder" Name="bin" />
@@ -34,11 +84,25 @@
           </Directory>
         </Directory>
       </Directory>
-    </StandardDirectory>
+    </DirectoryRef>
 
     <ComponentGroup Id="FlowAPIProductComponents">
-      <Component Id="CmpGoFlowAPIExe" Directory="BinFolder" Guid="*">
-        <File Id="FilGoFlowAPIExe" Source="$(StageDir)/bin/go-flowAPI.exe" KeyPath="yes" />
+      <Component Id="CmpGoFlowAPIExe" Directory="BinFolder" Guid="$(FlowExeGuid)">
+        <File Id="FilGoFlowAPIExe" Source="$(StageDir)/bin/go-flowAPI.exe" KeyPath="$(FlowFileKeyPath)" />
+        <?ifdef UserInstall ?>
+        <RegistryValue Root="HKCU" Key="Software\ETL Madness\Flow API\Components" Name="GoFlowAPIExe" Type="integer" Value="1" KeyPath="yes" />
+        <RemoveFolder Id="RemoveBin" Directory="BinFolder" On="uninstall" />
+        <RemoveFolder Id="RemoveDocs" Directory="DocsFolder" On="uninstall" />
+        <RemoveFolder Id="RemoveSql" Directory="SqlFolder" On="uninstall" />
+        <RemoveFolder Id="RemoveWinServices" Directory="WinServicesFolder" On="uninstall" />
+        <RemoveFolder Id="RemoveServices" Directory="ServicesFolder" On="uninstall" />
+        <RemoveFolder Id="RemoveMan1" Directory="Man1Folder" On="uninstall" />
+        <RemoveFolder Id="RemoveMan5" Directory="Man5Folder" On="uninstall" />
+        <RemoveFolder Id="RemoveMan" Directory="ManFolder" On="uninstall" />
+        <RemoveFolder Id="RemoveShare" Directory="ShareFolder" On="uninstall" />
+        <RemoveFolder Id="RemoveInstall" Directory="INSTALLFOLDER" On="uninstall" />
+        <RemoveFolder Id="RemoveVendor" Directory="VendorFolder" On="uninstall" />
+        <?endif?>
         <!-- Part="last" appends to the end of machine PATH so existing binaries are never shadowed -->
         <Environment Id="EnvFlowAPIPath"
                      Name="PATH"
@@ -46,46 +110,85 @@
                      Permanent="no"
                      Part="last"
                      Action="set"
-                     System="yes" />
+                     System="$(FlowSystemPath)" />
       </Component>
-      <Component Id="CmpLicense" Directory="INSTALLFOLDER" Guid="*">
-        <File Id="FilLicense" Source="$(StageDir)/LICENSE.txt" KeyPath="yes" />
+      <Component Id="CmpLicense" Directory="INSTALLFOLDER" Guid="$(FlowLicenseGuid)">
+        <File Id="FilLicense" Source="$(StageDir)/LICENSE.txt" KeyPath="$(FlowFileKeyPath)" />
+        <?ifdef UserInstall ?>
+        <RegistryValue Root="HKCU" Key="Software\ETL Madness\Flow API\Components" Name="License" Type="integer" Value="1" KeyPath="yes" />
+        <?endif?>
       </Component>
-      <Component Id="CmpDocSchema" Directory="DocsFolder" Guid="*">
-        <File Id="FilDocSchema" Source="$(StageDir)/docs/SCHEMA.md" KeyPath="yes" />
+      <Component Id="CmpDocSchema" Directory="DocsFolder" Guid="$(FlowDocSchemaGuid)">
+        <File Id="FilDocSchema" Source="$(StageDir)/docs/SCHEMA.md" KeyPath="$(FlowFileKeyPath)" />
+        <?ifdef UserInstall ?>
+        <RegistryValue Root="HKCU" Key="Software\ETL Madness\Flow API\Components" Name="DocSchema" Type="integer" Value="1" KeyPath="yes" />
+        <?endif?>
       </Component>
-      <Component Id="CmpDocBootstrap" Directory="DocsFolder" Guid="*">
-        <File Id="FilDocBootstrap" Source="$(StageDir)/docs/BOOTSTRAP.md" KeyPath="yes" />
+      <Component Id="CmpDocBootstrap" Directory="DocsFolder" Guid="$(FlowDocBootstrapGuid)">
+        <File Id="FilDocBootstrap" Source="$(StageDir)/docs/BOOTSTRAP.md" KeyPath="$(FlowFileKeyPath)" />
+        <?ifdef UserInstall ?>
+        <RegistryValue Root="HKCU" Key="Software\ETL Madness\Flow API\Components" Name="DocBootstrap" Type="integer" Value="1" KeyPath="yes" />
+        <?endif?>
       </Component>
-      <Component Id="CmpDocEndpoints" Directory="DocsFolder" Guid="*">
-        <File Id="FilDocEndpoints" Source="$(StageDir)/docs/API_ENDPOINTS_REFERENCE.md" KeyPath="yes" />
+      <Component Id="CmpDocEndpoints" Directory="DocsFolder" Guid="$(FlowDocEndpointsGuid)">
+        <File Id="FilDocEndpoints" Source="$(StageDir)/docs/API_ENDPOINTS_REFERENCE.md" KeyPath="$(FlowFileKeyPath)" />
+        <?ifdef UserInstall ?>
+        <RegistryValue Root="HKCU" Key="Software\ETL Madness\Flow API\Components" Name="DocEndpoints" Type="integer" Value="1" KeyPath="yes" />
+        <?endif?>
       </Component>
-      <Component Id="CmpDocKerberos" Directory="DocsFolder" Guid="*">
-        <File Id="FilDocKerberos" Source="$(StageDir)/docs/AD_KERBEROS_SIDECAR_GUIDE.md" KeyPath="yes" />
+      <Component Id="CmpDocKerberos" Directory="DocsFolder" Guid="$(FlowDocKerberosGuid)">
+        <File Id="FilDocKerberos" Source="$(StageDir)/docs/AD_KERBEROS_SIDECAR_GUIDE.md" KeyPath="$(FlowFileKeyPath)" />
+        <?ifdef UserInstall ?>
+        <RegistryValue Root="HKCU" Key="Software\ETL Madness\Flow API\Components" Name="DocKerberos" Type="integer" Value="1" KeyPath="yes" />
+        <?endif?>
       </Component>
-      <Component Id="CmpSqlSqlite" Directory="SqlFolder" Guid="*">
-        <File Id="FilSqlSqlite" Source="$(StageDir)/share/sql/sqlite-init.sql" KeyPath="yes" />
+      <Component Id="CmpSqlSqlite" Directory="SqlFolder" Guid="$(FlowSqlSqliteGuid)">
+        <File Id="FilSqlSqlite" Source="$(StageDir)/share/sql/sqlite-init.sql" KeyPath="$(FlowFileKeyPath)" />
+        <?ifdef UserInstall ?>
+        <RegistryValue Root="HKCU" Key="Software\ETL Madness\Flow API\Components" Name="SqlSqlite" Type="integer" Value="1" KeyPath="yes" />
+        <?endif?>
       </Component>
-      <Component Id="CmpSqlPostgres" Directory="SqlFolder" Guid="*">
-        <File Id="FilSqlPostgres" Source="$(StageDir)/share/sql/postgres-init.sql" KeyPath="yes" />
+      <Component Id="CmpSqlPostgres" Directory="SqlFolder" Guid="$(FlowSqlPostgresGuid)">
+        <File Id="FilSqlPostgres" Source="$(StageDir)/share/sql/postgres-init.sql" KeyPath="$(FlowFileKeyPath)" />
+        <?ifdef UserInstall ?>
+        <RegistryValue Root="HKCU" Key="Software\ETL Madness\Flow API\Components" Name="SqlPostgres" Type="integer" Value="1" KeyPath="yes" />
+        <?endif?>
       </Component>
-      <Component Id="CmpSqlSqlServer" Directory="SqlFolder" Guid="*">
-        <File Id="FilSqlSqlServer" Source="$(StageDir)/share/sql/sqlserver-init.sql" KeyPath="yes" />
+      <Component Id="CmpSqlSqlServer" Directory="SqlFolder" Guid="$(FlowSqlServerGuid)">
+        <File Id="FilSqlSqlServer" Source="$(StageDir)/share/sql/sqlserver-init.sql" KeyPath="$(FlowFileKeyPath)" />
+        <?ifdef UserInstall ?>
+        <RegistryValue Root="HKCU" Key="Software\ETL Madness\Flow API\Components" Name="SqlServer" Type="integer" Value="1" KeyPath="yes" />
+        <?endif?>
       </Component>
-      <Component Id="CmpWinSvcInstall" Directory="WinServicesFolder" Guid="*">
-        <File Id="FilWinSvcInstall" Source="$(StageDir)/share/services/windows/Install-GoFlowAPIService.ps1" KeyPath="yes" />
+      <Component Id="CmpWinSvcInstall" Directory="WinServicesFolder" Guid="$(FlowWinSvcInstallGuid)">
+        <File Id="FilWinSvcInstall" Source="$(StageDir)/share/services/windows/Install-GoFlowAPIService.ps1" KeyPath="$(FlowFileKeyPath)" />
+        <?ifdef UserInstall ?>
+        <RegistryValue Root="HKCU" Key="Software\ETL Madness\Flow API\Components" Name="WinSvcInstall" Type="integer" Value="1" KeyPath="yes" />
+        <?endif?>
       </Component>
-      <Component Id="CmpWinSvcUninstall" Directory="WinServicesFolder" Guid="*">
-        <File Id="FilWinSvcUninstall" Source="$(StageDir)/share/services/windows/Uninstall-GoFlowAPIService.ps1" KeyPath="yes" />
+      <Component Id="CmpWinSvcUninstall" Directory="WinServicesFolder" Guid="$(FlowWinSvcUninstallGuid)">
+        <File Id="FilWinSvcUninstall" Source="$(StageDir)/share/services/windows/Uninstall-GoFlowAPIService.ps1" KeyPath="$(FlowFileKeyPath)" />
+        <?ifdef UserInstall ?>
+        <RegistryValue Root="HKCU" Key="Software\ETL Madness\Flow API\Components" Name="WinSvcUninstall" Type="integer" Value="1" KeyPath="yes" />
+        <?endif?>
       </Component>
-      <Component Id="CmpWinEnvExample" Directory="WinServicesFolder" Guid="*">
-        <File Id="FilWinEnvExample" Source="$(StageDir)/share/services/windows/go-flow-api.env.example" KeyPath="yes" />
+      <Component Id="CmpWinEnvExample" Directory="WinServicesFolder" Guid="$(FlowWinEnvExampleGuid)">
+        <File Id="FilWinEnvExample" Source="$(StageDir)/share/services/windows/go-flow-api.env.example" KeyPath="$(FlowFileKeyPath)" />
+        <?ifdef UserInstall ?>
+        <RegistryValue Root="HKCU" Key="Software\ETL Madness\Flow API\Components" Name="WinEnvExample" Type="integer" Value="1" KeyPath="yes" />
+        <?endif?>
       </Component>
-      <Component Id="CmpManApi1" Directory="Man1Folder" Guid="*">
-        <File Id="FilManApi1" Source="$(StageDir)/share/man/man1/go-flowAPI.1" KeyPath="yes" />
+      <Component Id="CmpManApi1" Directory="Man1Folder" Guid="$(FlowManApi1Guid)">
+        <File Id="FilManApi1" Source="$(StageDir)/share/man/man1/go-flowAPI.1" KeyPath="$(FlowFileKeyPath)" />
+        <?ifdef UserInstall ?>
+        <RegistryValue Root="HKCU" Key="Software\ETL Madness\Flow API\Components" Name="ManApi1" Type="integer" Value="1" KeyPath="yes" />
+        <?endif?>
       </Component>
-      <Component Id="CmpManEnv5" Directory="Man5Folder" Guid="*">
-        <File Id="FilManEnv5" Source="$(StageDir)/share/man/man5/go-flow-api.env.5" KeyPath="yes" />
+      <Component Id="CmpManEnv5" Directory="Man5Folder" Guid="$(FlowManEnv5Guid)">
+        <File Id="FilManEnv5" Source="$(StageDir)/share/man/man5/go-flow-api.env.5" KeyPath="$(FlowFileKeyPath)" />
+        <?ifdef UserInstall ?>
+        <RegistryValue Root="HKCU" Key="Software\ETL Madness\Flow API\Components" Name="ManEnv5" Type="integer" Value="1" KeyPath="yes" />
+        <?endif?>
       </Component>
     </ComponentGroup>
 

@@ -17,6 +17,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/etl-madness/flow"
 	"github.com/twmb/franz-go/pkg/kmsg"
@@ -175,6 +176,22 @@ func (b *mockKafkaBroker) handleConn(conn net.Conn) {
 		resp := b.dispatch(req)
 		if resp == nil {
 			return
+		}
+		if fetchReq, ok := req.(*kmsg.FetchRequest); ok && fetchReq.MaxWaitMillis > 0 {
+			if fetchResp, ok := resp.(*kmsg.FetchResponse); ok {
+				hasRecords := false
+				for _, t := range fetchResp.Topics {
+					for _, p := range t.Partitions {
+						if len(p.RecordBatches) > 0 || p.ErrorCode != 0 {
+							hasRecords = true
+							break
+						}
+					}
+				}
+				if !hasRecords {
+					time.Sleep(10 * time.Millisecond)
+				}
+			}
 		}
 
 		var payload []byte
@@ -580,7 +597,9 @@ func TestKafkaValidationXSDAndAST(t *testing.T) {
   </databases>
   <preflight>
     <kafka id="pre_read" operation="read" brokers="{{KAFKA_BROKERS}}" topic="health-events"
-           group="preflight-grp" start_offset="latest" output_variable="PRE_MSGS" timeout="5s"/>
+           group="preflight-grp" start_offset="latest" idle_timeout="500ms" output_variable="PRE_MSGS" timeout="5s"/>
+    <kafka id="pre_peek_direct" operation="read" brokers="{{KAFKA_BROKERS}}" topic="health-events"
+           start_offset="earliest" commit_offsets="false" idle_timeout="250ms" output_variable="PRE_PEEK" timeout="5s"/>
   </preflight>
   <flow>
     <kafka id="top_write" operation="write" brokers="{{KAFKA_BROKERS}}" topic="orders"
@@ -655,6 +674,14 @@ func TestKafkaValidationXSDAndAST(t *testing.T) {
 		{
 			name: "unregistered_database_reference",
 			xml:  `<?xml version="1.0" encoding="UTF-8"?><pipeline><flow><kafka id="k5" operation="read" brokers="localhost:9092" topic="t1" group="g1" db="missing_db" target_table="tbl"/></flow></pipeline>`,
+		},
+		{
+			name: "idle_timeout_exceeds_timeout",
+			xml:  `<?xml version="1.0" encoding="UTF-8"?><pipeline><flow><kafka id="k6" operation="read" brokers="localhost:9092" topic="t1" group="g1" timeout="1s" idle_timeout="5s" output_variable="OUT"/></flow></pipeline>`,
+		},
+		{
+			name: "write_rejects_commit_offsets_and_idle_timeout",
+			xml:  `<?xml version="1.0" encoding="UTF-8"?><pipeline><flow><kafka id="k7" operation="write" brokers="localhost:9092" topic="t1" input_variable="IN" commit_offsets="false" idle_timeout="1s"/></flow></pipeline>`,
 		},
 	}
 
@@ -947,6 +974,85 @@ func TestKafkaEndToEndVariableDatabaseAndWorkspaceExecution(t *testing.T) {
 		}
 		if errors.Is(execErr, context.DeadlineExceeded) {
 			t.Fatalf("expected confinement failure before network I/O, got deadline exceeded")
+		}
+	})
+
+	t.Run("read_without_commit_group_and_groupless_plus_idle_timeout", func(t *testing.T) {
+		directFile := filepath.ToSlash(filepath.Join(t.TempDir(), "direct_peek.json"))
+		peek1File := filepath.ToSlash(filepath.Join(t.TempDir(), "group_peek1.json"))
+		peek2File := filepath.ToSlash(filepath.Join(t.TempDir(), "group_peek2.json"))
+		idleFile := filepath.ToSlash(filepath.Join(t.TempDir(), "idle_empty.json"))
+
+		keyB64 := base64.StdEncoding.EncodeToString([]byte("peek-99"))
+		valB64 := base64.StdEncoding.EncodeToString([]byte("v153-peek-payload"))
+		inputEnvelope := fmt.Sprintf(`[{"key":%q,"value":%q}]`, keyB64, valB64)
+
+		pipelineXML := fmt.Sprintf(`<?xml version="1.0" encoding="UTF-8"?>
+<pipeline name="kafka_v153_peek_and_idle">
+  <flow>
+    <kafka id="pub_seed" operation="write" brokers=%q topic="peek-idle-topic"
+           input_variable="SEED_MSGS" timeout="5s"/>
+    <kafka id="direct_peek" operation="read" brokers=%q topic="peek-idle-topic"
+           start_offset="earliest" commit_offsets="false"
+           output_variable="DIRECT_OUT" timeout="5s"/>
+    <file_save id="save_direct" file=%q input_variable="DIRECT_OUT"/>
+    <kafka id="grp_peek_1" operation="read" brokers=%q topic="peek-idle-topic"
+           group="peek-idle-grp" start_offset="earliest" commit_offsets="false"
+           output_variable="PEEK_1" timeout="5s"/>
+    <file_save id="save_peek_1" file=%q input_variable="PEEK_1"/>
+    <kafka id="grp_peek_2" operation="read" brokers=%q topic="peek-idle-topic"
+           group="peek-idle-grp" start_offset="earliest" commit_offsets="false"
+           output_variable="PEEK_2" timeout="5s"/>
+    <file_save id="save_peek_2" file=%q input_variable="PEEK_2"/>
+    <kafka id="grp_commit" operation="read" brokers=%q topic="peek-idle-topic"
+           group="peek-idle-grp" start_offset="earliest"
+           output_variable="COMMITTED_OUT" timeout="5s"/>
+    <kafka id="grp_idle_empty" operation="read" brokers=%q topic="peek-idle-topic"
+           group="peek-idle-grp" start_offset="earliest"
+           idle_timeout="60ms" timeout="5s"
+           output_variable="IDLE_OUT"/>
+    <file_save id="save_idle" file=%q input_variable="IDLE_OUT"/>
+  </flow>
+</pipeline>`,
+			broker.Addr(),
+			broker.Addr(), directFile,
+			broker.Addr(), peek1File,
+			broker.Addr(), peek2File,
+			broker.Addr(),
+			broker.Addr(), idleFile,
+		)
+
+		code, execRaw := doAuthJSON(t, client, http.MethodPost, ts.URL+"/api/v1/execute", "admin_user", "admin_pass", map[string]any{
+			"file_xml": pipelineXML,
+			"vars":     map[string]string{"SEED_MSGS": inputEnvelope},
+		}, nil)
+		if code != http.StatusOK {
+			t.Fatalf("POST /api/v1/execute v1.5.3 peek+idle pipeline failed (%d): %s", code, execRaw)
+		}
+		var execResp ExecutionResponse
+		if err := json.Unmarshal(execRaw, &execResp); err != nil {
+			t.Fatalf("unmarshal ExecutionResponse: %v", err)
+		}
+		if execResp.Status != "succeeded" {
+			t.Fatalf("expected status=succeeded, got %+v", execResp)
+		}
+
+		for _, path := range []string{directFile, peek1File, peek2File} {
+			raw, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatalf("read %s: %v", path, err)
+			}
+			if !strings.Contains(string(raw), valB64) {
+				t.Fatalf("expected %s to contain base64 payload %q, got: %s", path, valB64, string(raw))
+			}
+		}
+
+		idleBytes, err := os.ReadFile(idleFile)
+		if err != nil {
+			t.Fatalf("read idle output file: %v", err)
+		}
+		if strings.TrimSpace(string(idleBytes)) != "[]" {
+			t.Fatalf("expected empty JSON array from idle_timeout read, got: %s", string(idleBytes))
 		}
 	})
 }
