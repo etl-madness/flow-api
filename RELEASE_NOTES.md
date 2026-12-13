@@ -1,4 +1,6 @@
-# Release Notes — `go-flowAPI` (`v1.5.4`)
+# Release Notes — `go-flowAPI` (`v1.5.5`)
+
+## Release Notes (`v1.5.5`) — fixes related to unix dotnet-script execution (`flow v1.5.5`)
 
 ## Release Notes (`v1.5.4`) — Mandatory `FLOW_API_DATA_DIR`, Per-Job C# `.NET` Isolation & XSD `http`/`https` Compatibility (`flow v1.5.4`)
 
