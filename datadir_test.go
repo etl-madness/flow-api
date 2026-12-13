@@ -12,21 +12,34 @@ import (
 )
 
 func TestLoadStartupConfigDataDir(t *testing.T) {
-	dir := filepath.Join(t.TempDir(), "jobs-root")
-
-	// CLI flag
-	cfg, err := LoadStartupConfig([]string{"-data-dir", dir})
+	// Default mandatory FLOW_API_DATA_DIR (/var/lib/go-flow-api/jobs)
+	t.Setenv("FLOW_API_DATA_DIR", "")
+	defaultCfg, err := LoadStartupConfig(nil)
 	if err != nil {
-		t.Fatalf("LoadStartupConfig(-data-dir): %v", err)
+		t.Fatalf("LoadStartupConfig(default): %v", err)
+	}
+	wantDefault, err := cleanOperatorPath(DefaultDataDir)
+	if err != nil {
+		t.Fatalf("cleanOperatorPath(DefaultDataDir): %v", err)
+	}
+	if defaultCfg.DataDir != wantDefault {
+		t.Fatalf("default DataDir = %q, want %q", defaultCfg.DataDir, wantDefault)
+	}
+
+	// CLI flag (-data-dir and --data-dir)
+	dir := filepath.Join(t.TempDir(), "jobs-root")
+	cfg, err := LoadStartupConfig([]string{"--data-dir", dir})
+	if err != nil {
+		t.Fatalf("LoadStartupConfig(--data-dir): %v", err)
 	}
 	if cfg.DataDir != filepath.Clean(dir) {
 		t.Fatalf("DataDir = %q, want %q", cfg.DataDir, filepath.Clean(dir))
 	}
 	if info, statErr := os.Stat(cfg.DataDir); statErr != nil || !info.IsDir() {
-		t.Fatalf("expected -data-dir directory to be created: %v", statErr)
+		t.Fatalf("expected --data-dir directory to be created: %v", statErr)
 	}
 
-	// Environment variable fallback
+	// Environment variable override
 	envDir := filepath.Join(t.TempDir(), "jobs-env")
 	t.Setenv("FLOW_API_DATA_DIR", envDir)
 	cfg2, err := LoadStartupConfig(nil)
@@ -35,6 +48,24 @@ func TestLoadStartupConfigDataDir(t *testing.T) {
 	}
 	if cfg2.DataDir != filepath.Clean(envDir) {
 		t.Fatalf("DataDir = %q, want %q", cfg2.DataDir, filepath.Clean(envDir))
+	}
+
+	// --data-dir overrides FLOW_API_DATA_DIR
+	overrideDir := filepath.Join(t.TempDir(), "jobs-cli-override")
+	cfg3, err := LoadStartupConfig([]string{"--data-dir", overrideDir})
+	if err != nil {
+		t.Fatalf("LoadStartupConfig(--data-dir override): %v", err)
+	}
+	if cfg3.DataDir != filepath.Clean(overrideDir) {
+		t.Fatalf("DataDir = %q, want %q", cfg3.DataDir, filepath.Clean(overrideDir))
+	}
+
+	// Explicit empty --data-dir="" is rejected because data-dir is mandatory
+	if _, err := LoadStartupConfig([]string{"--data-dir="}); err == nil {
+		t.Fatal("expected explicit empty --data-dir= to return error")
+	}
+	if _, err := ensureServerDataDir(""); err == nil {
+		t.Fatal("expected ensureServerDataDir(\"\") to return error")
 	}
 }
 

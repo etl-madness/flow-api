@@ -12,6 +12,12 @@ Group=flowapi
 WorkingDirectory=/var/lib/go-flow-api
 StateDirectory=go-flow-api
 StateDirectoryMode=0750
+Environment="HOME=/var/lib/go-flow-api"
+Environment="FLOW_API_DATA_DIR=/var/lib/go-flow-api/jobs"
+Environment="DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1"
+Environment="DOTNET_NOLOGO=1"
+Environment="DOTNET_CLI_TELEMETRY_OPTOUT=1"
+Environment="PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/dotnet-tools:/opt/flow-api/bin"
 EnvironmentFile=-/etc/go-flow-api/go-flow-api.env
 ExecStart=/opt/flow-api/bin/go-flowAPI -env-file /etc/go-flow-api/go-flow-api.env
 KillSignal=SIGTERM

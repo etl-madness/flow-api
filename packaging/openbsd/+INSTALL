@@ -16,7 +16,7 @@ if ! userinfo flowapi >/dev/null 2>&1; then
     useradd -g flowapi -d /var/db/go-flow-api -s /sbin/nologin -c "ETL Madness go-flowAPI daemon" flowapi 2>/dev/null || true
 fi
 
-install -d -o flowapi -g flowapi -m 0750 /var/db/go-flow-api /var/log/go-flow-api 2>/dev/null || true
+install -d -o flowapi -g flowapi -m 0750 /var/db/go-flow-api /var/db/go-flow-api/jobs /var/log/go-flow-api 2>/dev/null || true
 install -d -o root -g flowapi -m 0750 /etc/go-flow-api 2>/dev/null || true
 
 if [ ! -f /etc/go-flow-api/go-flow-api.env ] && [ -f /opt/flow-api/share/examples/go-flow-api/go-flow-api.env.sample ]; then

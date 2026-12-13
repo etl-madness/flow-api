@@ -21,6 +21,10 @@ import (
 //   - Oracle:               "oracle://user:pass@localhost:1521/service_name"
 var StartupConnectionString = "sqlserver://db.example.com?database=EXAMPLE_DB&trustServerCertificate=true"
 
+// DefaultDataDir is the default root directory for mandatory per-job sandboxed workspaces
+// when neither --data-dir (-data-dir) nor FLOW_API_DATA_DIR is specified.
+const DefaultDataDir = "/var/lib/go-flow-api/jobs"
+
 // ServerConfig holds the runtime configuration for go-flowAPI.
 type ServerConfig struct {
 	ConnectionString string
@@ -54,7 +58,7 @@ func LoadStartupConfig(args []string) (*ServerConfig, error) {
 	keyFileFlag := fs.String("key-file", "", "Path to file containing default encryption/decryption key")
 	envFileFlag := fs.String("env-file", "", "Optional path to KEY=VALUE environment configuration file (or FLOW_API_ENV_FILE)")
 	logFileFlag := fs.String("log-file", "", "Optional file path to append server logs (or FLOW_API_LOG_FILE)")
-	dataDirFlag := fs.String("data-dir", "", "Optional root directory for per-job <user_login>/<pid>-<run_id> sandboxed workspaces (or FLOW_API_DATA_DIR)")
+	dataDirFlag := fs.String("data-dir", "", "Root directory override (--data-dir) for mandatory per-job <user_login>/<pid>-<run_id> sandboxed workspaces (defaults to FLOW_API_DATA_DIR or /var/lib/go-flow-api/jobs)")
 	tablesConfigFlag := fs.String("tables-config", "", "Optional path to JSON/YAML database schema & table name mapping file (or FLOW_TABLES_CONFIG)")
 	printDDLFlag := fs.String("print-ddl", "", "Print CREATE TABLE DDL for the given dialect (sqlserver, postgres, mysql, sqlite, oracle) using the active table configuration, then exit")
 	serviceNameFlag := fs.String("service-name", "GoFlowAPI", "Service name when running under the Windows Service Control Manager")
@@ -107,20 +111,36 @@ func LoadStartupConfig(args []string) (*ServerConfig, error) {
 		logFilePath = strings.TrimSpace(os.Getenv("FLOW_API_LOG_FILE"))
 	}
 
-	dataDir := strings.TrimSpace(*dataDirFlag)
-	if dataDir == "" {
-		dataDir = strings.TrimSpace(os.Getenv("FLOW_API_DATA_DIR"))
-	}
-	if dataDir != "" {
-		absDataDir, absErr := cleanOperatorPath(dataDir)
-		if absErr != nil {
-			return nil, fmt.Errorf("invalid -data-dir %q: %w", dataDir, absErr)
+	dataDirFlagExplicit := false
+	fs.Visit(func(f *flag.Flag) {
+		if f.Name == "data-dir" {
+			dataDirFlagExplicit = true
 		}
+	})
+
+	envDataDir := strings.TrimSpace(os.Getenv("FLOW_API_DATA_DIR"))
+	var dataDir string
+	if dataDirFlagExplicit {
+		dataDir = strings.TrimSpace(*dataDirFlag)
+		if dataDir == "" {
+			return nil, fmt.Errorf("--data-dir cannot be empty (per-job workspace directory is mandatory)")
+		}
+	} else if envDataDir != "" {
+		dataDir = envDataDir
+	} else {
+		dataDir = DefaultDataDir
+	}
+
+	absDataDir, absErr := cleanOperatorPath(dataDir)
+	if absErr != nil {
+		return nil, fmt.Errorf("invalid -data-dir %q: %w", dataDir, absErr)
+	}
+	if (dataDirFlagExplicit || envDataDir != "") && strings.TrimSpace(*printDDLFlag) == "" && *hashPasswordFlag == "" {
 		if mkErr := os.MkdirAll(absDataDir, 0750); mkErr != nil { // #nosec G703 -- operator-configured startup -data-dir validated by cleanOperatorPath
 			return nil, fmt.Errorf("failed creating -data-dir %q: %w", absDataDir, mkErr)
 		}
-		dataDir = absDataDir
 	}
+	dataDir = absDataDir
 
 	tablesConfigPath := strings.TrimSpace(*tablesConfigFlag)
 	if tablesConfigPath == "" {
@@ -183,6 +203,9 @@ func LoadStartupConfig(args []string) (*ServerConfig, error) {
 	}
 
 	key := resolveKey(*secureKeyFlag, *keyFileFlag)
+	if strings.TrimSpace(*printDDLFlag) == "" && *hashPasswordFlag == "" {
+		ensureDotnetRuntimeEnv(dataDir)
+	}
 
 	return &ServerConfig{
 		ConnectionString: dsn,

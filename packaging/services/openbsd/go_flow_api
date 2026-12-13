@@ -22,8 +22,13 @@ rc_bg=YES
 rc_reload=NO
 
 rc_pre() {
-    install -d -o "${daemon_user}" -g "${daemon_user}" -m 0750 /var/db/go-flow-api
-    install -d -o "${daemon_user}" -g "${daemon_user}" -m 0750 /var/log/go-flow-api
+    export HOME="/var/db/go-flow-api"
+    export FLOW_API_DATA_DIR="${FLOW_API_DATA_DIR:-/var/db/go-flow-api/jobs}"
+    export DOTNET_SKIP_FIRST_TIME_EXPERIENCE="1"
+    export DOTNET_NOLOGO="1"
+    export DOTNET_CLI_TELEMETRY_OPTOUT="1"
+    export PATH="${PATH:-/sbin:/bin:/usr/sbin:/usr/bin}:/usr/local/bin:/opt/dotnet-tools:/opt/flow-api/bin"
+    install -d -o "${daemon_user}" -g "${daemon_user}" -m 0750 /var/db/go-flow-api /var/db/go-flow-api/jobs /var/log/go-flow-api
     if [ ! -f /var/log/go-flow-api/go-flow-api.log ]; then
         install -o "${daemon_user}" -g "${daemon_user}" -m 0640 /dev/null /var/log/go-flow-api/go-flow-api.log
     fi

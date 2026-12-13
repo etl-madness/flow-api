@@ -1,4 +1,19 @@
-# Release Notes — `go-flowAPI` (`v1.5.3`)
+# Release Notes — `go-flowAPI` (`v1.5.4`)
+
+## Release Notes (`v1.5.4`) — Mandatory `FLOW_API_DATA_DIR`, Per-Job C# `.NET` Isolation & XSD `http`/`https` Compatibility (`flow v1.5.4`)
+
+### Added & Updated
+- **Mandatory Per-Job Workspace Root (`FLOW_API_DATA_DIR` / `--data-dir`, `config.go`, `main.go`)**:
+  - `FLOW_API_DATA_DIR` is now mandatory and defaults to `/var/lib/go-flow-api/jobs`, with `--data-dir` (or `-data-dir`) acting as the command-line location override (rejecting explicit empty `--data-dir=""`).
+  - Verified and created automatically on server startup and in OS package install hooks (`.deb`, `.rpm`, Arch, FreeBSD, OpenBSD, macOS `launchd`, Windows SCM, and Docker).
+- **Per-Job C# (`<script language="csx">`) `.NET` & NuGet Isolation (`dotnet_env.go`, `Dockerfile`, `docker-entrypoint.sh`, `packaging/services/*`)**:
+  - Paired with `github.com/etl-madness/flow v1.5.4` so `DOTNET_CLI_HOME`, `HOME`/`USERPROFILE`, and `NUGET_PACKAGES` default to each job's temporary `<FLOW_API_DATA_DIR>/<user_login>/<pid>-<run_id>/.dotnet_home` directory and are deleted automatically when the job finishes (with optional `NUGET_PACKAGES` override in `go-flow-api.env` for shared NuGet caching), resolving `Access to the path '/.dotnet' is denied` on Linux/BSD services (`ProtectHome=true`) and non-root containers.
+  - Updated `Dockerfile` to install `dotnet-script` system-wide under `/opt/dotnet-tools` (`a+rX`) instead of `/root/.dotnet/tools`, and updated `systemd`, OpenRC, SysVinit, FreeBSD `rc.d`, OpenBSD `rc.d`, `launchd`, and `Install-GoFlowAPIService.ps1` with non-interactive `.NET` defaults (`DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1`, `DOTNET_NOLOGO=1`, `DOTNET_CLI_TELEMETRY_OPTOUT=1`) and tool `PATH` entries.
+- **XSD `http://` & `https://` `XMLSchema-instance` Support (`xsd/pipeline.xsd`, `xsd/options.xsd`, `v150_pipeline_test.go`)**:
+  - Added `<xs:anyAttribute namespace="https://www.w3.org/2001/XMLSchema-instance" processContents="skip" />` to `<pipeline>` in `xsd/pipeline.xsd` and `<flow_cli_options>` in `xsd/options.xsd` so XML artifacts validate cleanly with either `http://` or `https://` for `xmlns:xsi` and `xsi:noNamespaceSchemaLocation`.
+- **Documentation & Tests**: Updated `packaging/README.md`, `go-flowAPI(1)`, `go-flow-api.env(5)`, `go-flow-api.texi`, `DOCKER.md`, `README.md`, `docs/API_ENDPOINTS_REFERENCE.md`, `docs/FREEBSD_API_AD_INTEGRATION_GUIDE.md`, `datadir_test.go`, `dotnet_env_test.go`, and `v150_pipeline_test.go`.
+
+---
 
 ## Release Notes (`v1.5.3`) — Kafka Read Options (`flow v1.5.3`) & Windows MSI Packaging
 
