@@ -82,11 +82,16 @@ Recommended when running under the Windows Service Control Manager or SysVinit.
 Environment variable:
 .BR FLOW_API_LOG_FILE .
 .TP
-.BI \-data\-dir " path"
-Optional root directory for per-job sandboxed workspaces.
-When configured, each executed pipeline creates an isolated
+.BI \-\-data\-dir " path" ", " \-data\-dir " path"
+Root directory override for mandatory per-job sandboxed workspaces (defaults to
+.B FLOW_API_DATA_DIR
+or
+.IR /var/lib/go-flow-api/jobs ).
+Every executed pipeline creates an isolated
 .I <data-dir>/<user_login>/<pid>-<run_id>
-directory for the duration of the job, confines all script subprocess working directories and relative file inputs/outputs to that directory and its subdirectories, rejects path escapes, and removes the job directory upon completion.
+directory for the duration of the job, confines all script subprocess working directories, temporary files, per-run .NET CLI / NuGet caches
+.RB ( "language=""csx""" ),
+and relative file inputs/outputs to that directory and its subdirectories, rejects path escapes, and removes the job directory upon completion.
 Environment variable:
 .BR FLOW_API_DATA_DIR .
 .TP

@@ -108,7 +108,28 @@ func configureLogOutput(logFilePath string) (*os.File, error) {
 	return f, nil
 }
 
+func ensureServerDataDir(dataDir string) (string, error) {
+	trimmed := strings.TrimSpace(dataDir)
+	if trimmed == "" {
+		return "", errors.New("FLOW_API_DATA_DIR / --data-dir is mandatory and cannot be empty")
+	}
+	absDataDir, err := cleanOperatorPath(trimmed)
+	if err != nil {
+		return "", fmt.Errorf("invalid data-dir %q: %w", dataDir, err)
+	}
+	if err := os.MkdirAll(absDataDir, 0750); err != nil { // #nosec G703 -- validated operator/default data-dir path
+		return "", fmt.Errorf("failed creating mandatory data-dir %q: %w", absDataDir, err)
+	}
+	return absDataDir, nil
+}
+
 func runAPIServer(ctx context.Context, cfg *ServerConfig, onReady func()) error {
+	ensuredDataDir, err := ensureServerDataDir(cfg.DataDir)
+	if err != nil {
+		return err
+	}
+	cfg.DataDir = ensuredDataDir
+
 	db, dialect, err := OpenDatabase(cfg.ConnectionString)
 	if err != nil {
 		return fmt.Errorf("failed to connect to startup database (%s): %w", RedactDSN(cfg.ConnectionString), err)

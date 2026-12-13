@@ -75,15 +75,15 @@ if (-not (Test-Path $BinaryPath)) {
 }
 
 $dataDir = Join-Path $ProgramDataDir "data"
+$defaultJobsDir = Join-Path $dataDir "jobs"
 $logsDir = Join-Path $ProgramDataDir "logs"
 $envFile = Join-Path $ProgramDataDir "go-flow-api.env"
 $logFile = Join-Path $logsDir "go-flow-api.log"
 
-New-Item -ItemType Directory -Path $ProgramDataDir, $dataDir, $logsDir -Force | Out-Null
+New-Item -ItemType Directory -Path $ProgramDataDir, $dataDir, $defaultJobsDir, $logsDir -Force | Out-Null
 
 if (-not (Test-Path $envFile)) {
     $defaultSqlite = ($dataDir -replace '\\', '/') + "/flow_api.db"
-    $defaultJobsDir = Join-Path $dataDir "jobs"
     $initialDsn = if ([string]::IsNullOrWhiteSpace($Dsn)) { "sqlite://$defaultSqlite" } else { $Dsn }
     $seedEnv = @"
 # ETL Madness go-flowAPI — Windows Service Environment Configuration
@@ -91,8 +91,8 @@ if (-not (Test-Path $envFile)) {
 FLOW_API_ADDR="$ListenAddr"
 FLOW_API_DSN="$initialDsn"
 FLOW_API_DEBUG="false"
-# Optional: per-job <user_login>\<pid>-<run_id> sandboxed workspace root (-data-dir)
-# FLOW_API_DATA_DIR="$defaultJobsDir"
+# Mandatory per-job <user_login>\<pid>-<run_id> sandboxed workspace root (override via --data-dir)
+FLOW_API_DATA_DIR="$defaultJobsDir"
 # FLOW_SECURE_KEY=""
 "@
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)

@@ -2,7 +2,8 @@ post_install() {
     getent group flowapi >/dev/null 2>&1 || groupadd --system flowapi || true
     getent passwd flowapi >/dev/null 2>&1 || useradd --system --gid flowapi --home-dir /var/lib/go-flow-api --no-create-home --shell /usr/bin/nologin flowapi || true
 
-    chown flowapi:flowapi /var/lib/go-flow-api /var/log/go-flow-api 2>/dev/null || true
+    install -d -m 0750 /var/lib/go-flow-api /var/lib/go-flow-api/jobs /var/log/go-flow-api 2>/dev/null || true
+    chown flowapi:flowapi /var/lib/go-flow-api /var/lib/go-flow-api/jobs /var/log/go-flow-api 2>/dev/null || true
     chown root:flowapi /etc/go-flow-api /etc/go-flow-api/go-flow-api.env 2>/dev/null || true
     chmod 0640 /etc/go-flow-api/go-flow-api.env 2>/dev/null || true
 

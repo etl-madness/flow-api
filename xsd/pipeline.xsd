@@ -51,6 +51,7 @@
                         pipeline.</xs:documentation>
                 </xs:annotation>
             </xs:attribute>
+            <xs:anyAttribute namespace="https://www.w3.org/2001/XMLSchema-instance" processContents="skip" />
 
         </xs:complexType>
     </xs:element>

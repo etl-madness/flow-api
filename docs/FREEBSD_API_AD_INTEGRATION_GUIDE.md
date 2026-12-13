@@ -107,8 +107,8 @@ Create or update `/etc/krb5.conf` (matching `docker/private-krb5.conf`). Ensure 
    export HOST_USERNAME="SVC_FLOW_API"
    export FLOW_API_DSN="sqlserver://DB.EXAMPLE.COM:1433?database=EXAMPLEDB&integrated+security=true&authenticator=krb5&trustServerCertificate=true&app+name=goflow-api-connector"
 
-   # Optional: confine per-job script working directories and relative file inputs/outputs under -data-dir
-   /opt/flow-api/bin/go-flowAPI -addr :5180 -data-dir "/tmp/go-flow-api-jobs"
+   # Override mandatory per-job workspace root (defaults to /var/lib/go-flow-api/jobs) via --data-dir
+   /opt/flow-api/bin/go-flowAPI -addr :5180 --data-dir "/tmp/go-flow-api-jobs"
    ```
 
 ---
@@ -122,7 +122,7 @@ When installed via the FreeBSD package (`sudo pkg add ./packaging/dist/go-flow-a
 ```dotenv
 FLOW_API_ADDR=":5180"
 FLOW_API_DSN="sqlserver://DB.EXAMPLE.COM:1433?database=EXAMPLEDB&integrated+security=true&authenticator=krb5&trustServerCertificate=true&app+name=goflow-api-connector"
-# Optional: per-job <user_login>/<pid>-<run_id> sandboxed workspace root (equivalent to -data-dir)
+# Mandatory per-job <user_login>/<pid>-<run_id> sandboxed workspace root (overridden on CLI via --data-dir)
 FLOW_API_DATA_DIR="/var/db/go-flow-api/jobs"
 
 # Optional: add /usr/local/bin to PATH for all commands. <scripts> can only run commands available in this PATH.
@@ -243,8 +243,8 @@ sudo sysrc go_flow_api_enable="YES"
 # Ensure /usr/local/bin tools (pwsh, bash, kinit, dotnet, etc.) are on PATH for pipeline <script> nodes:
 sudo sysrc go_flow_api_env="PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
-# Optional: override -data-dir via rc.conf flags instead of FLOW_API_DATA_DIR in go-flow-api.env:
-# sudo sysrc go_flow_api_flags="-data-dir /var/db/go-flow-api/jobs"
+# Optional: override FLOW_API_DATA_DIR via --data-dir in rc.conf flags:
+# sudo sysrc go_flow_api_flags="--data-dir /var/db/go-flow-api/jobs"
 
 sudo service go_flow_api start
 sudo service go_flow_api status

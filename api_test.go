@@ -2070,7 +2070,7 @@ func TestEnvFileLogFileAndRunAPIServer(t *testing.T) {
 	t.Setenv("FLOW_WINDOWS_USER", "")
 	t.Setenv("FLOW_API_DEBUG", "")
 
-	cfg, err := LoadStartupConfig([]string{"-env-file", envPath, "-log-file", logPath, "-service-name", "GoFlowAPITest"})
+	cfg, err := LoadStartupConfig([]string{"-env-file", envPath, "-log-file", logPath, "--data-dir", filepath.Join(tmpDir, "jobs"), "-service-name", "GoFlowAPITest"})
 	if err != nil {
 		t.Fatalf("LoadStartupConfig with -env-file failed: %v", err)
 	}
@@ -3064,6 +3064,7 @@ func TestGranularACLCompleteEndpointsKerberosAndHelpers(t *testing.T) {
 	if err := runAPIServer(ctx, &ServerConfig{
 		ConnectionString: apiSrv.cfg.ConnectionString,
 		ListenAddr:       "127.0.0.1:0",
+		DataDir:          t.TempDir(),
 		BootstrapUser:    "boot_admin",
 		BootstrapPass:    "",
 	}, nil); err == nil {
@@ -3071,10 +3072,12 @@ func TestGranularACLCompleteEndpointsKerberosAndHelpers(t *testing.T) {
 	}
 	bootCtx, bootCancel := context.WithCancel(context.Background())
 	bootErrCh := make(chan error, 1)
+	bootDataDir := t.TempDir()
 	go func() {
 		bootErrCh <- runAPIServer(bootCtx, &ServerConfig{
 			ConnectionString: apiSrv.cfg.ConnectionString,
 			ListenAddr:       "127.0.0.1:0",
+			DataDir:          bootDataDir,
 			BootstrapUser:    "boot_admin",
 			BootstrapPass:    "BootPass!123",
 			BootstrapPerm:    PermAll,

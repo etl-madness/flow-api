@@ -24,10 +24,19 @@ RUN EXTRA_LDFLAGS="${FLOW_EXTRA_LDFLAGS}" \
 FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine3.24
 
 RUN apk add --no-cache ca-certificates tzdata sqlite wget krb5 krb5-libs \
-    && mkdir -p /app /data /krb5cache
+    && mkdir -p /app /data /krb5cache /opt/dotnet-tools /var/lib/go-flow-api/jobs \
+    && chmod 1777 /data /var/lib/go-flow-api /var/lib/go-flow-api/jobs
 
-RUN dotnet tool install --global dotnet-script
-ENV PATH="$PATH:/root/.dotnet/tools"
+RUN DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 \
+    DOTNET_NOLOGO=1 \
+    DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+    dotnet tool install --tool-path /opt/dotnet-tools dotnet-script \
+    && chmod -R a+rX /opt/dotnet-tools
+ENV PATH="$PATH:/opt/dotnet-tools" \
+    FLOW_API_DATA_DIR="/var/lib/go-flow-api/jobs" \
+    DOTNET_SKIP_FIRST_TIME_EXPERIENCE="1" \
+    DOTNET_NOLOGO="1" \
+    DOTNET_CLI_TELEMETRY_OPTOUT="1"
 
 WORKDIR /app
 

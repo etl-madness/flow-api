@@ -25,6 +25,22 @@
     <key>WorkingDirectory</key>
     <string>/var/db/go-flow-api</string>
 
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>HOME</key>
+        <string>/var/db/go-flow-api</string>
+        <key>FLOW_API_DATA_DIR</key>
+        <string>/var/db/go-flow-api/jobs</string>
+        <key>DOTNET_SKIP_FIRST_TIME_EXPERIENCE</key>
+        <string>1</string>
+        <key>DOTNET_NOLOGO</key>
+        <string>1</string>
+        <key>DOTNET_CLI_TELEMETRY_OPTOUT</key>
+        <string>1</string>
+        <key>PATH</key>
+        <string>/opt/homebrew/bin:/usr/local/share/dotnet:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/opt/dotnet-tools:/opt/flow-api/bin</string>
+    </dict>
+
     <key>RunAtLoad</key>
     <true/>
 

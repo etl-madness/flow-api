@@ -34,10 +34,16 @@ do_start() {
         printf '%s is already running (PID %s).\n' "$NAME" "$(cat "$PIDFILE")"
         return 0
     fi
-    mkdir -p "$WORKDIR" "$LOGDIR"
+    mkdir -p "$WORKDIR" "${WORKDIR}/jobs" "$LOGDIR"
     if id "$DAEMON_USER" >/dev/null 2>&1; then
-        chown "$DAEMON_USER" "$WORKDIR" "$LOGDIR" 2>/dev/null || true
+        chown "$DAEMON_USER" "$WORKDIR" "${WORKDIR}/jobs" "$LOGDIR" 2>/dev/null || true
     fi
+    export HOME="$WORKDIR"
+    export FLOW_API_DATA_DIR="${FLOW_API_DATA_DIR:-${WORKDIR}/jobs}"
+    export DOTNET_SKIP_FIRST_TIME_EXPERIENCE="${DOTNET_SKIP_FIRST_TIME_EXPERIENCE:-1}"
+    export DOTNET_NOLOGO="${DOTNET_NOLOGO:-1}"
+    export DOTNET_CLI_TELEMETRY_OPTOUT="${DOTNET_CLI_TELEMETRY_OPTOUT:-1}"
+    export PATH="${PATH:-/usr/sbin:/usr/bin:/sbin:/bin}:/usr/local/bin:/opt/dotnet-tools:/opt/flow-api/bin"
     printf 'Starting %s...\n' "$NAME"
     if command -v start-stop-daemon >/dev/null 2>&1; then
         chuid_args=""

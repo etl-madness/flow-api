@@ -94,6 +94,8 @@ Windows SCM service name when running as a Windows Service (default @code{GoFlow
 Default AES-256-GCM passphrase (@env{FLOW_SECURE_KEY}).
 @item -key-file @var{PATH}
 File containing the default AES-256-GCM passphrase.
+@item --data-dir @var{DIR}, -data-dir @var{DIR}
+Root directory override for mandatory per-job @file{<user_login>/<pid>-<run_id>} sandboxed workspaces (defaults to @env{FLOW_API_DATA_DIR} or @file{/var/lib/go-flow-api/jobs}).
 @item -bootstrap-user @var{USER}
 Seed or update an initial BasicAuth user at startup (@env{FLOW_API_BOOTSTRAP_USER}).
 @item -bootstrap-pass @var{PASS}
@@ -121,8 +123,11 @@ Default file locations by platform:
 @end itemize
 
 Key environment variables include @env{FLOW_API_DSN}, @env{FLOW_API_ADDR},
+@env{FLOW_API_DATA_DIR} (mandatory per-job workspace root, default
+@file{/var/lib/go-flow-api/jobs}, overridden by @option{--data-dir}),
 @env{FLOW_SECURE_KEY}, @env{FLOW_API_LOG_FILE}, @env{FLOW_API_STRICT_ACL},
-@env{FLOW_API_DEBUG}, and Active Directory / Kerberos variables
+@env{FLOW_API_DEBUG}, optional C# @code{csx} NuGet cache override
+(@env{NUGET_PACKAGES}), and Active Directory / Kerberos variables
 (@env{AD_REALM}, @env{KRB5_CONFIG}, @env{KRB5_KTNAME}, @env{KRB5CCNAME},
 @env{FLOW_WINDOWS_USER}, @env{FLOW_WINDOWS_GROUPS}, @env{FLOW_WINDOWS_GROUPS_FILE}).
 

@@ -37,4 +37,14 @@ if [ -n "$FLOW_API_DSN" ] && [ -f "/app/docker/init/sqlite-init.sql" ]; then
     fi
 fi
 
+export FLOW_API_DATA_DIR="${FLOW_API_DATA_DIR:-/var/lib/go-flow-api/jobs}"
+mkdir -p "${FLOW_API_DATA_DIR}" 2>/dev/null || true
+export DOTNET_SKIP_FIRST_TIME_EXPERIENCE="${DOTNET_SKIP_FIRST_TIME_EXPERIENCE:-1}"
+export DOTNET_NOLOGO="${DOTNET_NOLOGO:-1}"
+export DOTNET_CLI_TELEMETRY_OPTOUT="${DOTNET_CLI_TELEMETRY_OPTOUT:-1}"
+if [ -z "${HOME:-}" ] || [ "${HOME}" = "/" ]; then
+    mkdir -p /tmp/flow-dotnet
+    export HOME="/tmp/flow-dotnet"
+fi
+
 exec /app/go-flowAPI "$@"

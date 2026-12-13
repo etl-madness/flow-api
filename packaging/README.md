@@ -629,6 +629,8 @@ sudo systemctl stop go-flow-api.service
 ```
 
 > **Active Directory / Kerberos SQL Server Auth under `systemd`:** Place a service keytab at `/etc/go-flow-api/flowapi.keytab` (`chown root:flowapi`, `chmod 0640`) and set `AD_REALM="EXAMPLE.COM"` and `KRB5_KTNAME="/etc/go-flow-api/flowapi.keytab"` (or `KRB5CCNAME` from a ticket-renewal unit) inside `/etc/go-flow-api/go-flow-api.env`.
+>
+> **C# `<script language="csx">` (`dotnet-script`) under OS Services:** Because `go-flow-api.service` runs as `flowapi` with `ProtectHome=true`, install `dotnet-script` into a system-wide `PATH` directory (`sudo dotnet tool install --tool-path /opt/dotnet-tools dotnet-script && sudo chmod -R a+rX /opt/dotnet-tools`, or `/usr/local/bin`). Each pipeline run automatically isolates `DOTNET_CLI_HOME`, `HOME`, and `NUGET_PACKAGES` inside its temporary `<FLOW_API_DATA_DIR>/<user_login>/<pid>-<run_id>/.dotnet_home` workspace (default `FLOW_API_DATA_DIR="/var/lib/go-flow-api/jobs"`, overridable via `--data-dir`) and cleans it up on completion. To share a persistent NuGet cache across runs, uncomment `NUGET_PACKAGES="/var/lib/go-flow-api/.nuget/packages"` in `/etc/go-flow-api/go-flow-api.env`.
 
 ---
 

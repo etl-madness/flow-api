@@ -69,6 +69,7 @@ install -d -m 0755 %{buildroot}/usr/lib/systemd/system
 install -m 0644 services/systemd/go-flow-api.service %{buildroot}/usr/lib/systemd/system/go-flow-api.service
 
 install -d -m 0750 %{buildroot}/var/lib/go-flow-api
+install -d -m 0750 %{buildroot}/var/lib/go-flow-api/jobs
 install -d -m 0750 %{buildroot}/var/log/go-flow-api
 
 %pre
@@ -77,7 +78,7 @@ getent passwd flowapi >/dev/null 2>&1 || useradd -r -g flowapi -d /var/lib/go-fl
 
 %post
 if getent passwd flowapi >/dev/null 2>&1; then
-    chown flowapi:flowapi /var/lib/go-flow-api /var/log/go-flow-api 2>/dev/null || :
+    chown flowapi:flowapi /var/lib/go-flow-api /var/lib/go-flow-api/jobs /var/log/go-flow-api 2>/dev/null || :
     chown root:flowapi /etc/go-flow-api /etc/go-flow-api/go-flow-api.env 2>/dev/null || :
 fi
 if [ -d /run/systemd/system ] && command -v systemctl >/dev/null 2>&1; then
@@ -132,4 +133,5 @@ fi
 %config(noreplace) /etc/go-flow-api/go-flow-api.env
 %config(noreplace) /etc/profile.d/go-flow-api.sh
 %dir /var/lib/go-flow-api
+%dir /var/lib/go-flow-api/jobs
 %dir /var/log/go-flow-api

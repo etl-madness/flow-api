@@ -22,10 +22,10 @@ case "${1:-}" in
             fi
         fi
 
-        mkdir -p /var/lib/go-flow-api /var/log/go-flow-api /etc/go-flow-api
+        mkdir -p /var/lib/go-flow-api /var/lib/go-flow-api/jobs /var/log/go-flow-api /etc/go-flow-api
         if getent passwd flowapi >/dev/null 2>&1; then
-            chown flowapi:flowapi /var/lib/go-flow-api /var/log/go-flow-api || true
-            chmod 0750 /var/lib/go-flow-api /var/log/go-flow-api || true
+            chown flowapi:flowapi /var/lib/go-flow-api /var/lib/go-flow-api/jobs /var/log/go-flow-api || true
+            chmod 0750 /var/lib/go-flow-api /var/lib/go-flow-api/jobs /var/log/go-flow-api || true
             if [ -f /etc/go-flow-api/go-flow-api.env ]; then
                 chown root:flowapi /etc/go-flow-api/go-flow-api.env || true
                 chmod 0640 /etc/go-flow-api/go-flow-api.env || true
