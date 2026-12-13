@@ -118,6 +118,12 @@ func ensureDotnetRuntimeEnv(dataDir string) string {
 	if strings.TrimSpace(os.Getenv("DOTNET_CLI_TELEMETRY_OPTOUT")) == "" {
 		_ = os.Setenv("DOTNET_CLI_TELEMETRY_OPTOUT", "1")
 	}
+	if strings.TrimSpace(os.Getenv("MSBUILDDISABLENODEREUSE")) == "" {
+		_ = os.Setenv("MSBUILDDISABLENODEREUSE", "1")
+	}
+	if strings.TrimSpace(os.Getenv("DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER")) == "" {
+		_ = os.Setenv("DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER", "1")
+	}
 
 	return resolvedHome
 }
