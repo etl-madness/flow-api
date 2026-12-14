@@ -34,7 +34,6 @@ const (
 	WindowsAutoHostUserMarker   = "__AUTO_HOST__"
 	HeaderWindowsUser           = "X-Flow-Windows-User"
 	HeaderWindowsGroups         = "X-Flow-Windows-Groups"
-	HeaderWindowsProxySecret    = "X-Flow-Proxy-Secret"
 )
 
 // APIUser represents a row in TableAPIUsers (dbo.flow_api_users) enriched with resolved group memberships.
@@ -434,7 +433,7 @@ func resolveAutoHostPTRNames(ip string) []string {
 //   - CIDR subnet (e.g. 172.16.0.0/12)
 //   - FQDN with 60s DNS re-resolution for rotating IPs (e.g. flowui.k8s.example.com)
 //   - wildcard FQDN suffix via PTR lookup (e.g. *.k8s.example.com)
-//   - "*" to allow any caller authenticated with FLOW_WINDOWS_PROXY_SECRET
+//   - "*" to allow any caller from a configured trusted proxy network
 func isAllowedAutoHostRequest(r *http.Request) bool {
 	if r == nil {
 		return false
@@ -506,24 +505,9 @@ func isAllowedAutoHostRequest(r *http.Request) bool {
 }
 
 // isTrustedWindowsHeaderRequest verifies that forwarded X-Flow-Windows-* headers originate
-// either from a local loopback client or from an upstream authenticating reverse proxy
-// presenting a valid shared secret configured via FLOW_WINDOWS_PROXY_SECRET.
+// from a local loopback client or an allowed upstream proxy source.
 func (s *APIServer) isTrustedWindowsHeaderRequest(r *http.Request) bool {
-	if r == nil {
-		return false
-	}
-	expectedSecret := strings.TrimSpace(os.Getenv("FLOW_WINDOWS_PROXY_SECRET"))
-	if expectedSecret != "" {
-		providedSecret := strings.TrimSpace(r.Header.Get(HeaderWindowsProxySecret))
-		if providedSecret == "" {
-			return false
-		}
-		expDigest := sha256.Sum256([]byte(expectedSecret))
-		provDigest := sha256.Sum256([]byte(providedSecret))
-		return subtle.ConstantTimeCompare(expDigest[:], provDigest[:]) == 1
-	}
-	// When no proxy secret is configured, only trust local loopback calls (e.g., local CLI/agent)
-	return isLoopbackRemoteAddr(r.RemoteAddr)
+	return isAllowedAutoHostRequest(r)
 }
 
 // resolveWindowsUserAndGroups resolves the active host Windows identity when allowAutoHost is true

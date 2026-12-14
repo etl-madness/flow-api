@@ -280,6 +280,10 @@ func TestAutoHostAllowedIPs(t *testing.T) {
 	if isAllowedAutoHostRequest(reqFrom("172.18.0.2:54321")) {
 		t.Fatalf("expected non-loopback IP to be denied when FLOW_AUTO_HOST_ALLOWED_IPS is empty")
 	}
+	trust := (&APIServer{}).isTrustedWindowsHeaderRequest(reqFrom("172.18.0.2:54321"))
+	if trust {
+		t.Fatalf("expected Windows identity headers to be denied from an unconfigured non-loopback source")
+	}
 
 	// CIDR and exact IP list
 	t.Setenv("FLOW_AUTO_HOST_ALLOWED_IPS", "172.16.0.0/12, 10.20.30.40")

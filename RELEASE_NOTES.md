@@ -1,6 +1,8 @@
-# Release Notes — `go-flowAPI` (`v1.5.5`)
+# Release Notes — `go-flowAPI` (`v1.5.6`)
 
-## Release Notes (`v1.5.5`) — fixes related to unix dotnet-script execution (`flow v1.5.5`)
+## Release Notes (`v1.5.6`) — Windows Proxy Source Allowlisting
+
+- Removed the `FLOW_WINDOWS_PROXY_SECRET` requirement. Forwarded Windows identity headers are now trusted only from loopback or sources explicitly allowed by `FLOW_AUTO_HOST_ALLOWED_HOSTS` / `FLOW_AUTO_HOST_ALLOWED_IPS`; remote proxy deployments should configure the proxy source CIDR, IP, or FQDN instead of a shared header secret.
 
 ## Release Notes (`v1.5.4`) — Mandatory `FLOW_API_DATA_DIR`, Per-Job C# `.NET` Isolation & XSD `http`/`https` Compatibility (`flow v1.5.4`)
 
