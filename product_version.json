@@ -1,5 +1,5 @@
 {
-  "version": "v1.5.5",
+  "version": "v1.5.6",
   "title": "FlowAPI — CRUD, File Upload, Execution & Telemetry API",
   "description": "Flow ETL Ecosystem (API) built with github.com/etl-madness/flow v1.5.5"
 }
