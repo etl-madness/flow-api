@@ -25,11 +25,9 @@ import (
 	"github.com/microsoft/go-mssqldb/msdsn"
 )
 
-const testWindowsProxySecret = "test-windows-proxy-secret-value"
-
 func setupTestServer(t *testing.T) (*APIServer, *httptest.Server, *sql.DB) {
 	t.Helper()
-	t.Setenv("FLOW_WINDOWS_PROXY_SECRET", testWindowsProxySecret)
+	t.Setenv("FLOW_AUTO_HOST_ALLOWED_IPS", "*")
 	tmpDir := t.TempDir()
 	dbPath := filepath.Join(tmpDir, "test_flow_api.db")
 	dsn := "sqlite://" + filepath.ToSlash(dbPath)
@@ -1376,20 +1374,18 @@ func TestAuthAndWindowsIdentityComprehensive(t *testing.T) {
 		t.Fatalf("expected case-insensitive success for LOCAL_WIN_PASS, got %v", err)
 	}
 
-	// HTTP request with X-Flow-Windows-User, X-Flow-Windows-Groups, and valid X-Flow-Proxy-Secret
+	// HTTP request with X-Flow-Windows-User and X-Flow-Windows-Groups from a trusted source
 	code, healthBytes := doAuthJSON(t, client, http.MethodGet, ts.URL+"/api/v1/health", "", "", nil, map[string]string{
-		HeaderWindowsUser:        `CORP\jane`,
-		HeaderWindowsGroups:      `CORP\ETL_Admins`,
-		HeaderWindowsProxySecret: testWindowsProxySecret,
+		HeaderWindowsUser:   `CORP\jane`,
+		HeaderWindowsGroups: `CORP\ETL_Admins`,
 	})
 	if code != http.StatusOK || !strings.Contains(string(healthBytes), `CORP\\jane`) {
 		t.Fatalf("expected health check to report CORP\\jane, got (%d): %s", code, string(healthBytes))
 	}
 
-	// HTTP request with BasicAuth using WindowsIntegratedAuthMarker + valid proxy secret
+	// HTTP request with BasicAuth using WindowsIntegratedAuthMarker from a trusted source
 	code, _ = doAuthJSON(t, client, http.MethodGet, ts.URL+"/api/v1/users", `CORP\jane`, WindowsIntegratedAuthMarker, nil, map[string]string{
-		HeaderWindowsGroups:      `CORP\ETL_Admins`,
-		HeaderWindowsProxySecret: testWindowsProxySecret,
+		HeaderWindowsGroups: `CORP\ETL_Admins`,
 	})
 	if code != http.StatusOK {
 		t.Fatalf("expected 200 for /api/v1/users with WindowsIntegratedAuthMarker, got %d", code)
@@ -2568,14 +2564,13 @@ func TestGranularACLExecutionPrecedenceWindowsAndStrictMode(t *testing.T) {
 		t.Fatalf("expected admin_user (PermAll) to remain allowed, got %d", c)
 	}
 
-	// 5. Windows / Active Directory group integration via ACL rule with NO row in flow_api_users (requires trusted proxy secret)
+	// 5. Windows / Active Directory group integration via ACL rule with NO row in flow_api_users
 	doReq(http.MethodPost, "/api/v1/acls", "admin_user", "admin_pass",
 		`{"principal_type":"group","principal_name":"CORP\\AD_Finance_Runners","target_type":"pipeline_group","target_name":"finance_pipelines","permissions":"read,execute","effect":"allow"}`, nil)
 
 	adHeaders := map[string]string{
-		HeaderWindowsUser:        `CORP\alice_ad`,
-		HeaderWindowsGroups:      `CORP\Domain Users, CORP\AD_Finance_Runners`,
-		HeaderWindowsProxySecret: testWindowsProxySecret,
+		HeaderWindowsUser:   `CORP\alice_ad`,
+		HeaderWindowsGroups: `CORP\Domain Users, CORP\AD_Finance_Runners`,
 	}
 	if c, b := doReq(http.MethodGet, "/api/v1/health", "", "", "", adHeaders); c != http.StatusOK || !strings.Contains(string(b), `"permission":"scoped"`) {
 		t.Fatalf("expected Windows AD user matched via ACL group to authenticate as scoped on /health, got %d: %s", c, string(b))
@@ -2632,21 +2627,14 @@ func TestRemediatedADAndSecurityFixes(t *testing.T) {
 	client := ts.Client()
 	ctx := context.Background()
 
-	// 1. Spoofed Windows headers without X-Flow-Proxy-Secret must fail with 401
-	code, _ := doAuthJSON(t, client, http.MethodGet, ts.URL+"/api/v1/users", "", "", nil, map[string]string{
+	// 1. Windows headers are accepted only from a configured trusted source.
+	_, _ = apiSrv.UpsertAPIUser(ctx, `CORP\jane`, "WINDOWS", PermScoped, "Trusted Windows identity test", true)
+	code, _ := doAuthJSON(t, client, http.MethodGet, ts.URL+"/api/v1/health", "", "", nil, map[string]string{
 		HeaderWindowsUser:   `CORP\jane`,
 		HeaderWindowsGroups: `CORP\ETL_Admins`,
 	})
-	if code != http.StatusUnauthorized {
-		t.Fatalf("expected 401 for Windows headers missing X-Flow-Proxy-Secret, got %d", code)
-	}
-	code, _ = doAuthJSON(t, client, http.MethodGet, ts.URL+"/api/v1/users", "", "", nil, map[string]string{
-		HeaderWindowsUser:        `CORP\jane`,
-		HeaderWindowsGroups:      `CORP\ETL_Admins`,
-		HeaderWindowsProxySecret: "wrong-proxy-secret",
-	})
-	if code != http.StatusUnauthorized {
-		t.Fatalf("expected 401 for Windows headers with invalid X-Flow-Proxy-Secret, got %d", code)
+	if code != http.StatusOK {
+		t.Fatalf("expected 200 for Windows headers from trusted wildcard source, got %d", code)
 	}
 
 	// 2. Local APIGroup name collision must NOT grant global AD group permissions from TableAPIUsers

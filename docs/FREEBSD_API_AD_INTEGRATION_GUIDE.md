@@ -141,9 +141,8 @@ FLOW_WINDOWS_GROUPS_FILE="/var/db/go-flow-api/ad-groups.txt"
 HOST_USERDOMAIN="EXAMPLE"
 HOST_USERNAME="SVC_FLOW_API"
 
-# Optional: shared secret & __AUTO_HOST__ allowlist when FlowUI runs remotely (Docker, FreeBSD, or Kubernetes with rotating IPs).
+# Optional: __AUTO_HOST__ allowlist when FlowUI runs remotely (Docker, FreeBSD, or Kubernetes with rotating IPs).
 # Also required when FlowUI uses Browser Windows SSO (FLOW_UI_NEGOTIATE_SSO=true) to forward each browser user's verified AD identity.
-# FLOW_WINDOWS_PROXY_SECRET="<SHARED_PROXY_SECRET>"
 # FLOW_AUTO_HOST_ALLOWED_HOSTS="172.16.0.0/12,flowui.k8s.EXAMPLE.com,*.k8s.EXAMPLE.com"
 ```
 
