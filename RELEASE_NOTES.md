@@ -1,4 +1,4 @@
-# Release Notes — `go-flowAPI` (`v1.5.6`)
+# Release Notes — `go-flowAPI` (`v1.5.7`)
 
 ## Release Notes (`v1.5.6`) — Windows Proxy Source Allowlisting
 
