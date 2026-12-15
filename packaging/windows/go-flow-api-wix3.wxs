@@ -14,6 +14,7 @@
 <?define FlowDocBootstrapGuid = "51BC3AFA-BA47-4DAA-9A8E-86824D599CF5" ?>
 <?define FlowDocEndpointsGuid = "92CE8789-F54A-46E2-BE51-8825909DA719" ?>
 <?define FlowDocKerberosGuid = "FF2151B8-0E3F-4DDC-92F1-BD4A1A0DEE0D" ?>
+<?define FlowDocAuthArchGuid = "3A7B1E4C-92D6-4F18-8B34-61C8D0E5A927" ?>
 <?define FlowSqlSqliteGuid = "DC19F964-B745-4A30-B340-53FA9C77801F" ?>
 <?define FlowSqlPostgresGuid = "8955C10B-716F-47FB-A414-6D1B3A197D94" ?>
 <?define FlowSqlServerGuid = "05C5F056-B10C-4CFA-B1D4-34083D7E3227" ?>
@@ -35,6 +36,7 @@
 <?define FlowDocBootstrapGuid = "*" ?>
 <?define FlowDocEndpointsGuid = "*" ?>
 <?define FlowDocKerberosGuid = "*" ?>
+<?define FlowDocAuthArchGuid = "*" ?>
 <?define FlowSqlSqliteGuid = "*" ?>
 <?define FlowSqlPostgresGuid = "*" ?>
 <?define FlowSqlServerGuid = "*" ?>
@@ -150,6 +152,12 @@
         <RegistryValue Root="HKCU" Key="Software\ETL Madness\Flow API\Components" Name="DocKerberos" Type="integer" Value="1" KeyPath="yes" />
         <?endif?>
       </Component>
+      <Component Id="CmpDocAuthArch" Guid="$(var.FlowDocAuthArchGuid)">
+        <File Id="FilDocAuthArch" Source="$(var.StageDir)/docs/AUTHENTICATION_ARCHITECTURE.md" KeyPath="$(var.FlowFileKeyPath)" />
+        <?ifdef var.UserInstall ?>
+        <RegistryValue Root="HKCU" Key="Software\ETL Madness\Flow API\Components" Name="DocAuthArch" Type="integer" Value="1" KeyPath="yes" />
+        <?endif?>
+      </Component>
     </DirectoryRef>
 
     <DirectoryRef Id="SqlFolder">
@@ -219,6 +227,7 @@
       <ComponentRef Id="CmpDocBootstrap" />
       <ComponentRef Id="CmpDocEndpoints" />
       <ComponentRef Id="CmpDocKerberos" />
+      <ComponentRef Id="CmpDocAuthArch" />
       <ComponentRef Id="CmpSqlSqlite" />
       <ComponentRef Id="CmpSqlPostgres" />
       <ComponentRef Id="CmpSqlSqlServer" />

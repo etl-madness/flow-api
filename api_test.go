@@ -1374,21 +1374,39 @@ func TestAuthAndWindowsIdentityComprehensive(t *testing.T) {
 		t.Fatalf("expected case-insensitive success for LOCAL_WIN_PASS, got %v", err)
 	}
 
-	// HTTP request with X-Flow-Windows-User and X-Flow-Windows-Groups from a trusted source
+	// Unverified HTTP X-Flow-Windows-User / X-Flow-Windows-Groups headers must NOT be trusted even from loopback
 	code, healthBytes := doAuthJSON(t, client, http.MethodGet, ts.URL+"/api/v1/health", "", "", nil, map[string]string{
 		HeaderWindowsUser:   `CORP\jane`,
 		HeaderWindowsGroups: `CORP\ETL_Admins`,
 	})
-	if code != http.StatusOK || !strings.Contains(string(healthBytes), `CORP\\jane`) {
-		t.Fatalf("expected health check to report CORP\\jane, got (%d): %s", code, string(healthBytes))
+	if code != http.StatusOK || strings.Contains(string(healthBytes), `CORP\\jane`) {
+		t.Fatalf("expected health check NOT to authenticate unverified X-Flow-Windows-User header, got (%d): %s", code, string(healthBytes))
 	}
 
-	// HTTP request with BasicAuth using WindowsIntegratedAuthMarker from a trusted source
+	// HTTP request with BasicAuth using WindowsIntegratedAuthMarker must be rejected with 401 even from loopback
 	code, _ = doAuthJSON(t, client, http.MethodGet, ts.URL+"/api/v1/users", `CORP\jane`, WindowsIntegratedAuthMarker, nil, map[string]string{
 		HeaderWindowsGroups: `CORP\ETL_Admins`,
 	})
+	if code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 for /api/v1/users with unverified WindowsIntegratedAuthMarker, got %d", code)
+	}
+
+	// Signed API Session Bearer JWT issued for CORP\jane succeeds on /api/v1/health and /api/v1/users
+	janeTok, _, tokErr := apiSrv.IssueSessionToken(`CORP\jane`, AuthSourceAD, []string{`CORP\ETL_Admins`})
+	if tokErr != nil {
+		t.Fatalf("IssueSessionToken failed: %v", tokErr)
+	}
+	code, healthBytes = doAuthJSON(t, client, http.MethodGet, ts.URL+"/api/v1/health", "", "", nil, map[string]string{
+		"Authorization": "Bearer " + janeTok,
+	})
+	if code != http.StatusOK || !strings.Contains(string(healthBytes), `CORP\\jane`) {
+		t.Fatalf("expected health check with Bearer JWT to report CORP\\jane, got (%d): %s", code, string(healthBytes))
+	}
+	code, _ = doAuthJSON(t, client, http.MethodGet, ts.URL+"/api/v1/users", "", "", nil, map[string]string{
+		"Authorization": "Bearer " + janeTok,
+	})
 	if code != http.StatusOK {
-		t.Fatalf("expected 200 for /api/v1/users with WindowsIntegratedAuthMarker, got %d", code)
+		t.Fatalf("expected 200 for /api/v1/users with signed Bearer JWT, got %d", code)
 	}
 
 	// HTTP request with DOMAIN\user and arbitrary BasicAuth password must NOT bypass authentication
@@ -2568,9 +2586,20 @@ func TestGranularACLExecutionPrecedenceWindowsAndStrictMode(t *testing.T) {
 	doReq(http.MethodPost, "/api/v1/acls", "admin_user", "admin_pass",
 		`{"principal_type":"group","principal_name":"CORP\\AD_Finance_Runners","target_type":"pipeline_group","target_name":"finance_pipelines","permissions":"read,execute","effect":"allow"}`, nil)
 
-	adHeaders := map[string]string{
+	// Unverified Windows headers must be rejected with 401
+	if c, _ := doReq(http.MethodPost, "/api/v1/execute", "", "", `{"file":"fin_exec_pipe"}`, map[string]string{
 		HeaderWindowsUser:   `CORP\alice_ad`,
 		HeaderWindowsGroups: `CORP\Domain Users, CORP\AD_Finance_Runners`,
+	}); c != http.StatusUnauthorized {
+		t.Fatalf("expected 401 for unverified Windows headers on /api/v1/execute, got %d", c)
+	}
+
+	aliceADTok, _, err := apiSrv.IssueSessionToken(`CORP\alice_ad`, AuthSourceAD, []string{`CORP\Domain Users`, `CORP\AD_Finance_Runners`})
+	if err != nil {
+		t.Fatalf("IssueSessionToken for CORP\\alice_ad failed: %v", err)
+	}
+	adHeaders := map[string]string{
+		"Authorization": "Bearer " + aliceADTok,
 	}
 	if c, b := doReq(http.MethodGet, "/api/v1/health", "", "", "", adHeaders); c != http.StatusOK || !strings.Contains(string(b), `"permission":"scoped"`) {
 		t.Fatalf("expected Windows AD user matched via ACL group to authenticate as scoped on /health, got %d: %s", c, string(b))
@@ -2627,14 +2656,14 @@ func TestRemediatedADAndSecurityFixes(t *testing.T) {
 	client := ts.Client()
 	ctx := context.Background()
 
-	// 1. Windows headers are accepted only from a configured trusted source.
-	_, _ = apiSrv.UpsertAPIUser(ctx, `CORP\jane`, "WINDOWS", PermScoped, "Trusted Windows identity test", true)
-	code, _ := doAuthJSON(t, client, http.MethodGet, ts.URL+"/api/v1/health", "", "", nil, map[string]string{
+	// 1. Unverified Windows headers are strictly rejected even when FLOW_AUTO_HOST_ALLOWED_IPS=*
+	_, _ = apiSrv.UpsertAPIUser(ctx, `CORP\jane`, "WINDOWS", PermAll, "Windows identity test", true)
+	code, _ := doAuthJSON(t, client, http.MethodGet, ts.URL+"/api/v1/users", "", "", nil, map[string]string{
 		HeaderWindowsUser:   `CORP\jane`,
 		HeaderWindowsGroups: `CORP\ETL_Admins`,
 	})
-	if code != http.StatusOK {
-		t.Fatalf("expected 200 for Windows headers from trusted wildcard source, got %d", code)
+	if code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 for unverified Windows headers, got %d", code)
 	}
 
 	// 2. Local APIGroup name collision must NOT grant global AD group permissions from TableAPIUsers

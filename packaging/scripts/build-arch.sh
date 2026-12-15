@@ -56,6 +56,7 @@ cp "${REPO_ROOT}/SCHEMA.md" "${STAGE_SRC}/guides/SCHEMA.md"
 cp "${REPO_ROOT}/BOOTSTRAP.md" "${STAGE_SRC}/guides/BOOTSTRAP.md"
 cp "${REPO_ROOT}/docs/API_ENDPOINTS_REFERENCE.md" "${STAGE_SRC}/guides/API_ENDPOINTS_REFERENCE.md"
 cp "${REPO_ROOT}/docs/AD_KERBEROS_SIDECAR_GUIDE.md" "${STAGE_SRC}/guides/AD_KERBEROS_SIDECAR_GUIDE.md"
+cp "${REPO_ROOT}/docs/AUTHENTICATION_ARCHITECTURE.md" "${STAGE_SRC}/guides/AUTHENTICATION_ARCHITECTURE.md"
 
 cp "${PACKAGING_DIR}/services/systemd/go-flow-api.service" "${STAGE_SRC}/services/systemd/go-flow-api.service"
 cp "${PACKAGING_DIR}/services/openrc/go-flow-api" "${STAGE_SRC}/services/openrc/go-flow-api"

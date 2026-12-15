@@ -203,6 +203,17 @@ func oaiJSONBody(schemaRef string, required bool) map[string]any {
 	}
 }
 
+func oaiJSONBodyInline(schema map[string]any, required bool) map[string]any {
+	return map[string]any{
+		"required": required,
+		"content": map[string]any{
+			"application/json": map[string]any{
+				"schema": schema,
+			},
+		},
+	}
+}
+
 func oaiJSONResp(desc string, schema map[string]any) map[string]any {
 	return map[string]any{
 		"description": desc,
@@ -410,10 +421,12 @@ func (s *APIServer) BuildOpenAPISpec(r *http.Request) map[string]any {
 			{"url": serverURL, "description": "Active go-flowAPI Server"},
 		},
 		"security": []map[string]any{
+			{"bearerAuth": []string{}},
 			{"basicAuth": []string{}},
 		},
 		"tags": []map[string]any{
 			{"name": "System", "description": "Health check and database connectivity verification"},
+			{"name": "Authentication", "description": "Active Directory / Local login, FlowUI SSO assertion exchange, session inspection, and logout"},
 			{"name": "Artifacts", "description": "CRUD operations and XML exports for pipeline, options, and config artifacts"},
 			{"name": "Upload", "description": "Multipart file and raw XML upload endpoints for pipeline, options, and config tables"},
 			{"name": "Execution", "description": "Synchronous execution, SSE streaming execution, and XSD/AST validation"},
@@ -426,11 +439,85 @@ func (s *APIServer) BuildOpenAPISpec(r *http.Request) map[string]any {
 				"get": buildOAIOp(oaiOpSpec{
 					tag:         "System",
 					summary:     "Health check and active database session identity",
-					description: "Returns server status, database dialect, session SPID/user/application_name, and configured table names. Publicly accessible without BasicAuth (if BasicAuth credentials are supplied, `authenticated_as` and `permission` are also populated).",
+					description: "Returns server status, database dialect, session SPID/user/application_name, and configured table names. Publicly accessible without credentials (if Bearer, Negotiate, or Basic credentials are supplied, `authenticated_as` and `permission` are also populated).",
 					operationID: "getHealth",
 					noAuth:      true,
 					responses: map[string]any{
 						"200": oaiJSONResp("Server and database health details", oaiRef("#/components/schemas/HealthResponse")),
+					},
+				}),
+			},
+			"/api/v1/auth/login": map[string]any{
+				"post": buildOAIOp(oaiOpSpec{
+					tag:         "Authentication",
+					summary:     "Authenticate via Active Directory or local API credentials and issue a signed Bearer JWT",
+					description: "Validates `DOMAIN\\user` / `user@domain` Active Directory credentials (resolving nested AD security groups authoritatively at the API) or local `flow_api_users` password hashes, enforces RBAC/ACL registration, and returns a short-lived signed `Bearer` session token.",
+					operationID: "authLogin",
+					noAuth:      true,
+					body: oaiJSONBodyInline(map[string]any{
+						"type":     "object",
+						"required": []string{"username", "password"},
+						"properties": map[string]any{
+							"username": oaiProp("string", "Active Directory (DOMAIN\\user or UPN) or local API username", "CORP\\alice"),
+							"password": oaiProp("string", "Account password", "••••••••"),
+							"provider": oaiProp("string", "Authentication target: auto (default), ad, or local", "auto"),
+						},
+					}, true),
+					responses: oaiWithCommonResponses(map[string]any{
+						"200": oaiJSONResp("Authenticated session token and resolved permissions", map[string]any{
+							"type": "object",
+							"properties": map[string]any{
+								"status":           oaiProp("string", "", "ok"),
+								"token":            oaiProp("string", "Signed HS256 Bearer JWT", "eyJhbGciOiJIUzI1NiIs..."),
+								"token_type":       oaiProp("string", "", "Bearer"),
+								"expires_at":       oaiProp("string", "RFC3339 expiration timestamp", "2026-12-14T16:30:00Z"),
+								"authenticated_as": oaiProp("string", "", "CORP\\alice"),
+								"permission":       oaiProp("string", "", "scoped"),
+								"groups":           map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
+								"auth_source":      oaiProp("string", "ad or local", "ad"),
+							},
+						}),
+					}, "400", "401"),
+				}),
+			},
+			"/api/v1/auth/sso-exchange": map[string]any{
+				"post": buildOAIOp(oaiOpSpec{
+					tag:         "Authentication",
+					summary:     "Exchange a FlowUI ES256/EdDSA SSO assertion for an API Bearer JWT",
+					description: "Verifies a short-lived, single-use asymmetric JWT signed by FlowUI after Browser Negotiate SSO (`FLOW_UI_SSO_PUBLIC_KEY` + optional mTLS), authoritatively resolves the user's AD account status and nested AD groups at the API, and returns a signed `Bearer` session token.",
+					operationID: "authSSOExchange",
+					noAuth:      true,
+					body: oaiJSONBodyInline(map[string]any{
+						"type":     "object",
+						"required": []string{"assertion"},
+						"properties": map[string]any{
+							"assertion": oaiProp("string", "Short-lived ES256 or EdDSA JWT signed by FlowUI", "eyJhbGciOiJFUzI1NiIs..."),
+						},
+					}, true),
+					responses: oaiWithCommonResponses(map[string]any{
+						"200": oaiJSONResp("Authenticated session token and resolved permissions", map[string]any{"type": "object"}),
+					}, "400", "401"),
+				}),
+			},
+			"/api/v1/auth/me": map[string]any{
+				"get": buildOAIOp(oaiOpSpec{
+					tag:         "Authentication",
+					summary:     "Inspect current authenticated principal, groups, and global permission",
+					description: "Validates the caller's Bearer JWT, Negotiate SPNEGO ticket, or Basic credentials and returns the canonical username, resolved AD + API groups, and global permission scope.",
+					operationID: "authMe",
+					responses: oaiWithCommonResponses(map[string]any{
+						"200": oaiJSONResp("Authenticated caller details", map[string]any{"type": "object"}),
+					}, "401"),
+				}),
+			},
+			"/api/v1/auth/logout": map[string]any{
+				"post": buildOAIOp(oaiOpSpec{
+					tag:         "Authentication",
+					summary:     "Revoke the current Bearer session token",
+					description: "Adds the caller's Bearer JWT `jti` to the server revocation denylist until its natural expiration.",
+					operationID: "authLogout",
+					responses: map[string]any{
+						"200": oaiJSONResp("Token revoked", map[string]any{"type": "object"}),
 					},
 				}),
 			},
@@ -727,10 +814,16 @@ func buildOpenAPIComponents() map[string]any {
 
 	return map[string]any{
 		"securitySchemes": map[string]any{
+			"bearerAuth": map[string]any{
+				"type":         "http",
+				"scheme":       "bearer",
+				"bearerFormat": "JWT",
+				"description":  "Signed session JWT returned by `/api/v1/auth/login` or `/api/v1/auth/sso-exchange`.",
+			},
 			"basicAuth": map[string]any{
 				"type":        "http",
 				"scheme":      "basic",
-				"description": fmt.Sprintf("HTTP Basic Authentication backed by `%s` (`TableAPIUsers`).", TableAPIUsers),
+				"description": fmt.Sprintf("HTTP Basic Authentication supporting Active Directory (`DOMAIN\\user`) and local `%s` accounts.", TableAPIUsers),
 			},
 		},
 		"parameters": map[string]any{

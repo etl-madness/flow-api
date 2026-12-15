@@ -50,7 +50,10 @@ type APIUser struct {
 
 type contextKey string
 
-const authUserContextKey contextKey = "auth_user"
+const (
+	authUserContextKey       contextKey = "auth_user"
+	negotiateTokenContextKey contextKey = "negotiate_resp_token"
+)
 
 // UserFromContext retrieves the authenticated *APIUser from the request context.
 func UserFromContext(ctx context.Context) *APIUser {
@@ -280,8 +283,8 @@ func splitADPrincipal(principal string) (domain, shortName, full string) {
 	return "", full, full
 }
 
-// AuthenticateUser looks up username in TableAPIUsers (case-insensitively) and verifies the password.
-func (s *APIServer) AuthenticateUser(ctx context.Context, username, password string) (*APIUser, error) {
+// LookupLocalUserRecord fetches a row from TableAPIUsers case-insensitively without checking password.
+func (s *APIServer) LookupLocalUserRecord(ctx context.Context, username string) (*APIUser, error) {
 	if s.db == nil {
 		return nil, fmt.Errorf("database not initialized")
 	}
@@ -297,33 +300,43 @@ func (s *APIServer) AuthenticateUser(ctx context.Context, username, password str
 		table, " WHERE LOWER(username) = LOWER(", ph, ")",
 	)
 
-	var user APIUser
+	var u APIUser
 	var activeRaw any
 	err := s.db.QueryRowContext(ctx, query, username).Scan(
-		&user.Username,
-		&user.PasswordHash,
-		&user.Permission,
+		&u.Username,
+		&u.PasswordHash,
+		&u.Permission,
 		&activeRaw,
-		&user.Description,
+		&u.Description,
 	)
 	if err != nil {
 		return nil, err
 	}
+	u.IsActive = parseDBBool(activeRaw)
+	if dbGroups, grpErr := s.ListGroupsForUser(ctx, u.Username); grpErr == nil && len(dbGroups) > 0 {
+		u.Groups = dbGroups
+	}
+	return &u, nil
+}
 
-	user.IsActive = parseDBBool(activeRaw)
-	if !user.IsActive {
+func isWindowsMarkerHash(storedHash string) bool {
+	s := strings.TrimSpace(storedHash)
+	return s == "" || strings.EqualFold(s, "WINDOWS") || strings.EqualFold(s, WindowsIntegratedAuthMarker)
+}
+
+// AuthenticateUser looks up username in TableAPIUsers (case-insensitively) and verifies the password.
+func (s *APIServer) AuthenticateUser(ctx context.Context, username, password string) (*APIUser, error) {
+	u, err := s.LookupLocalUserRecord(ctx, username)
+	if err != nil {
+		return nil, err
+	}
+	if !u.IsActive {
 		return nil, fmt.Errorf("user %q is disabled", username)
 	}
-
-	if !VerifyPassword(user.PasswordHash, password) {
+	if !VerifyPassword(u.PasswordHash, password) {
 		return nil, fmt.Errorf("invalid credentials")
 	}
-
-	if dbGroups, grpErr := s.ListGroupsForUser(ctx, user.Username); grpErr == nil && len(dbGroups) > 0 {
-		user.Groups = dbGroups
-	}
-
-	return &user, nil
+	return u, nil
 }
 
 func isContainerOrAutoUser(u string) bool {
@@ -504,15 +517,16 @@ func isAllowedAutoHostRequest(r *http.Request) bool {
 	return false
 }
 
-// isTrustedWindowsHeaderRequest verifies that forwarded X-Flow-Windows-* headers originate
-// from a local loopback client or an allowed upstream proxy source.
-func (s *APIServer) isTrustedWindowsHeaderRequest(r *http.Request) bool {
-	return isAllowedAutoHostRequest(r)
+// isTrustedWindowsHeaderRequest always returns false: unauthenticated X-Flow-Windows-* headers
+// are never trusted over HTTP. Callers must authenticate via /api/v1/auth/login,
+// /api/v1/auth/sso-exchange (cryptographically signed assertion), Bearer JWT, or Negotiate SPNEGO.
+func (s *APIServer) isTrustedWindowsHeaderRequest(_ *http.Request) bool {
+	return false
 }
 
-// resolveWindowsUserAndGroups resolves the active host Windows identity when allowAutoHost is true
-// and windowsUser is "__AUTO_HOST__" or a container service account, and enriches windowsGroups
-// with the user's Windows / Active Directory group memberships from the host OS.
+// resolveWindowsUserAndGroups normalizes a verified Windows/AD principal and deduplicates its
+// API-resolved AD groups. Service-account group env/files (FLOW_WINDOWS_GROUPS[_FILE]) are strictly
+// isolated to explicit host service resolution (allowAutoHost=true) and never merged into user logins.
 func resolveWindowsUserAndGroups(windowsUser string, windowsGroups []string, allowAutoHost bool) (string, []string) {
 	windowsUser = strings.TrimSpace(windowsUser)
 	var targetOSUser *user.User
@@ -572,16 +586,18 @@ func resolveWindowsUserAndGroups(windowsUser string, windowsGroups []string, all
 		addGroup(g)
 	}
 
-	if envGroups := strings.TrimSpace(os.Getenv("FLOW_WINDOWS_GROUPS")); envGroups != "" {
-		for _, g := range parseWindowsGroupsHeader(envGroups) {
-			addGroup(g)
-		}
-	}
-
-	if groupsFile := strings.TrimSpace(os.Getenv("FLOW_WINDOWS_GROUPS_FILE")); groupsFile != "" {
-		if data, err := readOperatorFile(groupsFile); err == nil && len(data) > 0 {
-			for _, g := range parseWindowsGroupsHeader(string(data)) {
+	if allowAutoHost {
+		if envGroups := strings.TrimSpace(os.Getenv("FLOW_WINDOWS_GROUPS")); envGroups != "" {
+			for _, g := range parseWindowsGroupsHeader(envGroups) {
 				addGroup(g)
+			}
+		}
+
+		if groupsFile := strings.TrimSpace(os.Getenv("FLOW_WINDOWS_GROUPS_FILE")); groupsFile != "" {
+			if data, err := readOperatorFile(groupsFile); err == nil && len(data) > 0 {
+				for _, g := range parseWindowsGroupsHeader(string(data)) {
+					addGroup(g)
+				}
 			}
 		}
 	}
@@ -651,10 +667,10 @@ func (s *APIServer) authenticateWindowsIdentityInternal(ctx context.Context, win
 			continue
 		}
 
-		_, rowShort, _ := splitADPrincipal(rowName)
+		rowDomain, rowShort, _ := splitADPrincipal(rowName)
 		isDirectUser := strings.EqualFold(rowName, windowsUser) ||
-			strings.EqualFold(rowName, shortUser) ||
-			(rowShort != "" && strings.EqualFold(rowShort, shortUser) && !strings.Contains(rowName, `\`))
+			(rowDomain == "" && strings.EqualFold(rowName, shortUser)) ||
+			(rowDomain == "" && rowShort != "" && strings.EqualFold(rowShort, shortUser))
 		_, isGroupMatch := adGroupSet[strings.ToLower(rowName)]
 
 		if !isDirectUser && !isGroupMatch {
@@ -777,35 +793,99 @@ func parseWindowsGroupsHeader(rawHeader string) []string {
 	return out
 }
 
-// AuthenticateRequest inspects the HTTP request for trusted Windows Integrated identity headers
-// or standard HTTP Basic Auth credentials against TableAPIUsers.
+// AuthenticateRequest inspects the HTTP request for:
+//  1. Signed API Session Bearer JWTs (Authorization: Bearer <jwt>)
+//  2. Kerberos / SSPI HTTP Negotiate tokens (Authorization: Negotiate <spnego>)
+//  3. HTTP Basic Auth against local TableAPIUsers hashes or Active Directory credentials
+//
+// Unauthenticated X-Flow-Windows-* headers and __WINDOWS_INTEGRATED__ markers are strictly rejected.
 func (s *APIServer) AuthenticateRequest(r *http.Request) (*APIUser, string, bool, error) {
+	authHeader := strings.TrimSpace(r.Header.Get("Authorization"))
+	if len(authHeader) > 7 && strings.EqualFold(authHeader[:7], "Bearer ") {
+		rawJWT := strings.TrimSpace(authHeader[7:])
+		claims, err := s.VerifySessionToken(rawJWT)
+		if err != nil {
+			return nil, "", true, err
+		}
+		attempted := strings.TrimSpace(claims.Subject)
+		if claims.AuthSource == AuthSourceLocal {
+			u, err := s.LookupLocalUserRecord(r.Context(), attempted)
+			if err != nil {
+				return nil, attempted, true, fmt.Errorf("local user %q no longer exists", attempted)
+			}
+			if !u.IsActive {
+				return nil, attempted, true, fmt.Errorf("user %q is disabled", attempted)
+			}
+			return u, u.Username, true, nil
+		}
+
+		adGroups, err := s.ResolveADGroupsForSession(r.Context(), attempted, claims.Groups)
+		if err != nil {
+			return nil, attempted, true, err
+		}
+		u, err := s.AuthenticateWindowsIdentity(r.Context(), attempted, adGroups)
+		if u != nil {
+			attempted = u.Username
+		}
+		return u, attempted, true, err
+	}
+
+	if len(authHeader) > 10 && strings.EqualFold(authHeader[:10], "Negotiate ") {
+		rawSPNEGO := strings.TrimSpace(authHeader[10:])
+		canonicalUser, adGroups, respToken, err := s.AuthenticateNegotiateToken(r, rawSPNEGO)
+		if respToken != "" {
+			*r = *r.WithContext(context.WithValue(r.Context(), negotiateTokenContextKey, respToken))
+		}
+		if err != nil {
+			return nil, canonicalUser, true, err
+		}
+		u, authErr := s.AuthenticateWindowsIdentity(r.Context(), canonicalUser, adGroups)
+		if u != nil {
+			canonicalUser = u.Username
+		}
+		return u, canonicalUser, true, authErr
+	}
+
 	winUserHeader := strings.TrimSpace(r.Header.Get(HeaderWindowsUser))
+	winGroupsHeader := strings.TrimSpace(r.Header.Get(HeaderWindowsGroups))
 	basicUser, basicPass, hasBasic := r.BasicAuth()
 
-	if winUserHeader != "" || (hasBasic && basicPass == WindowsIntegratedAuthMarker) {
-		winUser := winUserHeader
-		if winUser == "" {
-			winUser = strings.TrimSpace(basicUser)
+	if winUserHeader != "" || winGroupsHeader != "" || (hasBasic && (basicPass == WindowsIntegratedAuthMarker || strings.EqualFold(basicPass, "WINDOWS"))) {
+		attempted := winUserHeader
+		if attempted == "" {
+			attempted = strings.TrimSpace(basicUser)
 		}
-		if !s.isTrustedWindowsHeaderRequest(r) {
-			return nil, winUser, true, fmt.Errorf("untrusted Windows Integrated Auth header: request did not originate from loopback or an authenticated proxy")
-		}
-		groups := parseWindowsGroupsHeader(r.Header.Get(HeaderWindowsGroups))
-		allowAutoHost := isAllowedAutoHostRequest(r)
-		user, err := s.authenticateWindowsIdentityInternal(r.Context(), winUser, groups, allowAutoHost)
-		if user != nil {
-			winUser = user.Username
-		}
-		return user, winUser, true, err
+		return nil, attempted, true, fmt.Errorf("unverified Windows identity header rejected: authenticate via /api/v1/auth/login, /api/v1/auth/sso-exchange, Bearer token, or Negotiate")
 	}
 
 	if !hasBasic || strings.TrimSpace(basicUser) == "" {
-		return nil, "", false, fmt.Errorf("BasicAuth credentials required")
+		return nil, "", false, fmt.Errorf("authentication credentials required")
 	}
 
-	user, err := s.AuthenticateUser(r.Context(), basicUser, basicPass)
-	return user, basicUser, true, err
+	trimmedUser := strings.TrimSpace(basicUser)
+	localRec, localErr := s.LookupLocalUserRecord(r.Context(), trimmedUser)
+	if localErr == nil && localRec != nil && !isWindowsMarkerHash(localRec.PasswordHash) {
+		if !localRec.IsActive {
+			return nil, trimmedUser, true, fmt.Errorf("user %q is disabled", trimmedUser)
+		}
+		if VerifyPassword(localRec.PasswordHash, basicPass) {
+			return localRec, localRec.Username, true, nil
+		}
+		return nil, trimmedUser, true, fmt.Errorf("invalid credentials")
+	}
+
+	// Attempt Active Directory authentication when the account is an AD principal, has a WINDOWS marker row, or has no local password row
+	if basicPass != "" && s.IsADAuthAvailable() {
+		u, canonical, adErr := s.AuthenticateADCredentials(r.Context(), trimmedUser, basicPass)
+		if adErr == nil && u != nil {
+			return u, canonical, true, nil
+		}
+		if strings.Contains(trimmedUser, `\`) || strings.Contains(trimmedUser, "@") || (localErr == nil && localRec != nil) {
+			return nil, trimmedUser, true, adErr
+		}
+	}
+
+	return nil, trimmedUser, true, fmt.Errorf("invalid credentials")
 }
 
 func parseDBBool(v any) bool {
@@ -827,11 +907,23 @@ func parseDBBool(v any) bool {
 	}
 }
 
+func writeAuthChallengeHeaders(w http.ResponseWriter, r *http.Request) {
+	if r != nil {
+		if respTok, ok := r.Context().Value(negotiateTokenContextKey).(string); ok && respTok != "" {
+			w.Header().Add("WWW-Authenticate", "Negotiate "+respTok)
+			return
+		}
+	}
+	w.Header().Add("WWW-Authenticate", `Bearer realm="go-flowAPI"`)
+	w.Header().Add("WWW-Authenticate", "Negotiate")
+	w.Header().Add("WWW-Authenticate", `Basic realm="go-flowAPI"`)
+}
+
 // authenticateOrWrite401 authenticates the HTTP request and writes a 401 response + audit event on failure.
 func (s *APIServer) authenticateOrWrite401(w http.ResponseWriter, r *http.Request, start time.Time) (*APIUser, bool) {
 	user, attemptedUser, hasCreds, err := s.AuthenticateRequest(r)
 	if !hasCreds {
-		w.Header().Set("WWW-Authenticate", `Basic realm="go-flowAPI"`)
+		writeAuthChallengeHeaders(w, r)
 		s.logAPIEvent(r.Context(), APIAuditEvent{
 			OccurredAt:   start,
 			EventType:    "auth.missing_credentials",
@@ -849,7 +941,7 @@ func (s *APIServer) authenticateOrWrite401(w http.ResponseWriter, r *http.Reques
 	}
 
 	if err != nil {
-		w.Header().Set("WWW-Authenticate", `Basic realm="go-flowAPI"`)
+		writeAuthChallengeHeaders(w, r)
 		s.logAPIEvent(r.Context(), APIAuditEvent{
 			OccurredAt:   start,
 			EventType:    "auth.failed",
@@ -864,6 +956,9 @@ func (s *APIServer) authenticateOrWrite401(w http.ResponseWriter, r *http.Reques
 		})
 		writeJSONError(w, http.StatusUnauthorized, err.Error())
 		return nil, false
+	}
+	if respTok, ok := r.Context().Value(negotiateTokenContextKey).(string); ok && respTok != "" {
+		w.Header().Set("WWW-Authenticate", "Negotiate "+respTok)
 	}
 	return user, true
 }
