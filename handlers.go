@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/etl-madness/flow"
@@ -19,9 +20,16 @@ import (
 
 // APIServer manages the HTTP router, database connection pool, authentication, CRUD store, and executor.
 type APIServer struct {
-	cfg     *ServerConfig
-	db      *sql.DB
-	dialect string
+	cfg           *ServerConfig
+	db            *sql.DB
+	dialect       string
+	tokenStateMu  sync.Mutex
+	jwtSecret     []byte
+	revokedTokens map[string]time.Time
+	usedSSOJTIs   map[string]time.Time
+	adCacheMu     sync.RWMutex
+	adCache       map[string]adCacheEntry
+	adProvider    ADIdentityProvider
 }
 
 // NewAPIServer creates a new APIServer backed by the provided database connection and configuration.
@@ -51,6 +59,12 @@ func (s *APIServer) Handler() http.Handler {
 
 	// Health check (publicly accessible; does not require BasicAuth)
 	mux.HandleFunc("/api/v1/health", s.handleHealth)
+
+	// Authentication, AD Login, SSO Assertion Exchange & Session Inspection
+	mux.HandleFunc("/api/v1/auth/login", s.handleAuthLogin)
+	mux.HandleFunc("/api/v1/auth/sso-exchange", s.handleAuthSSOExchange)
+	mux.HandleFunc("/api/v1/auth/me", s.RequireAuth(s.handleAuthMe))
+	mux.HandleFunc("/api/v1/auth/logout", s.handleAuthLogout)
 
 	// Artifact CRUD & File Upload Routes (/api/v1/artifacts/{type} and /api/v1/upload/{type})
 	// Authenticated via RequireAuth; granular per-pipeline/pipeline-group ACLs are enforced inside handlers.

@@ -91,6 +91,7 @@ cp "${REPO_ROOT}/SCHEMA.md" "${STAGE_DIR}/docs/SCHEMA.md"
 cp "${REPO_ROOT}/BOOTSTRAP.md" "${STAGE_DIR}/docs/BOOTSTRAP.md"
 cp "${REPO_ROOT}/docs/API_ENDPOINTS_REFERENCE.md" "${STAGE_DIR}/docs/API_ENDPOINTS_REFERENCE.md"
 cp "${REPO_ROOT}/docs/AD_KERBEROS_SIDECAR_GUIDE.md" "${STAGE_DIR}/docs/AD_KERBEROS_SIDECAR_GUIDE.md"
+cp "${REPO_ROOT}/docs/AUTHENTICATION_ARCHITECTURE.md" "${STAGE_DIR}/docs/AUTHENTICATION_ARCHITECTURE.md"
 
 cp "${REPO_ROOT}/docker/init/sqlite-init.sql" "${STAGE_DIR}/share/sql/sqlite-init.sql"
 cp "${REPO_ROOT}/docker/init/postgres-init.sql" "${STAGE_DIR}/share/sql/postgres-init.sql"

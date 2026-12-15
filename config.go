@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/etl-madness/flow"
 )
@@ -27,23 +28,31 @@ const DefaultDataDir = "/var/lib/go-flow-api/jobs"
 
 // ServerConfig holds the runtime configuration for go-flowAPI.
 type ServerConfig struct {
-	ConnectionString string
-	ListenAddr       string
-	DefaultSecureKey string
-	KeyFilePath      string
-	EnvFilePath      string
-	LogFilePath      string
-	DataDir          string
-	TablesConfigPath string
-	PrintDDLDialect  string
-	ServiceName      string
-	Debug            bool
-	StrictACL        bool
-	DisableStrictACL bool
-	BootstrapUser    string
-	BootstrapPass    string
-	BootstrapPerm    string
-	HashPassword     string
+	ConnectionString     string
+	ListenAddr           string
+	DefaultSecureKey     string
+	KeyFilePath          string
+	EnvFilePath          string
+	LogFilePath          string
+	DataDir              string
+	TablesConfigPath     string
+	PrintDDLDialect      string
+	ServiceName          string
+	Debug                bool
+	StrictACL            bool
+	DisableStrictACL     bool
+	BootstrapUser        string
+	BootstrapPass        string
+	BootstrapPerm        string
+	HashPassword         string
+	GenSSOKeys           bool
+	TLSCertPath          string
+	TLSKeyPath           string
+	TLSClientCAPath      string
+	TLSRequireClientCert bool
+	JWTSecret            string
+	TokenTTL             time.Duration
+	SSOPublicKey         string
 }
 
 // LoadStartupConfig initializes ServerConfig starting from the StartupConnectionString variable,
@@ -68,6 +77,11 @@ func LoadStartupConfig(args []string) (*ServerConfig, error) {
 	bootstrapPassFlag := fs.String("bootstrap-pass", "", "Password for -bootstrap-user (or FLOW_API_BOOTSTRAP_PASS)")
 	bootstrapPermFlag := fs.String("bootstrap-perm", PermAll, "Permission role for -bootstrap-user (default: all)")
 	hashPasswordFlag := fs.String("hash-password", "", "Generate and print a bcrypt hash for the given plaintext password, then exit")
+	genSSOKeysFlag := fs.Bool("gen-sso-keys", false, "Generate and print an ECDSA P-256 (ES256) keypair for FlowUI <-> go-flowAPI SSO assertion exchange, then exit")
+	tlsCertFlag := fs.String("tls-cert", "", "Optional path to PEM server TLS certificate for HTTPS (or FLOW_API_TLS_CERT)")
+	tlsKeyFlag := fs.String("tls-key", "", "Optional path to PEM server TLS private key for HTTPS (or FLOW_API_TLS_KEY)")
+	tlsClientCAFlag := fs.String("tls-client-ca", "", "Optional path to PEM CA bundle to verify client mTLS certificates (or FLOW_API_TLS_CLIENT_CA)")
+	tlsRequireClientCertFlag := fs.Bool("tls-require-client-cert", false, "Require a verified mTLS client certificate on all TLS connections (or FLOW_API_TLS_REQUIRE_CLIENT_CERT)")
 
 	if err := fs.Parse(args); err != nil {
 		return nil, err
@@ -135,7 +149,7 @@ func LoadStartupConfig(args []string) (*ServerConfig, error) {
 	if absErr != nil {
 		return nil, fmt.Errorf("invalid -data-dir %q: %w", dataDir, absErr)
 	}
-	if (dataDirFlagExplicit || envDataDir != "") && strings.TrimSpace(*printDDLFlag) == "" && *hashPasswordFlag == "" {
+	if (dataDirFlagExplicit || envDataDir != "") && strings.TrimSpace(*printDDLFlag) == "" && *hashPasswordFlag == "" && !*genSSOKeysFlag {
 		if mkErr := os.MkdirAll(absDataDir, 0750); mkErr != nil { // #nosec G703 -- operator-configured startup -data-dir validated by cleanOperatorPath
 			return nil, fmt.Errorf("failed creating -data-dir %q: %w", absDataDir, mkErr)
 		}
@@ -202,29 +216,94 @@ func LoadStartupConfig(args []string) (*ServerConfig, error) {
 		bootstrapPerm = PermAll
 	}
 
+	tlsCertPath := strings.TrimSpace(*tlsCertFlag)
+	if tlsCertPath == "" {
+		tlsCertPath = strings.TrimSpace(os.Getenv("FLOW_API_TLS_CERT"))
+	}
+	tlsKeyPath := strings.TrimSpace(*tlsKeyFlag)
+	if tlsKeyPath == "" {
+		tlsKeyPath = strings.TrimSpace(os.Getenv("FLOW_API_TLS_KEY"))
+	}
+	if (tlsCertPath == "") != (tlsKeyPath == "") {
+		return nil, fmt.Errorf("both -tls-cert (FLOW_API_TLS_CERT) and -tls-key (FLOW_API_TLS_KEY) must be provided together")
+	}
+
+	tlsClientCAPath := strings.TrimSpace(*tlsClientCAFlag)
+	if tlsClientCAPath == "" {
+		tlsClientCAPath = strings.TrimSpace(os.Getenv("FLOW_API_TLS_CLIENT_CA"))
+	}
+
+	tlsRequireExplicit := false
+	fs.Visit(func(f *flag.Flag) {
+		if f.Name == "tls-require-client-cert" {
+			tlsRequireExplicit = true
+		}
+	})
+	tlsRequireClientCert := *tlsRequireClientCertFlag
+	if !tlsRequireExplicit {
+		switch strings.ToLower(strings.TrimSpace(os.Getenv("FLOW_API_TLS_REQUIRE_CLIENT_CERT"))) {
+		case "true", "1", "yes", "on":
+			tlsRequireClientCert = true
+		}
+	}
+	if tlsRequireClientCert && tlsClientCAPath == "" {
+		return nil, fmt.Errorf("-tls-require-client-cert (FLOW_API_TLS_REQUIRE_CLIENT_CERT) requires -tls-client-ca (FLOW_API_TLS_CLIENT_CA)")
+	}
+
+	jwtSecret := strings.TrimSpace(os.Getenv("FLOW_API_JWT_SECRET"))
+	tokenTTL := time.Hour
+	if rawTTL := strings.TrimSpace(os.Getenv("FLOW_API_TOKEN_TTL")); rawTTL != "" {
+		if dur, err := time.ParseDuration(rawTTL); err == nil && dur > 0 {
+			tokenTTL = dur
+		} else if secs, err := strconv.Atoi(rawTTL); err == nil && secs > 0 {
+			tokenTTL = time.Duration(secs) * time.Second
+		} else {
+			return nil, fmt.Errorf("invalid FLOW_API_TOKEN_TTL %q: expected positive duration (e.g. 1h, 30m)", rawTTL)
+		}
+	}
+
+	ssoPubKey := strings.TrimSpace(os.Getenv("FLOW_UI_SSO_PUBLIC_KEY"))
+	if ssoPubKey == "" {
+		if ssoPubFile := strings.TrimSpace(os.Getenv("FLOW_UI_SSO_PUBLIC_KEY_FILE")); ssoPubFile != "" {
+			data, err := readOperatorFile(ssoPubFile)
+			if err != nil {
+				return nil, fmt.Errorf("failed reading FLOW_UI_SSO_PUBLIC_KEY_FILE %q: %w", ssoPubFile, err)
+			}
+			ssoPubKey = strings.TrimSpace(string(data))
+		}
+	}
+
 	key := resolveKey(*secureKeyFlag, *keyFileFlag)
-	if strings.TrimSpace(*printDDLFlag) == "" && *hashPasswordFlag == "" {
+	if strings.TrimSpace(*printDDLFlag) == "" && *hashPasswordFlag == "" && !*genSSOKeysFlag {
 		ensureDotnetRuntimeEnv(dataDir)
 	}
 
 	return &ServerConfig{
-		ConnectionString: dsn,
-		ListenAddr:       addr,
-		DefaultSecureKey: key,
-		KeyFilePath:      strings.TrimSpace(*keyFileFlag),
-		EnvFilePath:      envFilePath,
-		LogFilePath:      logFilePath,
-		DataDir:          dataDir,
-		TablesConfigPath: tablesConfigPath,
-		PrintDDLDialect:  strings.TrimSpace(*printDDLFlag),
-		ServiceName:      serviceName,
-		Debug:            debug,
-		StrictACL:        strictACL,
-		DisableStrictACL: !strictACL,
-		BootstrapUser:    bootstrapUser,
-		BootstrapPass:    bootstrapPass,
-		BootstrapPerm:    bootstrapPerm,
-		HashPassword:     *hashPasswordFlag,
+		ConnectionString:     dsn,
+		ListenAddr:           addr,
+		DefaultSecureKey:     key,
+		KeyFilePath:          strings.TrimSpace(*keyFileFlag),
+		EnvFilePath:          envFilePath,
+		LogFilePath:          logFilePath,
+		DataDir:              dataDir,
+		TablesConfigPath:     tablesConfigPath,
+		PrintDDLDialect:      strings.TrimSpace(*printDDLFlag),
+		ServiceName:          serviceName,
+		Debug:                debug,
+		StrictACL:            strictACL,
+		DisableStrictACL:     !strictACL,
+		BootstrapUser:        bootstrapUser,
+		BootstrapPass:        bootstrapPass,
+		BootstrapPerm:        bootstrapPerm,
+		HashPassword:         *hashPasswordFlag,
+		GenSSOKeys:           *genSSOKeysFlag,
+		TLSCertPath:          tlsCertPath,
+		TLSKeyPath:           tlsKeyPath,
+		TLSClientCAPath:      tlsClientCAPath,
+		TLSRequireClientCert: tlsRequireClientCert,
+		JWTSecret:            jwtSecret,
+		TokenTTL:             tokenTTL,
+		SSOPublicKey:         ssoPubKey,
 	}, nil
 }
 

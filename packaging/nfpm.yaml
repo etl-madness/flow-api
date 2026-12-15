@@ -70,6 +70,10 @@ contents:
     dst: "/opt/flow-api/share/doc/AD_KERBEROS_SIDECAR_GUIDE.md"
     file_info:
       mode: 0644
+  - src: "${REPO_ROOT}/docs/AUTHENTICATION_ARCHITECTURE.md"
+    dst: "/opt/flow-api/share/doc/AUTHENTICATION_ARCHITECTURE.md"
+    file_info:
+      mode: 0644
   - src: "${REPO_ROOT}/packaging/services/systemd/go-flow-api.service"
     dst: "/opt/flow-api/share/services/systemd/go-flow-api.service"
     file_info:

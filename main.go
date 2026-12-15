@@ -2,6 +2,9 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"log"
@@ -27,6 +30,20 @@ func main() {
 			log.Fatalf("[go-flowAPI] failed hashing password: %v", err)
 		}
 		fmt.Println(hash)
+		return
+	}
+
+	if cfg.GenSSOKeys {
+		privPEM, pubPEM, err := GenerateSSOKeyPairPEM()
+		if err != nil {
+			log.Fatalf("[go-flowAPI] failed generating SSO keypair: %v", err)
+		}
+		privB64 := base64.StdEncoding.EncodeToString([]byte(privPEM))
+		pubB64 := base64.StdEncoding.EncodeToString([]byte(pubPEM))
+		fmt.Printf("# FlowUI <-> go-flowAPI Asymmetric SSO Assertion Keypair (ECDSA P-256 / ES256)\n\n")
+		fmt.Printf("# 1. Configure on FlowUI:\nFLOW_UI_SSO_PRIVATE_KEY=%s\n\n", privB64)
+		fmt.Printf("# 2. Configure on go-flowAPI:\nFLOW_UI_SSO_PUBLIC_KEY=%s\n\n", pubB64)
+		fmt.Printf("# --- Raw PEM Files (if using FLOW_UI_SSO_PRIVATE_KEY_FILE / FLOW_UI_SSO_PUBLIC_KEY_FILE) ---\n%s\n%s", privPEM, pubPEM)
 		return
 	}
 
@@ -160,9 +177,19 @@ func runAPIServer(ctx context.Context, cfg *ServerConfig, onReady func()) error 
 		})
 	}
 
+	tlsCfg, err := buildServerTLSConfig(cfg)
+	if err != nil {
+		return fmt.Errorf("TLS configuration error: %w", err)
+	}
+
 	ln, err := net.Listen("tcp", cfg.ListenAddr)
 	if err != nil {
 		return fmt.Errorf("HTTP listen error on %s: %w", cfg.ListenAddr, err)
+	}
+	scheme := "http"
+	if tlsCfg != nil {
+		ln = tls.NewListener(ln, tlsCfg)
+		scheme = "https"
 	}
 
 	// Log API startup event (best-effort if table already exists)
@@ -172,19 +199,20 @@ func runAPIServer(ctx context.Context, cfg *ServerConfig, onReady func()) error 
 		Path:        "/",
 		StatusCode:  http.StatusOK,
 		Status:      "SUCCESS",
-		DetailsJSON: fmt.Sprintf(`{"addr":%q,"dialect":%q,"default_schema":%q}`, ln.Addr().String(), dialect, DefaultSchema),
+		DetailsJSON: fmt.Sprintf(`{"addr":%q,"scheme":%q,"mtls":%t,"dialect":%q,"default_schema":%q}`, ln.Addr().String(), scheme, cfg.TLSClientCAPath != "", dialect, DefaultSchema),
 	})
 
 	httpServer := &http.Server{
 		Addr:              cfg.ListenAddr,
 		Handler:           srv.Handler(),
+		TLSConfig:         tlsCfg,
 		ReadHeaderTimeout: 15 * time.Second,
 	}
 
 	serveErrCh := make(chan error, 1)
 	go func() {
 		safeListenAddr := sanitizeLogString(cfg.ListenAddr)
-		log.Printf("[go-flowAPI] listening on %s (dialect=%s, defaultSchema=%q, swagger=http://localhost%s/swagger/)", safeListenAddr, dialect, DefaultSchema, safeListenAddr)
+		log.Printf("[go-flowAPI] listening on %s (%s, dialect=%s, defaultSchema=%q, swagger=%s://localhost%s/swagger/)", safeListenAddr, scheme, dialect, DefaultSchema, scheme, safeListenAddr)
 		if err := httpServer.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			serveErrCh <- fmt.Errorf("HTTP server error: %w", err)
 			return
@@ -220,4 +248,45 @@ func runAPIServer(ctx context.Context, cfg *ServerConfig, onReady func()) error 
 		log.Printf("[go-flowAPI] graceful shutdown error: %v", err)
 	}
 	return <-serveErrCh
+}
+
+func buildServerTLSConfig(cfg *ServerConfig) (*tls.Config, error) {
+	if cfg == nil || (strings.TrimSpace(cfg.TLSCertPath) == "" && strings.TrimSpace(cfg.TLSKeyPath) == "") {
+		return nil, nil
+	}
+	certPEM, err := readOperatorFile(cfg.TLSCertPath)
+	if err != nil {
+		return nil, fmt.Errorf("failed reading TLS cert %q: %w", cfg.TLSCertPath, err)
+	}
+	keyPEM, err := readOperatorFile(cfg.TLSKeyPath)
+	if err != nil {
+		return nil, fmt.Errorf("failed reading TLS key %q: %w", cfg.TLSKeyPath, err)
+	}
+	keyPair, err := tls.X509KeyPair(certPEM, keyPEM)
+	if err != nil {
+		return nil, fmt.Errorf("invalid TLS certificate/key pair: %w", err)
+	}
+
+	tlsCfg := &tls.Config{
+		Certificates: []tls.Certificate{keyPair},
+		MinVersion:   tls.VersionTLS12,
+	}
+
+	if strings.TrimSpace(cfg.TLSClientCAPath) != "" {
+		caPEM, err := readOperatorFile(cfg.TLSClientCAPath)
+		if err != nil {
+			return nil, fmt.Errorf("failed reading TLS client CA %q: %w", cfg.TLSClientCAPath, err)
+		}
+		pool := x509.NewCertPool()
+		if !pool.AppendCertsFromPEM(caPEM) {
+			return nil, fmt.Errorf("no valid PEM certificates found in TLS client CA file %q", cfg.TLSClientCAPath)
+		}
+		tlsCfg.ClientCAs = pool
+		if cfg.TLSRequireClientCert {
+			tlsCfg.ClientAuth = tls.RequireAndVerifyClientCert
+		} else {
+			tlsCfg.ClientAuth = tls.VerifyClientCertIfGiven
+		}
+	}
+	return tlsCfg, nil
 }

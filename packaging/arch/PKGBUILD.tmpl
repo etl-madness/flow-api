@@ -39,6 +39,7 @@ package() {
     install -m0644 "${srcdir}/guides/BOOTSTRAP.md" "${pkgdir}/opt/flow-api/share/doc/BOOTSTRAP.md"
     install -m0644 "${srcdir}/guides/API_ENDPOINTS_REFERENCE.md" "${pkgdir}/opt/flow-api/share/doc/API_ENDPOINTS_REFERENCE.md"
     install -m0644 "${srcdir}/guides/AD_KERBEROS_SIDECAR_GUIDE.md" "${pkgdir}/opt/flow-api/share/doc/AD_KERBEROS_SIDECAR_GUIDE.md"
+    install -m0644 "${srcdir}/guides/AUTHENTICATION_ARCHITECTURE.md" "${pkgdir}/opt/flow-api/share/doc/AUTHENTICATION_ARCHITECTURE.md"
 
     install -dm0755 "${pkgdir}/opt/flow-api/share/services/systemd"
     install -m0644 "${srcdir}/services/systemd/go-flow-api.service" "${pkgdir}/opt/flow-api/share/services/systemd/go-flow-api.service"

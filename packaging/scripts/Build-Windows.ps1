@@ -174,6 +174,7 @@ function Stage-WindowsPayload {
     Copy-Item -Force (Join-Path $RepoRoot "BOOTSTRAP.md") (Join-Path $docsDir "BOOTSTRAP.md")
     Copy-Item -Force (Join-Path $RepoRoot "docs\API_ENDPOINTS_REFERENCE.md") (Join-Path $docsDir "API_ENDPOINTS_REFERENCE.md")
     Copy-Item -Force (Join-Path $RepoRoot "docs\AD_KERBEROS_SIDECAR_GUIDE.md") (Join-Path $docsDir "AD_KERBEROS_SIDECAR_GUIDE.md")
+    Copy-Item -Force (Join-Path $RepoRoot "docs\AUTHENTICATION_ARCHITECTURE.md") (Join-Path $docsDir "AUTHENTICATION_ARCHITECTURE.md")
 
     Copy-Item -Force (Join-Path $RepoRoot "docker\init\sqlite-init.sql") (Join-Path $sqlDir "sqlite-init.sql")
     Copy-Item -Force (Join-Path $RepoRoot "docker\init\postgres-init.sql") (Join-Path $sqlDir "postgres-init.sql")

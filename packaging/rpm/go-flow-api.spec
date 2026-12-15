@@ -46,6 +46,7 @@ install -m 0644 guides/SCHEMA.md %{buildroot}/opt/flow-api/share/doc/SCHEMA.md
 install -m 0644 guides/BOOTSTRAP.md %{buildroot}/opt/flow-api/share/doc/BOOTSTRAP.md
 install -m 0644 guides/API_ENDPOINTS_REFERENCE.md %{buildroot}/opt/flow-api/share/doc/API_ENDPOINTS_REFERENCE.md
 install -m 0644 guides/AD_KERBEROS_SIDECAR_GUIDE.md %{buildroot}/opt/flow-api/share/doc/AD_KERBEROS_SIDECAR_GUIDE.md
+install -m 0644 guides/AUTHENTICATION_ARCHITECTURE.md %{buildroot}/opt/flow-api/share/doc/AUTHENTICATION_ARCHITECTURE.md
 
 install -d -m 0755 %{buildroot}/opt/flow-api/share/services/systemd
 install -m 0644 services/systemd/go-flow-api.service %{buildroot}/opt/flow-api/share/services/systemd/go-flow-api.service

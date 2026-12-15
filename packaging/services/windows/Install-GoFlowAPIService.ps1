@@ -94,6 +94,15 @@ FLOW_API_DEBUG="false"
 # Mandatory per-job <user_login>\<pid>-<run_id> sandboxed workspace root (override via --data-dir)
 FLOW_API_DATA_DIR="$defaultJobsDir"
 # FLOW_SECURE_KEY=""
+# Native HTTPS / mTLS & FlowUI SSO Assertion Public Key (generate via 'go-flowAPI.exe -gen-sso-keys'):
+# FLOW_API_TLS_CERT="C:\ProgramData\ETL Madness\Flow API\tls\api-server.crt"
+# FLOW_API_TLS_KEY="C:\ProgramData\ETL Madness\Flow API\tls\api-server.key"
+# FLOW_API_TLS_CLIENT_CA="C:\ProgramData\ETL Madness\Flow API\tls\internal-ca.crt"
+# FLOW_API_TLS_REQUIRE_CLIENT_CERT="false"
+# FLOW_API_JWT_SECRET=""
+# FLOW_API_TOKEN_TTL="1h"
+# FLOW_UI_SSO_PUBLIC_KEY=""
+# AD_DOMAIN=""
 "@
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
     [System.IO.File]::WriteAllText($envFile, $seedEnv, $utf8NoBom)

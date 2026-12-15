@@ -95,6 +95,7 @@ cp "${REPO_ROOT}/SCHEMA.md" "${PAYLOAD_DIR}/opt/flow-api/share/doc/SCHEMA.md"
 cp "${REPO_ROOT}/BOOTSTRAP.md" "${PAYLOAD_DIR}/opt/flow-api/share/doc/BOOTSTRAP.md"
 cp "${REPO_ROOT}/docs/API_ENDPOINTS_REFERENCE.md" "${PAYLOAD_DIR}/opt/flow-api/share/doc/API_ENDPOINTS_REFERENCE.md"
 cp "${REPO_ROOT}/docs/AD_KERBEROS_SIDECAR_GUIDE.md" "${PAYLOAD_DIR}/opt/flow-api/share/doc/AD_KERBEROS_SIDECAR_GUIDE.md"
+cp "${REPO_ROOT}/docs/AUTHENTICATION_ARCHITECTURE.md" "${PAYLOAD_DIR}/opt/flow-api/share/doc/AUTHENTICATION_ARCHITECTURE.md"
 
 cp "${PACKAGING_DIR}/services/launchd/com.etlmadness.go-flow-api.plist" \
     "${PAYLOAD_DIR}/opt/flow-api/share/services/launchd/com.etlmadness.go-flow-api.plist"

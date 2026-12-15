@@ -171,6 +171,37 @@ to opt out).
 .BI \-hash\-password " password"
 Generate a bcrypt password hash on standard output and exit immediately.
 .TP
+.B \-gen\-sso\-keys
+Generate a matched ECDSA P-256
+.RB ( ES256 )
+PKCS#8 private key and PKIX public key pair for
+.B FLOW_UI_SSO_PRIVATE_KEY
+and
+.B FLOW_UI_SSO_PUBLIC_KEY
+on standard output, then exit immediately.
+.TP
+.BI \-tls\-cert " path" ", " \-tls\-key " path"
+Enable native HTTPS (TLS 1.2+) using the specified PEM server certificate and private key files.
+Environment variables:
+.B FLOW_API_TLS_CERT
+and
+.BR FLOW_API_TLS_KEY .
+.TP
+.BI \-tls\-client\-ca " path"
+Optional PEM CA bundle used to verify client certificates for Mutual TLS
+.RB ( mTLS ).
+Enforces verified client certificates on
+.I /api/v1/auth/sso-exchange
+by default, or globally when paired with
+.BR \-tls\-require\-client\-cert .
+Environment variable:
+.BR FLOW_API_TLS_CLIENT_CA .
+.TP
+.B \-tls\-require\-client\-cert
+Require a verified mTLS client certificate on all TLS connections.
+Environment variable:
+.BR FLOW_API_TLS_REQUIRE_CLIENT_CERT .
+.TP
 .B \-debug
 Enable verbose request and execution debug logging.
 Environment variable:
