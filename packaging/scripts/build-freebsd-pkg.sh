@@ -81,9 +81,9 @@ cp "${REPO_ROOT}/docs/AD_KERBEROS_SIDECAR_GUIDE.md" "${STAGE_DIR}/opt/flow-api/s
 cp "${REPO_ROOT}/docs/AUTHENTICATION_ARCHITECTURE.md" "${STAGE_DIR}/opt/flow-api/share/doc/AUTHENTICATION_ARCHITECTURE.md"
 cp "${REPO_ROOT}/docs/FREEBSD_API_AD_INTEGRATION_GUIDE.md" "${STAGE_DIR}/opt/flow-api/share/doc/FREEBSD_API_AD_INTEGRATION_GUIDE.md"
 
-cp "${PACKAGING_DIR}/services/freebsd/go_flow_api" "${STAGE_DIR}/opt/flow-api/share/services/freebsd/go_flow_api"
+cp "${PACKAGING_DIR}/services/freebsd/flow_api" "${STAGE_DIR}/opt/flow-api/share/services/freebsd/flow_api"
 cp "${PACKAGING_DIR}/services/kerberos/flow-api-krb5-refresh.sh" "${STAGE_DIR}/opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh"
-cp "${PACKAGING_DIR}/services/freebsd/go_flow_api" "${STAGE_DIR}/usr/local/etc/rc.d/go_flow_api"
+cp "${PACKAGING_DIR}/services/freebsd/flow_api" "${STAGE_DIR}/usr/local/etc/rc.d/go_flow_api"
 sed 's|/var/lib/flow-api|/var/db/flow-api|g' \
     "${PACKAGING_DIR}/etc/flow-api/flow-api.env" > "${STAGE_DIR}/usr/local/etc/flow-api/flow-api.env.sample"
 
@@ -92,7 +92,7 @@ cp "${PACKAGING_DIR}/etc/profile.d/flow-api.sh" "${STAGE_DIR}/usr/local/etc/prof
 printf 'MANPATH /opt/flow-api/share/man\n' > "${STAGE_DIR}/usr/local/etc/man.d/flow-api.conf"
 
 chmod 0755 \
-    "${STAGE_DIR}/opt/flow-api/share/services/freebsd/go_flow_api" \
+    "${STAGE_DIR}/opt/flow-api/share/services/freebsd/flow_api" \
     "${STAGE_DIR}/opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh" \
     "${STAGE_DIR}/usr/local/etc/rc.d/go_flow_api"
 
@@ -137,7 +137,7 @@ cat > "$PLIST_FILE" <<'EOF'
 /opt/flow-api/share/doc/AD_KERBEROS_SIDECAR_GUIDE.md
 /opt/flow-api/share/doc/AUTHENTICATION_ARCHITECTURE.md
 /opt/flow-api/share/doc/FREEBSD_API_AD_INTEGRATION_GUIDE.md
-/opt/flow-api/share/services/freebsd/go_flow_api
+/opt/flow-api/share/services/freebsd/flow_api
 /opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh
 /opt/flow-api/share/licenses/LICENSE
 /usr/local/etc/rc.d/go_flow_api
