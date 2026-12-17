@@ -1,17 +1,17 @@
 ---
-title: go-flowAPI Active Directory Kerberos Sidecar Guide
-description: Complete guide to running go-flowAPI in a Linux Docker container with Active Directory Kerberos (klist) tickets and AD group permissions via a sidecar container.
+title: FlowAPI Active Directory Kerberos Sidecar Guide
+description: Complete guide to running FlowAPI in a Linux Docker container with Active Directory Kerberos (klist) tickets and AD group permissions via a sidecar container.
 ---
 
-# `go-flowAPI` — Active Directory Kerberos (`klist`) Sidecar Guide
+# `FlowAPI` — Active Directory Kerberos (`klist`) Sidecar Guide
 
-This guide explains how to run **`go-flowAPI`** inside a Linux Docker container under an **Active Directory user identity** using a **Kerberos (`kinit` / `klist`) sidecar container**.
+This guide explains how to run **`FlowAPI`** inside a Linux Docker container under an **Active Directory user identity** using a **Kerberos (`kinit` / `klist`) sidecar container**.
 
-By pairing `go-flow-api` with the `krb5-sidecar` service over an in-memory `tmpfs` volume (`/krb5cache`), your Linux container gains:
+By pairing `flow-api` with the `krb5-sidecar` service over an in-memory `tmpfs` volume (`/krb5cache`), your Linux container gains:
 1. **Kerberos Ticket Granting Tickets (`klist`)**: Acquired or reused on startup and refreshed every 4 hours in a shared `tmpfs` volume.
 2. **Integrated Kerberos SQL Server & Pipeline Execution**: The API database and appropriately configured pipeline SQL Server connections can authenticate with the shared Kerberos ticket cache.
 3. **Automatic AD Group Membership Resolution**: Queries Active Directory over GSSAPI (`ldapsearch`) using `LDAP_MATCHING_RULE_IN_CHAIN` to resolve nested `EXAMPLE\<group>` memberships into `/krb5cache/ad-groups.txt`.
-4. **Seamless `go-flowAPI` RBAC Integration**: Maps the sidecar's `EXAMPLE\<user>` and resolved `EXAMPLE\<group>` memberships directly against `dbo.flow_api_users` (`FLOW_WINDOWS_USER` and `FLOW_WINDOWS_GROUPS_FILE`).
+4. **Seamless `FlowAPI` RBAC Integration**: Maps the sidecar's `EXAMPLE\<user>` and resolved `EXAMPLE\<group>` memberships directly against `dbo.flow_api_users` (`FLOW_WINDOWS_USER` and `FLOW_WINDOWS_GROUPS_FILE`).
 
 ---
 
@@ -36,7 +36,7 @@ flowchart LR
             IDENV[("ad-identity.env\n(EXAMPLE\\user)")]
         end
 
-        subgraph API["go-flow-api (alpine:3.21 + krb5)"]
+        subgraph API["flow-api (alpine:3.21 + krb5)"]
             ENV["KRB5CCNAME=/krb5cache/krb5cc_1000\nFLOW_WINDOWS_USER=EXAMPLE\\user\nFLOW_WINDOWS_GROUPS_FILE=/krb5cache/ad-groups.txt"]
             DB["db.go: Smart Unix Kerberos Authenticator\nConnects to SQL Server via krb5 ccache"]
             AUTH["auth.go: resolveWindowsUserAndGroups()\nMatches user & AD groups in dbo.flow_api_users"]
@@ -56,10 +56,10 @@ flowchart LR
 
 | File | Purpose |
 | :--- | :--- |
-| **[`docker-compose.ad-sidecar.yml`](../docker-compose.ad-sidecar.yml)** | Launches `krb5-sidecar` and `go-flow-api` sharing the in-memory `krb5_cache` volume (`/krb5cache`). *(Use `private-docker-compose.ad-sidecar.yml` for local git-ignored overrides.)* |
+| **[`docker-compose.ad-sidecar.yml`](../docker-compose.ad-sidecar.yml)** | Launches `krb5-sidecar` and `flow-api` sharing the in-memory `krb5_cache` volume (`/krb5cache`). *(Use `private-docker-compose.ad-sidecar.yml` for local git-ignored overrides.)* |
 | **[`docker/krb5.conf`](../docker/krb5.conf)** | Template Kerberos client configuration (`EXAMPLE.COM`). *(Use `docker/private-krb5.conf` for local git-ignored overrides.)* |
 | **[`docker/krb5-sidecar-entrypoint.sh`](../docker/krb5-sidecar-entrypoint.sh)** | Sidecar entrypoint script that acquires the TGT (`kinit`), verifies with `klist -f`, resolves nested AD groups into `/krb5cache/ad-groups.txt`, and renews tickets automatically. |
-| **[`Dockerfile`](../Dockerfile)** | Includes `krb5` and `krb5-libs` in the Alpine runtime stage so `klist` and GSSAPI work inside `go-flow-api`. |
+| **[`Dockerfile`](../Dockerfile)** | Includes `krb5` and `krb5-libs` in the Alpine runtime stage so `klist` and GSSAPI work inside `flow-api`. |
 | **[`db.go`](../db.go)** | Registers a Linux integrated authenticator that can use the Kerberos ticket cache (`KRB5CCNAME`). |
 | **[`auth.go`](../auth.go)** | Reads `FLOW_WINDOWS_USER`, `FLOW_WINDOWS_GROUPS`, and `FLOW_WINDOWS_GROUPS_FILE` (`/krb5cache/ad-groups.txt`) during Windows/AD authentication. |
 
@@ -136,17 +136,17 @@ $env:AD_GROUPS = "EXAMPLE\Domain Admins,EXAMPLE\ETL_Admins,EXAMPLE\Flow_Runners"
 docker compose -f docker-compose.ad-sidecar.yml up -d --build
 ```
 
-The sidecar writes these groups to `/krb5cache/ad-groups.txt`, and `go-flow-api` automatically loads them via `FLOW_WINDOWS_GROUPS_FILE=/krb5cache/ad-groups.txt`.
+The sidecar writes these groups to `/krb5cache/ad-groups.txt`, and `flow-api` automatically loads them via `FLOW_WINDOWS_GROUPS_FILE=/krb5cache/ad-groups.txt`.
 
 ---
 
 ## 4. How Pipelines Run with `klist` Permissions
 
-When you log in to `go-flowAPI` and execute a pipeline (`/api/v1/execute` or `/api/v1/execute/stream`), **both the API's `log_db` connection and every `<Database>` node inside the pipeline run in-process inside the `go-flow-api` container and share the `krb5` authenticator registered in [`db.go`](../db.go)**:
+When you log in to `FlowAPI` and execute a pipeline (`/api/v1/execute` or `/api/v1/execute/stream`), **both the API's `log_db` connection and every `<Database>` node inside the pipeline run in-process inside the `flow-api` container and share the `krb5` authenticator registered in [`db.go`](../db.go)**:
 
 1. **Why `Login failed for user ''` happens in standard Linux containers**:
    By default on Linux (`!windows`), `github.com/microsoft/go-mssqldb` sets `integratedauth.DefaultProviderName = "ntlm"` and does not import `github.com/microsoft/go-mssqldb/integratedauth/krb5`. When a pipeline DSN uses `sqlserver://host:1433?database=DB&integrated+security=true` without a username/password, `ntlm` returns an error that `go-mssqldb` silently ignores, falling back to an empty SQL login (`user=''`).
-2. **How `go-flowAPI` fixes this**:
+2. **How `FlowAPI` fixes this**:
    - [`db.go`](../db.go) imports `github.com/microsoft/go-mssqldb/integratedauth/krb5`, strips any `FILE:` prefix from `KRB5CCNAME` (`/krb5cache/krb5cc_1000`), and registers a `smart_unix` default provider.
    - With a valid TGT, an integrated SQL Server connection can request a service ticket (`MSSQLSvc/<host>:1433`) and authenticate as the ticket principal. Set `authenticator=krb5` in the DSN to surface Kerberos configuration errors instead of allowing the driver's default provider to fall back to SQL authentication.
    - Use literal `&` separators in a Compose DSN, not HTML-escaped `&amp;`. A host `FLOW_API_DSN` override replaces the Compose default and must also specify the intended authentication options.
@@ -166,7 +166,7 @@ Compose waits for the sidecar health check, which requires an identity file and 
 docker compose -f docker-compose.ad-sidecar.yml ps
 docker compose -f docker-compose.ad-sidecar.yml logs --tail 50 krb5-sidecar
 docker exec -it go-flow-krb5-sidecar klist -f
-docker exec -it go-flow-api klist -f
+docker exec -it flow-api klist -f
 ```
 
 **Expected Output:**
@@ -179,14 +179,14 @@ Valid starting       Expires              Service principal
         renew until 11/18/2026 09:00:00, Flags: FRIA
 ```
 
-### Step 2: Inspect the Resolved Identity and Groups Inside `go-flow-api`
+### Step 2: Inspect the Resolved Identity and Groups Inside `flow-api`
 
 ```powershell
 # Check resolved identity file
-docker exec -it go-flow-api cat /krb5cache/ad-identity.env
+docker exec -it flow-api cat /krb5cache/ad-identity.env
 
 # Check resolved AD groups file
-docker exec -it go-flow-api cat /krb5cache/ad-groups.txt
+docker exec -it flow-api cat /krb5cache/ad-groups.txt
 ```
 
 ### Step 3: Verify the SQL Server Login
@@ -210,7 +210,7 @@ The API's `FLOW_WINDOWS_USER` and group settings control API identity mapping; t
 
 ## 6. Registering AD Users or Groups in `dbo.flow_api_users`
 
-`go-flowAPI` authorizes Windows / Active Directory identities by matching either the **user principal** (`EXAMPLE\svc_goflow`) or any of their **AD group memberships** (`EXAMPLE\<GroupName>`) against active rows in `dbo.flow_api_users`. If a user matches multiple AD groups, `go-flowAPI` grants the highest permission rank (`all` > `write` > `upload` > `execution-only` > `read-only`).
+`FlowAPI` authorizes Windows / Active Directory identities by matching either the **user principal** (`EXAMPLE\svc_goflow`) or any of their **AD group memberships** (`EXAMPLE\<GroupName>`) against active rows in `dbo.flow_api_users`. If a user matches multiple AD groups, `FlowAPI` grants the highest permission rank (`all` > `write` > `upload` > `execution-only` > `read-only`).
 
 ### Option 1: Register via SQL (`SSMS` / `sqlcmd` / `psql`)
 
@@ -244,12 +244,12 @@ curl.exe -u admin:Admin123! `
 
 ---
 
-## 7. Calling `go-flowAPI` as the Active Directory User
+## 7. Calling `FlowAPI` as the Active Directory User
 
 Once the sidecar is running and your AD user or group is registered in `dbo.flow_api_users`, you can authenticate API requests using any of the three supported Windows Integrated Auth patterns:
 
 ### 1. Using the `X-Flow-Windows-User: __AUTO_HOST__` Header (Uses Sidecar Identity Automatically)
-When `X-Flow-Windows-User` is set to `__AUTO_HOST__`, `go-flowAPI` automatically resolves the container's `FLOW_WINDOWS_USER` and loads all groups from `/krb5cache/ad-groups.txt`:
+When `X-Flow-Windows-User` is set to `__AUTO_HOST__`, `FlowAPI` automatically resolves the container's `FLOW_WINDOWS_USER` and loads all groups from `/krb5cache/ad-groups.txt`:
 
 ```powershell
 curl.exe -H "X-Flow-Windows-User: __AUTO_HOST__" http://localhost:5180/api/v1/health
@@ -291,5 +291,5 @@ curl.exe -u "__AUTO_HOST__:__WINDOWS_INTEGRATED__" `
 | `AD_LDAP_BASE_DN` | `DC=example,DC=com` | Sidecar | Base Distinguished Name for nested AD group queries. |
 | `KRB5_RENEW_INTERVAL_SEC` | `14400` *(4 hours)* | Sidecar | Seconds between automatic `kinit -R` ticket renewals. |
 | `KRB5CCNAME` | `/krb5cache/krb5cc_1000` | Sidecar & API | Shared file path to the Kerberos credential cache in the `tmpfs` volume. |
-| `FLOW_WINDOWS_USER` | `EXAMPLE\RUN_AS_USER` | API | Default Windows/AD principal resolved by `go-flowAPI`. |
+| `FLOW_WINDOWS_USER` | `EXAMPLE\RUN_AS_USER` | API | Default Windows/AD principal resolved by `FlowAPI`. |
 | `FLOW_WINDOWS_GROUPS_FILE` | `/krb5cache/ad-groups.txt` | API | Shared file populated by the sidecar with resolved `EXAMPLE\<group>` memberships. |

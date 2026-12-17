@@ -1,9 +1,9 @@
 #!/bin/sh
-# Builds a Debian/Ubuntu .deb package for ETL Madness go-flowAPI.
-# Installs binary (go-flowAPI), man pages, GNU Info manual, SQL schema DDL,
+# Builds a Debian/Ubuntu .deb package for ETL Madness FlowAPI.
+# Installs binary (FlowAPI), man pages, GNU Info manual, SQL schema DDL,
 # reference guides, and systemd/OpenRC/SysVinit service definitions under /opt/flow-api,
-# plus /usr/lib/systemd/system/go-flow-api.service, /etc/go-flow-api/go-flow-api.env,
-# and /etc/profile.d/go-flow-api.sh.
+# plus /usr/lib/systemd/system/flow-api.service, /etc/flow-api/flow-api.env,
+# and /etc/profile.d/flow-api.sh.
 
 set -eu
 
@@ -44,10 +44,10 @@ mkdir -p \
     "${STAGE_DIR}/opt/flow-api/share/licenses" \
     "${STAGE_DIR}/usr/lib/systemd/system" \
     "${STAGE_DIR}/usr/share/doc/${PKG_NAME}" \
-    "${STAGE_DIR}/etc/go-flow-api" \
+    "${STAGE_DIR}/etc/flow-api" \
     "${STAGE_DIR}/etc/profile.d" \
-    "${STAGE_DIR}/var/lib/go-flow-api" \
-    "${STAGE_DIR}/var/log/go-flow-api" \
+    "${STAGE_DIR}/var/lib/flow-api" \
+    "${STAGE_DIR}/var/log/flow-api" \
     "$DIST_DIR"
 
 compile_flow_api_binary "linux" "$GOARCH_TARGET" "${STAGE_DIR}/opt/flow-api/bin"
@@ -55,7 +55,7 @@ stage_compressed_docs "$DOC_TMP"
 
 cp "${DOC_TMP}/man1/"*.1.gz "${STAGE_DIR}/opt/flow-api/share/man/man1/"
 cp "${DOC_TMP}/man5/"*.5.gz "${STAGE_DIR}/opt/flow-api/share/man/man5/"
-cp "${DOC_TMP}/info/go-flow-api.info.gz" "${STAGE_DIR}/opt/flow-api/share/info/go-flow-api.info.gz"
+cp "${DOC_TMP}/info/flow-api.info.gz" "${STAGE_DIR}/opt/flow-api/share/info/flow-api.info.gz"
 cp "${DOC_TMP}/info/dir" "${STAGE_DIR}/opt/flow-api/share/info/dir"
 
 cp "${REPO_ROOT}/docker/init/sqlite-init.sql" "${STAGE_DIR}/opt/flow-api/share/sql/sqlite-init.sql"
@@ -68,48 +68,48 @@ cp "${REPO_ROOT}/docs/API_ENDPOINTS_REFERENCE.md" "${STAGE_DIR}/opt/flow-api/sha
 cp "${REPO_ROOT}/docs/AD_KERBEROS_SIDECAR_GUIDE.md" "${STAGE_DIR}/opt/flow-api/share/doc/AD_KERBEROS_SIDECAR_GUIDE.md"
 cp "${REPO_ROOT}/docs/AUTHENTICATION_ARCHITECTURE.md" "${STAGE_DIR}/opt/flow-api/share/doc/AUTHENTICATION_ARCHITECTURE.md"
 
-cp "${PACKAGING_DIR}/services/systemd/go-flow-api.service" "${STAGE_DIR}/opt/flow-api/share/services/systemd/go-flow-api.service"
-cp "${PACKAGING_DIR}/services/openrc/go-flow-api" "${STAGE_DIR}/opt/flow-api/share/services/openrc/go-flow-api"
-cp "${PACKAGING_DIR}/services/sysvinit/go-flow-api" "${STAGE_DIR}/opt/flow-api/share/services/sysvinit/go-flow-api"
-cp "${PACKAGING_DIR}/services/kerberos/go-flow-api-krb5-refresh.sh" "${STAGE_DIR}/opt/flow-api/share/services/kerberos/go-flow-api-krb5-refresh.sh"
-cp "${PACKAGING_DIR}/services/systemd/go-flow-api.service" "${STAGE_DIR}/usr/lib/systemd/system/go-flow-api.service"
+cp "${PACKAGING_DIR}/services/systemd/flow-api.service" "${STAGE_DIR}/opt/flow-api/share/services/systemd/flow-api.service"
+cp "${PACKAGING_DIR}/services/openrc/flow-api" "${STAGE_DIR}/opt/flow-api/share/services/openrc/flow-api"
+cp "${PACKAGING_DIR}/services/sysvinit/flow-api" "${STAGE_DIR}/opt/flow-api/share/services/sysvinit/flow-api"
+cp "${PACKAGING_DIR}/services/kerberos/flow-api-krb5-refresh.sh" "${STAGE_DIR}/opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh"
+cp "${PACKAGING_DIR}/services/systemd/flow-api.service" "${STAGE_DIR}/usr/lib/systemd/system/flow-api.service"
 
 cp "${REPO_ROOT}/LICENSE" "${STAGE_DIR}/opt/flow-api/share/licenses/LICENSE"
 cp "${REPO_ROOT}/LICENSE" "${STAGE_DIR}/usr/share/doc/${PKG_NAME}/copyright"
-cp "${PACKAGING_DIR}/etc/profile.d/go-flow-api.sh" "${STAGE_DIR}/etc/profile.d/go-flow-api.sh"
-cp "${PACKAGING_DIR}/etc/go-flow-api/go-flow-api.env" "${STAGE_DIR}/etc/go-flow-api/go-flow-api.env"
+cp "${PACKAGING_DIR}/etc/profile.d/flow-api.sh" "${STAGE_DIR}/etc/profile.d/flow-api.sh"
+cp "${PACKAGING_DIR}/etc/flow-api/flow-api.env" "${STAGE_DIR}/etc/flow-api/flow-api.env"
 
 cp "${PACKAGING_DIR}/debian/postinst" "${STAGE_DIR}/DEBIAN/postinst"
 cp "${PACKAGING_DIR}/debian/prerm" "${STAGE_DIR}/DEBIAN/prerm"
 cp "${PACKAGING_DIR}/debian/postrm" "${STAGE_DIR}/DEBIAN/postrm"
 
 chmod 0755 \
-    "${STAGE_DIR}/opt/flow-api/share/services/openrc/go-flow-api" \
-    "${STAGE_DIR}/opt/flow-api/share/services/sysvinit/go-flow-api" \
-    "${STAGE_DIR}/opt/flow-api/share/services/kerberos/go-flow-api-krb5-refresh.sh" \
+    "${STAGE_DIR}/opt/flow-api/share/services/openrc/flow-api" \
+    "${STAGE_DIR}/opt/flow-api/share/services/sysvinit/flow-api" \
+    "${STAGE_DIR}/opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh" \
     "${STAGE_DIR}/DEBIAN/postinst" \
     "${STAGE_DIR}/DEBIAN/prerm" \
     "${STAGE_DIR}/DEBIAN/postrm"
 
 chmod 0750 \
-    "${STAGE_DIR}/etc/go-flow-api" \
-    "${STAGE_DIR}/var/lib/go-flow-api" \
-    "${STAGE_DIR}/var/log/go-flow-api"
+    "${STAGE_DIR}/etc/flow-api" \
+    "${STAGE_DIR}/var/lib/flow-api" \
+    "${STAGE_DIR}/var/log/flow-api"
 
-chmod 0640 "${STAGE_DIR}/etc/go-flow-api/go-flow-api.env"
+chmod 0640 "${STAGE_DIR}/etc/flow-api/flow-api.env"
 
 chmod 0644 \
     "${STAGE_DIR}/opt/flow-api/share/man/man1/"*.1.gz \
     "${STAGE_DIR}/opt/flow-api/share/man/man5/"*.5.gz \
-    "${STAGE_DIR}/opt/flow-api/share/info/go-flow-api.info.gz" \
+    "${STAGE_DIR}/opt/flow-api/share/info/flow-api.info.gz" \
     "${STAGE_DIR}/opt/flow-api/share/info/dir" \
     "${STAGE_DIR}/opt/flow-api/share/sql/"*.sql \
     "${STAGE_DIR}/opt/flow-api/share/doc/"*.md \
-    "${STAGE_DIR}/opt/flow-api/share/services/systemd/go-flow-api.service" \
-    "${STAGE_DIR}/usr/lib/systemd/system/go-flow-api.service" \
+    "${STAGE_DIR}/opt/flow-api/share/services/systemd/flow-api.service" \
+    "${STAGE_DIR}/usr/lib/systemd/system/flow-api.service" \
     "${STAGE_DIR}/opt/flow-api/share/licenses/LICENSE" \
     "${STAGE_DIR}/usr/share/doc/${PKG_NAME}/copyright" \
-    "${STAGE_DIR}/etc/profile.d/go-flow-api.sh"
+    "${STAGE_DIR}/etc/profile.d/flow-api.sh"
 
 INSTALLED_SIZE=$(du -sk "${STAGE_DIR}/opt" "${STAGE_DIR}/usr" "${STAGE_DIR}/etc" | awk '{s+=$1} END {print s}')
 
@@ -122,18 +122,18 @@ Architecture: ${DEB_ARCH}
 Installed-Size: ${INSTALLED_SIZE}
 Maintainer: ${MAINTAINER}
 Homepage: ${HOMEPAGE}
-Description: ETL Madness go-flowAPI REST, Artifact CRUD, Execution & Telemetry Service (/opt/flow-api)
+Description: ETL Madness FlowAPI REST, Artifact CRUD, Execution & Telemetry Service (/opt/flow-api)
  Centralized HTTP REST API, database artifact repository, live SSE execution
  gateway, and multi-database telemetry daemon for the ETL Madness Flow ecosystem:
-  - /opt/flow-api/bin/go-flowAPI: Pure-Go REST & SSE execution server supporting
+  - /opt/flow-api/bin/FlowAPI: Pure-Go REST & SSE execution server supporting
     SQL Server, PostgreSQL, MySQL/MariaDB, SQLite, and Oracle.
-  - /usr/lib/systemd/system/go-flow-api.service: Native systemd unit configured
-    via /etc/go-flow-api/go-flow-api.env (plus OpenRC and SysVinit scripts).
+  - /usr/lib/systemd/system/flow-api.service: Native systemd unit configured
+    via /etc/flow-api/flow-api.env (plus OpenRC and SysVinit scripts).
 EOF
 
 cat > "${STAGE_DIR}/DEBIAN/conffiles" <<'EOF'
-/etc/go-flow-api/go-flow-api.env
-/etc/profile.d/go-flow-api.sh
+/etc/flow-api/flow-api.env
+/etc/profile.d/flow-api.sh
 EOF
 
 chmod 0644 "${STAGE_DIR}/DEBIAN/control" "${STAGE_DIR}/DEBIAN/conffiles"

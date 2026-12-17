@@ -1,32 +1,32 @@
 # Maintainer: ETL Madness <maintainers@etl-madness.invalid>
-pkgname=go-flow-api
+pkgname=flow-api
 pkgver=__PKGVER__
 pkgrel=__PKGREL__
-pkgdesc="ETL Madness go-flowAPI REST, Artifact CRUD, Execution & Telemetry Service (/opt/flow-api)"
+pkgdesc="ETL Madness FlowAPI REST, Artifact CRUD, Execution & Telemetry Service (/opt/flow-api)"
 arch=('__CARCH__')
-url="https://github.com/etl-madness/go-flowAPI"
+url="https://github.com/etl-madness/FlowAPI"
 license=('MIT')
 options=('!debug' '!strip')
-install=go-flow-api.install
+install=flow-api.install
 backup=(
-    'etc/profile.d/go-flow-api.sh'
-    'etc/go-flow-api/go-flow-api.env'
+    'etc/profile.d/flow-api.sh'
+    'etc/flow-api/flow-api.env'
 )
-source=("go-flow-api-${pkgver}-staged.tar.gz")
+source=("flow-api-${pkgver}-staged.tar.gz")
 sha256sums=('SKIP')
 
 package() {
     install -dm0755 "${pkgdir}/opt/flow-api/bin"
-    install -m0755 "${srcdir}/bin/go-flowAPI" "${pkgdir}/opt/flow-api/bin/go-flowAPI"
+    install -m0755 "${srcdir}/bin/FlowAPI" "${pkgdir}/opt/flow-api/bin/FlowAPI"
 
     install -dm0755 "${pkgdir}/opt/flow-api/share/man/man1"
-    install -m0644 "${srcdir}/doc/man1/go-flowAPI.1.gz" "${pkgdir}/opt/flow-api/share/man/man1/go-flowAPI.1.gz"
+    install -m0644 "${srcdir}/doc/man1/FlowAPI.1.gz" "${pkgdir}/opt/flow-api/share/man/man1/FlowAPI.1.gz"
 
     install -dm0755 "${pkgdir}/opt/flow-api/share/man/man5"
-    install -m0644 "${srcdir}/doc/man5/go-flow-api.env.5.gz" "${pkgdir}/opt/flow-api/share/man/man5/go-flow-api.env.5.gz"
+    install -m0644 "${srcdir}/doc/man5/flow-api.env.5.gz" "${pkgdir}/opt/flow-api/share/man/man5/flow-api.env.5.gz"
 
     install -dm0755 "${pkgdir}/opt/flow-api/share/info"
-    install -m0644 "${srcdir}/doc/info/go-flow-api.info.gz" "${pkgdir}/opt/flow-api/share/info/go-flow-api.info.gz"
+    install -m0644 "${srcdir}/doc/info/flow-api.info.gz" "${pkgdir}/opt/flow-api/share/info/flow-api.info.gz"
     install -m0644 "${srcdir}/doc/info/dir" "${pkgdir}/opt/flow-api/share/info/dir"
 
     install -dm0755 "${pkgdir}/opt/flow-api/share/sql"
@@ -42,13 +42,13 @@ package() {
     install -m0644 "${srcdir}/guides/AUTHENTICATION_ARCHITECTURE.md" "${pkgdir}/opt/flow-api/share/doc/AUTHENTICATION_ARCHITECTURE.md"
 
     install -dm0755 "${pkgdir}/opt/flow-api/share/services/systemd"
-    install -m0644 "${srcdir}/services/systemd/go-flow-api.service" "${pkgdir}/opt/flow-api/share/services/systemd/go-flow-api.service"
+    install -m0644 "${srcdir}/services/systemd/flow-api.service" "${pkgdir}/opt/flow-api/share/services/systemd/flow-api.service"
     install -dm0755 "${pkgdir}/opt/flow-api/share/services/openrc"
-    install -m0755 "${srcdir}/services/openrc/go-flow-api" "${pkgdir}/opt/flow-api/share/services/openrc/go-flow-api"
+    install -m0755 "${srcdir}/services/openrc/flow-api" "${pkgdir}/opt/flow-api/share/services/openrc/flow-api"
     install -dm0755 "${pkgdir}/opt/flow-api/share/services/sysvinit"
-    install -m0755 "${srcdir}/services/sysvinit/go-flow-api" "${pkgdir}/opt/flow-api/share/services/sysvinit/go-flow-api"
+    install -m0755 "${srcdir}/services/sysvinit/flow-api" "${pkgdir}/opt/flow-api/share/services/sysvinit/flow-api"
     install -dm0755 "${pkgdir}/opt/flow-api/share/services/kerberos"
-    install -m0755 "${srcdir}/services/kerberos/go-flow-api-krb5-refresh.sh" "${pkgdir}/opt/flow-api/share/services/kerberos/go-flow-api-krb5-refresh.sh"
+    install -m0755 "${srcdir}/services/kerberos/flow-api-krb5-refresh.sh" "${pkgdir}/opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh"
 
     install -dm0755 "${pkgdir}/opt/flow-api/share/licenses"
     install -m0644 "${srcdir}/LICENSE" "${pkgdir}/opt/flow-api/share/licenses/LICENSE"
@@ -57,14 +57,14 @@ package() {
     install -m0644 "${srcdir}/LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
 
     install -dm0755 "${pkgdir}/etc/profile.d"
-    install -m0644 "${srcdir}/profile.d/go-flow-api.sh" "${pkgdir}/etc/profile.d/go-flow-api.sh"
+    install -m0644 "${srcdir}/profile.d/flow-api.sh" "${pkgdir}/etc/profile.d/flow-api.sh"
 
-    install -dm0750 "${pkgdir}/etc/go-flow-api"
-    install -m0640 "${srcdir}/etc-env/go-flow-api.env" "${pkgdir}/etc/go-flow-api/go-flow-api.env"
+    install -dm0750 "${pkgdir}/etc/flow-api"
+    install -m0640 "${srcdir}/etc-env/flow-api.env" "${pkgdir}/etc/flow-api/flow-api.env"
 
     install -dm0755 "${pkgdir}/usr/lib/systemd/system"
-    install -m0644 "${srcdir}/services/systemd/go-flow-api.service" "${pkgdir}/usr/lib/systemd/system/go-flow-api.service"
+    install -m0644 "${srcdir}/services/systemd/flow-api.service" "${pkgdir}/usr/lib/systemd/system/flow-api.service"
 
-    install -dm0750 "${pkgdir}/var/lib/go-flow-api"
-    install -dm0750 "${pkgdir}/var/log/go-flow-api"
+    install -dm0750 "${pkgdir}/var/lib/flow-api"
+    install -dm0750 "${pkgdir}/var/log/flow-api"
 }

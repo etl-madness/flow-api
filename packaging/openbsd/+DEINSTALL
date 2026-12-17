@@ -1,5 +1,5 @@
 #!/bin/sh
-# OpenBSD pre-deinstall script for go-flow-api.
+# OpenBSD pre-deinstall script for flow-api.
 
 ACTION="${2:-DEINSTALL}"
 if [ "$ACTION" = "DEINSTALL" ]; then

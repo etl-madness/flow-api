@@ -21,7 +21,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/etl-madness/flow"
+	"github.com/etl-madness/flowcore"
 	"github.com/microsoft/go-mssqldb/msdsn"
 )
 
@@ -767,45 +767,45 @@ func TestDatabaseSink_PerNodeSessionIdentityAndCrossDB(t *testing.T) {
 	sink.SetDBSessionIdentity("source_db", 2000, "src_user", "src_app", "SRCSRV/SRCDB")
 	sink.SetDBSessionIdentity("target_db", 3000, "tgt_user", "tgt_app", "TGTSRV/TGTDB")
 
-	nodes := []flow.PipelineNode{
+	nodes := []flowcore.PipelineNode{
 		{
-			Kind: flow.NodeSQL,
-			SQL: &flow.SQLElement{
+			Kind: flowcore.NodeSQL,
+			SQL: &flowcore.SQLElement{
 				ID:     "fetch_step",
 				DBName: "source_db",
 			},
 		},
 		{
-			Kind: flow.NodeSQL,
-			SQL: &flow.SQLElement{
+			Kind: flowcore.NodeSQL,
+			SQL: &flowcore.SQLElement{
 				ID:     "insert_step",
 				DBName: "target_db",
 			},
 		},
 		{
-			Kind: flow.NodeSQLBulk,
-			SQLBulk: &flow.SQLBulkElement{
+			Kind: flowcore.NodeSQLBulk,
+			SQLBulk: &flowcore.SQLBulkElement{
 				ID:       "cross_db_bulk",
 				DBName:   "source_db",
 				TargetDB: "target_db",
 			},
 		},
 		{
-			Kind: flow.NodeSQLBulk,
-			SQLBulk: &flow.SQLBulkElement{
+			Kind: flowcore.NodeSQLBulk,
+			SQLBulk: &flowcore.SQLBulkElement{
 				ID:       "same_db_bulk",
 				DBName:   "source_db",
 				TargetDB: "source_db",
 			},
 		},
 		{
-			Kind: flow.NodeScript,
-			Script: &flow.ScriptItem{
+			Kind: flowcore.NodeScript,
+			Script: &flowcore.ScriptItem{
 				ID: "transform_script",
 			},
 		},
 		{
-			Kind:        flow.NodeGroup,
+			Kind:        flowcore.NodeGroup,
 			GroupID:     "tx_group",
 			Transaction: true,
 			DBName:      "source_db",
@@ -814,72 +814,72 @@ func TestDatabaseSink_PerNodeSessionIdentityAndCrossDB(t *testing.T) {
 	sink.RegisterNodes(nodes)
 
 	now := time.Now().UTC()
-	events := []flow.ExecutionEvent{
+	events := []flowcore.ExecutionEvent{
 		{
 			RunID:      "run-ident-1",
 			Sequence:   1,
 			OccurredAt: now,
-			Type:       flow.EventRunStarted,
+			Type:       flowcore.EventRunStarted,
 		},
 		{
 			RunID:      "run-ident-1",
 			Sequence:   2,
 			OccurredAt: now,
-			Type:       flow.EventNodeFinished,
+			Type:       flowcore.EventNodeFinished,
 			NodeKind:   "sql",
 			NodeID:     "fetch_step",
 			NodePath:   "sql[0]",
-			Status:     flow.RunStatusSucceeded,
+			Status:     flowcore.RunStatusSucceeded,
 		},
 		{
 			RunID:      "run-ident-1",
 			Sequence:   3,
 			OccurredAt: now,
-			Type:       flow.EventNodeFinished,
+			Type:       flowcore.EventNodeFinished,
 			NodeKind:   "sql",
 			NodeID:     "insert_step",
 			NodePath:   "sql[1]",
-			Status:     flow.RunStatusSucceeded,
+			Status:     flowcore.RunStatusSucceeded,
 		},
 		{
 			RunID:      "run-ident-1",
 			Sequence:   4,
 			OccurredAt: now,
-			Type:       flow.EventNodeFinished,
+			Type:       flowcore.EventNodeFinished,
 			NodeKind:   "sql_bulk",
 			NodeID:     "cross_db_bulk",
 			NodePath:   "sql_bulk[2]",
-			Status:     flow.RunStatusSucceeded,
+			Status:     flowcore.RunStatusSucceeded,
 		},
 		{
 			RunID:      "run-ident-1",
 			Sequence:   5,
 			OccurredAt: now,
-			Type:       flow.EventNodeFinished,
+			Type:       flowcore.EventNodeFinished,
 			NodeKind:   "sql_bulk",
 			NodeID:     "same_db_bulk",
 			NodePath:   "sql_bulk[3]",
-			Status:     flow.RunStatusSucceeded,
+			Status:     flowcore.RunStatusSucceeded,
 		},
 		{
 			RunID:      "run-ident-1",
 			Sequence:   6,
 			OccurredAt: now,
-			Type:       flow.EventNodeFinished,
+			Type:       flowcore.EventNodeFinished,
 			NodeKind:   "script",
 			NodeID:     "transform_script",
 			NodePath:   "script[4]",
-			Status:     flow.RunStatusSucceeded,
+			Status:     flowcore.RunStatusSucceeded,
 		},
 		{
 			RunID:      "run-ident-1",
 			Sequence:   7,
 			OccurredAt: now,
-			Type:       flow.EventNodeFinished,
+			Type:       flowcore.EventNodeFinished,
 			NodeKind:   "group",
 			NodeID:     "tx_group",
 			NodePath:   "group[5]",
-			Status:     flow.RunStatusSucceeded,
+			Status:     flowcore.RunStatusSucceeded,
 		},
 	}
 
@@ -1631,7 +1631,7 @@ func TestExecutorAdvancedFeatures(t *testing.T) {
 	ctx := context.Background()
 
 	// 1. formatScriptResults across all formats
-	sampleResults := []flow.ScriptResult{
+	sampleResults := []flowcore.ScriptResult{
 		{ScriptID: "Step1", ReturnCode: 0, Duration: "10ms", ResultsString: "line1\nline2"},
 	}
 	for _, fmtName := range []string{"json", "jsonpretty", "markdown", "text", "csv", "unknown"} {
@@ -1642,7 +1642,7 @@ func TestExecutorAdvancedFeatures(t *testing.T) {
 	}
 
 	// 2. resolveConnectionString with {{var}} and {{.var}}
-	varCfgs := []flow.VariableConfig{
+	varCfgs := []flowcore.VariableConfig{
 		{Name: "HOST", Value: "db.internal"},
 		{Name: "BASE_DSN", Value: "postgres://{{HOST}}:{{.PORT}}/{{DB}}"},
 	}
@@ -1873,39 +1873,39 @@ func TestDBTelemetryAndConfigDialects(t *testing.T) {
 		t.Fatalf("truncateNodeOutput(5) failed: %q", trShort)
 	}
 
-	allNodeKinds := []flow.PipelineNode{
-		{Kind: flow.NodeKV, KV: &flow.KVElement{ID: "kv1"}},
-		{Kind: flow.NodeKVBulk, KVBulk: &flow.KVBulkElement{ID: "kvb1"}},
-		{Kind: flow.NodeAssert, Assert: &flow.AssertElement{ID: "a1"}},
-		{Kind: flow.NodeSQL, SQL: &flow.SQLElement{ID: "s1"}},
-		{Kind: flow.NodeSQLBulk, SQLBulk: &flow.SQLBulkElement{ID: "sb1"}},
-		{Kind: flow.NodeScript, Script: &flow.ScriptItem{ID: "sc1"}},
-		{Kind: flow.NodeHTTPClient, HTTPClient: &flow.HTTPClientElement{ID: "hc1"}},
-		{Kind: flow.NodeTemplate, Template: &flow.TemplateElement{ID: "t1"}},
-		{Kind: flow.NodeHtmlTemplate, HtmlTemplate: &flow.HtmlTemplateElement{ID: "ht1"}},
-		{Kind: flow.NodeFileSave, FileSave: &flow.FileSaveElement{ID: "fs1"}},
-		{Kind: flow.NodeFileRead, FileRead: &flow.FileReadElement{ID: "fr1"}},
-		{Kind: flow.NodeExcelRead, ExcelRead: &flow.ExcelReadElement{ID: "er1"}},
-		{Kind: flow.NodeExcelWrite, ExcelWrite: &flow.ExcelWriteElement{ID: "ew1"}},
-		{Kind: flow.NodeXMLXPath, XmlXPath: &flow.XmlXPathElement{ID: "xp1"}},
-		{Kind: flow.NodeJSONPath, JsonPath: &flow.JsonPathElement{ID: "jp1"}},
-		{Kind: flow.NodeYAMLPath, YamlPath: &flow.YamlPathElement{ID: "yp1"}},
-		{Kind: flow.NodeGroup, GroupID: "g1", Children: []flow.PipelineNode{{Kind: flow.NodeKV}}, ElseNodes: []flow.PipelineNode{{Kind: flow.NodeAssert}}},
-		{Kind: flow.NodeParallel, GroupID: "p1"},
-		{Kind: flow.NodeIf, GroupID: "if1"},
-		{Kind: flow.NodeForEach, GroupID: "fe1"},
-		{Kind: flow.NodeWhile, GroupID: "w1"},
-		{Kind: flow.NodeLock, Lock: &flow.LockElement{ID: "lk1", DBName: "lock_db"}},
-		{Kind: flow.NodeHDFS, HDFS: &flow.HDFSElement{ID: "hd1", DBName: "hdfs_db"}},
-		{Kind: flow.NodeHadoopJob, HadoopJob: &flow.HadoopJobElement{ID: "hj1"}},
-		{Kind: flow.NodeKafka, Kafka: &flow.KafkaElement{ID: "kf1", DBName: "kafka_db"}},
-		{Kind: flow.NodeKafka},
-		{Kind: flow.NodeKind(999)},
+	allNodeKinds := []flowcore.PipelineNode{
+		{Kind: flowcore.NodeKV, KV: &flowcore.KVElement{ID: "kv1"}},
+		{Kind: flowcore.NodeKVBulk, KVBulk: &flowcore.KVBulkElement{ID: "kvb1"}},
+		{Kind: flowcore.NodeAssert, Assert: &flowcore.AssertElement{ID: "a1"}},
+		{Kind: flowcore.NodeSQL, SQL: &flowcore.SQLElement{ID: "s1"}},
+		{Kind: flowcore.NodeSQLBulk, SQLBulk: &flowcore.SQLBulkElement{ID: "sb1"}},
+		{Kind: flowcore.NodeScript, Script: &flowcore.ScriptItem{ID: "sc1"}},
+		{Kind: flowcore.NodeHTTPClient, HTTPClient: &flowcore.HTTPClientElement{ID: "hc1"}},
+		{Kind: flowcore.NodeTemplate, Template: &flowcore.TemplateElement{ID: "t1"}},
+		{Kind: flowcore.NodeHtmlTemplate, HtmlTemplate: &flowcore.HtmlTemplateElement{ID: "ht1"}},
+		{Kind: flowcore.NodeFileSave, FileSave: &flowcore.FileSaveElement{ID: "fs1"}},
+		{Kind: flowcore.NodeFileRead, FileRead: &flowcore.FileReadElement{ID: "fr1"}},
+		{Kind: flowcore.NodeExcelRead, ExcelRead: &flowcore.ExcelReadElement{ID: "er1"}},
+		{Kind: flowcore.NodeExcelWrite, ExcelWrite: &flowcore.ExcelWriteElement{ID: "ew1"}},
+		{Kind: flowcore.NodeXMLXPath, XmlXPath: &flowcore.XmlXPathElement{ID: "xp1"}},
+		{Kind: flowcore.NodeJSONPath, JsonPath: &flowcore.JsonPathElement{ID: "jp1"}},
+		{Kind: flowcore.NodeYAMLPath, YamlPath: &flowcore.YamlPathElement{ID: "yp1"}},
+		{Kind: flowcore.NodeGroup, GroupID: "g1", Children: []flowcore.PipelineNode{{Kind: flowcore.NodeKV}}, ElseNodes: []flowcore.PipelineNode{{Kind: flowcore.NodeAssert}}},
+		{Kind: flowcore.NodeParallel, GroupID: "p1"},
+		{Kind: flowcore.NodeIf, GroupID: "if1"},
+		{Kind: flowcore.NodeForEach, GroupID: "fe1"},
+		{Kind: flowcore.NodeWhile, GroupID: "w1"},
+		{Kind: flowcore.NodeLock, Lock: &flowcore.LockElement{ID: "lk1", DBName: "lock_db"}},
+		{Kind: flowcore.NodeHDFS, HDFS: &flowcore.HDFSElement{ID: "hd1", DBName: "hdfs_db"}},
+		{Kind: flowcore.NodeHadoopJob, HadoopJob: &flowcore.HadoopJobElement{ID: "hj1"}},
+		{Kind: flowcore.NodeKafka, Kafka: &flowcore.KafkaElement{ID: "kf1", DBName: "kafka_db"}},
+		{Kind: flowcore.NodeKafka},
+		{Kind: flowcore.NodeKind(999)},
 	}
 	sink := NewDatabaseSink(nil, "postgres", true, true)
 	sink.RegisterNodes(allNodeKinds)
 	sink.RegisterNodeTarget("custom_node", NodeDBTarget{NodeKind: "sql", DBName: "{{DB_VAR}}"})
-	reg := flow.NewRegistry()
+	reg := flowcore.NewRegistry()
 	reg.SetVar("DB_VAR", "resolved_db")
 	sink.SetRegistry(reg)
 	if got := sink.resolveDBName("{{DB_VAR}}"); got != "resolved_db" {
@@ -2000,8 +2000,8 @@ func main() { fmt.Print("ok") }
 
 	// 4. getOrFetchSessionIdentity with active registry DB handle
 	sink := NewDatabaseSink(apiSrv.db, "sqlite", true, false)
-	reg := flow.NewRegistry()
-	_ = reg.InitDatabases([]flow.DatabaseConfig{
+	reg := flowcore.NewRegistry()
+	_ = reg.InitDatabases([]flowcore.DatabaseConfig{
 		{Name: "work_db", Driver: "sqlite", ConnectionString: ":memory:"},
 		{Name: "log_db", Driver: "sqlite", ConnectionString: ":memory:"},
 	})
@@ -2062,9 +2062,9 @@ func main() { fmt.Print("ok") }
 
 func TestEnvFileLogFileAndRunAPIServer(t *testing.T) {
 	tmpDir := t.TempDir()
-	envPath := filepath.Join(tmpDir, "go-flow-api.env")
+	envPath := filepath.Join(tmpDir, "flow-api.env")
 	dbPath := filepath.Join(tmpDir, "svc_test.db")
-	logPath := filepath.Join(tmpDir, "logs", "go-flow-api.log")
+	logPath := filepath.Join(tmpDir, "logs", "flow-api.log")
 
 	envContent := strings.Join([]string{
 		"# Sample environment configuration",
@@ -2084,11 +2084,11 @@ func TestEnvFileLogFileAndRunAPIServer(t *testing.T) {
 	t.Setenv("FLOW_WINDOWS_USER", "")
 	t.Setenv("FLOW_API_DEBUG", "")
 
-	cfg, err := LoadStartupConfig([]string{"-env-file", envPath, "-log-file", logPath, "--data-dir", filepath.Join(tmpDir, "jobs"), "-service-name", "GoFlowAPITest"})
+	cfg, err := LoadStartupConfig([]string{"-env-file", envPath, "-log-file", logPath, "--data-dir", filepath.Join(tmpDir, "jobs"), "-service-name", "FlowAPITest"})
 	if err != nil {
 		t.Fatalf("LoadStartupConfig with -env-file failed: %v", err)
 	}
-	if cfg.ConnectionString != dbPath || cfg.ListenAddr != "127.0.0.1:0" || !cfg.Debug || cfg.LogFilePath != logPath || cfg.ServiceName != "GoFlowAPITest" {
+	if cfg.ConnectionString != dbPath || cfg.ListenAddr != "127.0.0.1:0" || !cfg.Debug || cfg.LogFilePath != logPath || cfg.ServiceName != "FlowAPITest" {
 		t.Fatalf("unexpected parsed ServerConfig: %+v", cfg)
 	}
 	if gotWinUser := os.Getenv("FLOW_WINDOWS_USER"); gotWinUser != `RSYSLAB\U00001` {
@@ -2121,12 +2121,12 @@ func TestEnvFileLogFileAndRunAPIServer(t *testing.T) {
 
 	// Verify normalizeKrb5Config resolves keytab principal user & realm from AD_REALM / FLOW_WINDOWS_USER
 	// and isContainerOrAutoUser recognizes the 'flowapi' daemon service account
-	t.Setenv("KRB5_KTNAME", "FILE:/etc/go-flow-api/flowapi.keytab")
+	t.Setenv("KRB5_KTNAME", "FILE:/etc/flow-api/flowapi.keytab")
 	t.Setenv("AD_REALM", "RSYSLAB.COM")
 	t.Setenv("FLOW_WINDOWS_USER", `RSYSLAB\svc_goflow`)
 	var ktCfg msdsn.Config
 	normalizeKrb5Config(&ktCfg)
-	if ktCfg.Parameters["krb5-keytabfile"] != "/etc/go-flow-api/flowapi.keytab" ||
+	if ktCfg.Parameters["krb5-keytabfile"] != "/etc/flow-api/flowapi.keytab" ||
 		ktCfg.Parameters["krb5-realm"] != "RSYSLAB.COM" ||
 		ktCfg.User != "svc_goflow" {
 		t.Fatalf("unexpected keytab normalized config: user=%q params=%+v", ktCfg.User, ktCfg.Parameters)

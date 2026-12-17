@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  macOS LaunchDaemon plist for ETL Madness FlowAPI.
+  To enable system-wide at boot:
+    1. Edit /opt/flow-api/etc/flow-api.env and set chmod 0600 /opt/flow-api/etc/flow-api.env
+    2. sudo mkdir -p /var/db/flow-api /var/log/flow-api
+    3. sudo cp /opt/flow-api/share/services/launchd/com.etlmadness.flow-api.plist
+/Library/LaunchDaemons/
+    4. sudo chown root:wheel /Library/LaunchDaemons/com.etlmadness.flow-api.plist
+    5. sudo chmod 0644 /Library/LaunchDaemons/com.etlmadness.flow-api.plist
+    6. sudo launchctl bootstrap system /Library/LaunchDaemons/com.etlmadness.flow-api.plist
+-->
+<plist version="1.0">
+    <dict>
+        <key>Label</key>
+        <string>com.etlmadness.flow-api</string>
+
+        <key>ProgramArguments</key>
+        <array>
+            <string>/opt/flow-api/bin/FlowAPI</string>
+            <string>-env-file</string>
+            <string>/opt/flow-api/etc/flow-api.env</string>
+        </array>
+
+        <key>WorkingDirectory</key>
+        <string>/var/db/flow-api</string>
+
+        <key>EnvironmentVariables</key>
+        <dict>
+            <key>HOME</key>
+            <string>/var/db/flow-api</string>
+            <key>FLOW_API_DATA_DIR</key>
+            <string>/var/db/flow-api/jobs</string>
+            <key>DOTNET_SKIP_FIRST_TIME_EXPERIENCE</key>
+            <string>1</string>
+            <key>DOTNET_NOLOGO</key>
+            <string>1</string>
+            <key>DOTNET_CLI_TELEMETRY_OPTOUT</key>
+            <string>1</string>
+            <key>PATH</key>
+            <string>
+                /opt/homebrew/bin:/usr/local/share/dotnet:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/opt/dotnet-tools:/opt/flow-api/bin</string>
+        </dict>
+
+        <key>RunAtLoad</key>
+        <true />
+
+        <key>KeepAlive</key>
+        <dict>
+            <key>SuccessfulExit</key>
+            <false />
+        </dict>
+
+        <key>ThrottleInterval</key>
+        <integer>5</integer>
+
+        <key>ExitTimeOut</key>
+        <integer>20</integer>
+
+        <key>StandardOutPath</key>
+        <string>/var/log/flow-api/flow-api.log</string>
+
+        <key>StandardErrorPath</key>
+        <string>/var/log/flow-api/flow-api.error.log</string>
+
+        <key>SoftResourceLimits</key>
+        <dict>
+            <key>NumberOfFiles</key>
+            <integer>65536</integer>
+        </dict>
+    </dict>
+</plist>

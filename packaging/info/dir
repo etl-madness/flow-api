@@ -7,5 +7,5 @@ File: dir,	Node: Top	This is the top of the INFO tree
 * Menu:
 
 Network Applications and Daemons
-* go-flowAPI: (go-flow-api)Invoking go-flowAPI.       ETL Madness Flow REST API and execution daemon.
-* go-flow-api.env: (go-flow-api)Configuration File.   Environment configuration for go-flowAPI services.
+* FlowAPI: (flow-api)Invoking FlowAPI.       ETL Madness Flow REST API and execution daemon.
+* flow-api.env: (flow-api)Configuration File.   Environment configuration for FlowAPI services.

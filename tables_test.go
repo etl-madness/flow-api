@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/etl-madness/flow"
+	"github.com/etl-madness/flowcore"
 )
 
 func TestTablesConfigOverrideAndCustomSQLiteEndToEnd(t *testing.T) {
@@ -94,7 +94,7 @@ func TestTablesConfigOverrideAndCustomSQLiteEndToEnd(t *testing.T) {
 	}
 
 	// Verify ApplyTableConfig rejects invalid config
-	if err := ApplyTableConfig(flow.TableConfig{Schema: "bad;schema"}); err == nil {
+	if err := ApplyTableConfig(flowcore.TableConfig{Schema: "bad;schema"}); err == nil {
 		t.Fatal("expected ApplyTableConfig to reject invalid schema")
 	}
 }

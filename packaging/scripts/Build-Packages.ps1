@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Cross-compiles Unix binaries (go-flowAPI), stages compressed man/info documentation,
+    Cross-compiles Unix binaries (FlowAPI), stages compressed man/info documentation,
     builds Windows .zip/.msi + WinGet manifests, and builds .deb/.rpm/Arch packages via nfpm.
 
 .DESCRIPTION
@@ -39,10 +39,12 @@ if ([string]::IsNullOrWhiteSpace($Version) -and $Target -notin @("windows", "win
         $rawTag = git -C $RepoRoot describe --tags --abbrev=0 2>$null
         if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace($rawTag)) {
             $Version = $rawTag -replace '^[vV]', ''
-        } else {
+        }
+        else {
             $Version = "1.3.2"
         }
-    } catch {
+    }
+    catch {
         $Version = "1.3.2"
     }
 }
@@ -59,26 +61,28 @@ function Compress-GzipFile {
         $gzipStream = New-Object System.IO.Compression.GZipStream($outStream, [System.IO.Compression.CompressionLevel]::Optimal)
         try {
             $gzipStream.Write($inBytes, 0, $inBytes.Length)
-        } finally {
+        }
+        finally {
             $gzipStream.Dispose()
         }
-    } finally {
+    }
+    finally {
         $outStream.Dispose()
     }
 }
 
 function Stage-Docs {
     param([string]$DocDir)
-    Compress-GzipFile (Join-Path $PackagingDir "man\man1\go-flowAPI.1") (Join-Path $DocDir "man1\go-flowAPI.1.gz")
-    Compress-GzipFile (Join-Path $PackagingDir "man\man5\go-flow-api.env.5") (Join-Path $DocDir "man5\go-flow-api.env.5.gz")
-    Compress-GzipFile (Join-Path $PackagingDir "info\go-flow-api.info") (Join-Path $DocDir "info\go-flow-api.info.gz")
+    Compress-GzipFile (Join-Path $PackagingDir "man\man1\FlowAPI.1") (Join-Path $DocDir "man1\FlowAPI.1.gz")
+    Compress-GzipFile (Join-Path $PackagingDir "man\man5\flow-api.env.5") (Join-Path $DocDir "man5\flow-api.env.5.gz")
+    Compress-GzipFile (Join-Path $PackagingDir "info\flow-api.info") (Join-Path $DocDir "info\flow-api.info.gz")
     Copy-Item -Force (Join-Path $PackagingDir "info\dir") (Join-Path $DocDir "info\dir")
 }
 
 function Build-GoBinary {
     param([string]$GoOS, [string]$GoArch, [string]$OutDir)
     New-Item -ItemType Directory -Path $OutDir -Force | Out-Null
-    Write-Host "[INFO] Cross-compiling go-flowAPI for $GoOS/$GoArch..."
+    Write-Host "[INFO] Cross-compiling FlowAPI for $GoOS/$GoArch..."
 
     Push-Location $RepoRoot
     try {
@@ -90,9 +94,10 @@ function Build-GoBinary {
         if (-not [string]::IsNullOrWhiteSpace($env:FLOW_EXTRA_LDFLAGS)) {
             $ldflags = "$ldflags $(Get-FlowExtraLinkerFlags $env:FLOW_EXTRA_LDFLAGS)"
         }
-        go build -trimpath -ldflags="$ldflags" -o (Join-Path $OutDir "go-flowAPI") .
-        if ($LASTEXITCODE -ne 0) { throw "go build failed for go-flowAPI ($GoOS/$GoArch)" }
-    } finally {
+        go build -trimpath -ldflags="$ldflags" -o (Join-Path $OutDir "FlowAPI") .
+        if ($LASTEXITCODE -ne 0) { throw "go build failed for FlowAPI ($GoOS/$GoArch)" }
+    }
+    finally {
         Remove-Item Env:\CGO_ENABLED -ErrorAction SilentlyContinue
         Remove-Item Env:\GOOS -ErrorAction SilentlyContinue
         Remove-Item Env:\GOARCH -ErrorAction SilentlyContinue
@@ -138,7 +143,7 @@ switch ($Target) {
         Build-GoBinary -GoOS "linux" -GoArch $Arch -OutDir $binDir
 
         $env:REPO_ROOT = $RepoRoot
-        $env:PKG_NAME = "go-flow-api"
+        $env:PKG_NAME = "flow-api"
         $env:STAGE_BIN_DIR = $binDir
         $env:STAGE_DOC_DIR = $DocStage
         $env:NFPM_ARCH = $Arch
@@ -146,15 +151,17 @@ switch ($Target) {
 
         if ($packager -eq "deb") {
             $env:FLOW_VERSION = $Version
-            $outFile = Join-Path $DistDir "go-flow-api_${Version}-${Release}_${Arch}.deb"
-        } elseif ($packager -eq "rpm") {
+            $outFile = Join-Path $DistDir "flow-api_${Version}-${Release}_${Arch}.deb"
+        }
+        elseif ($packager -eq "rpm") {
             $env:FLOW_VERSION = ($Version -replace '-', '~')
             $rpmArch = if ($Arch -eq "amd64") { "x86_64" } else { "aarch64" }
-            $outFile = Join-Path $DistDir "go-flow-api-$($env:FLOW_VERSION)-${Release}.${rpmArch}.rpm"
-        } else {
+            $outFile = Join-Path $DistDir "flow-api-$($env:FLOW_VERSION)-${Release}.${rpmArch}.rpm"
+        }
+        else {
             $env:FLOW_VERSION = ($Version -replace '-', '_')
             $archCpu = if ($Arch -eq "amd64") { "x86_64" } else { "aarch64" }
-            $outFile = Join-Path $DistDir "go-flow-api-$($env:FLOW_VERSION)-${Release}-${archCpu}.pkg.tar.zst"
+            $outFile = Join-Path $DistDir "flow-api-$($env:FLOW_VERSION)-${Release}-${archCpu}.pkg.tar.zst"
         }
 
         nfpm package --config (Join-Path $PackagingDir "nfpm.yaml") --packager $packager --target $outFile

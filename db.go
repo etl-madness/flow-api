@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/etl-madness/flow"
+	"github.com/etl-madness/flowcore"
 	_ "github.com/go-sql-driver/mysql"
 	_ "github.com/lib/pq"
 	_ "github.com/microsoft/go-mssqldb"
@@ -24,7 +24,7 @@ func init() {
 }
 
 func configureUnixKerberosSQLServerAuth() {
-	flow.ConfigureUnixKerberosSQLServerAuth()
+	flowcore.ConfigureUnixKerberosSQLServerAuth()
 }
 
 func getRegisteredAuthProvider(name string) (integratedauth.Provider, error) {
@@ -40,22 +40,20 @@ func getRegisteredAuthProvider(name string) (integratedauth.Provider, error) {
 }
 
 func normalizeKrb5Config(cfg *msdsn.Config) {
-	flow.NormalizeKrb5Config(cfg)
+	flowcore.NormalizeKrb5Config(cfg)
 }
 
 func resolveKerberosPrincipalUser() string {
-	return flow.ResolveKerberosPrincipalUser()
+	return flowcore.ResolveKerberosPrincipalUser()
 }
 
 func qualifyKerberosServerSPN(spn, explicitRealm, explicitConf string) string {
-	return flow.QualifyKerberosServerSPN(spn, explicitRealm, explicitConf)
+	return flowcore.QualifyKerberosServerSPN(spn, explicitRealm, explicitConf)
 }
 
 func defaultRealmFromKrb5Conf(confPath string) string {
-	return flow.DefaultRealmFromKrb5Conf(confPath)
+	return flowcore.DefaultRealmFromKrb5Conf(confPath)
 }
-
- 
 
 func isOnPremADIntegratedDSN(dsn string) bool {
 	lower := strings.ToLower(dsn)

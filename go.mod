@@ -1,9 +1,9 @@
-module github.com/etl-madness/go-flowAPI
+module github.com/etl-madness/flow-api
 
 go 1.27
 
 require (
-	github.com/etl-madness/flow v1.5.5
+	github.com/etl-madness/flowcore v1.6.1
 	github.com/go-sql-driver/mysql v1.10.0
 	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/jcmturner/goidentity/v6 v6.0.1

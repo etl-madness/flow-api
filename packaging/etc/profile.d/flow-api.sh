@@ -18,14 +18,14 @@ esac
 case ":${INFOPATH:-}:" in
     *:/opt/flow-api/share/info:*) ;;
     *)
-        _goflowapi_infopath="${INFOPATH:-}"
-        _goflowapi_infopath="${_goflowapi_infopath%:}"
-        if [ -n "$_goflowapi_infopath" ]; then
-            export INFOPATH="${_goflowapi_infopath}:/opt/flow-api/share/info:"
+        _FlowAPI_infopath="${INFOPATH:-}"
+        _FlowAPI_infopath="${_FlowAPI_infopath%:}"
+        if [ -n "$_FlowAPI_infopath" ]; then
+            export INFOPATH="${_FlowAPI_infopath}:/opt/flow-api/share/info:"
         else
             export INFOPATH="/opt/flow-api/share/info:"
         fi
-        unset _goflowapi_infopath
+        unset _FlowAPI_infopath
         ;;
 esac
 

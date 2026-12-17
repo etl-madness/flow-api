@@ -1,20 +1,20 @@
 #!/sbin/openrc-run
-# OpenRC init script for ETL Madness go-flowAPI (Alpine Linux, Gentoo, Artix).
-# Install to /etc/init.d/go-flow-api (chmod 0755) and enable via:
-#   rc-update add go-flow-api default
-#   rc-service go-flow-api start
+# OpenRC init script for ETL Madness FlowAPI (Alpine Linux, Gentoo, Artix).
+# Install to /etc/init.d/flow-api (chmod 0755) and enable via:
+#   rc-update add flow-api default
+#   rc-service flow-api start
 
-name="go-flowAPI"
-description="ETL Madness go-flowAPI REST & Pipeline Execution Service"
+name="FlowAPI"
+description="ETL Madness FlowAPI REST & Pipeline Execution Service"
 
 : "${GO_FLOW_API_USER:=flowapi}"
 : "${GO_FLOW_API_GROUP:=flowapi}"
-: "${GO_FLOW_API_ENV_FILE:=/etc/go-flow-api/go-flow-api.env}"
-: "${GO_FLOW_API_WORKDIR:=/var/lib/go-flow-api}"
-: "${GO_FLOW_API_LOGFILE:=/var/log/go-flow-api/go-flow-api.log}"
+: "${GO_FLOW_API_ENV_FILE:=/etc/flow-api/flow-api.env}"
+: "${GO_FLOW_API_WORKDIR:=/var/lib/flow-api}"
+: "${GO_FLOW_API_LOGFILE:=/var/log/flow-api/flow-api.log}"
 : "${GO_FLOW_API_OPTS:=}"
 
-command="/opt/flow-api/bin/go-flowAPI"
+command="/opt/flow-api/bin/FlowAPI"
 command_args="-env-file ${GO_FLOW_API_ENV_FILE} ${GO_FLOW_API_OPTS}"
 command_user="${GO_FLOW_API_USER}:${GO_FLOW_API_GROUP}"
 command_background="yes"

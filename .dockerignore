@@ -10,7 +10,7 @@
 *.exe
 *.out
 *.test
-go-flowAPI
+FlowAPI
 
 # Local SQLite database files
 *.db

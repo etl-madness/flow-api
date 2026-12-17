@@ -41,7 +41,7 @@ From the repository root, provide the sidecar credentials or a keytab as describ
 ```powershell
 docker compose -f private-docker-compose.ad-sidecar.yml up -d --build
 docker compose -f private-docker-compose.ad-sidecar.yml ps
-docker exec go-flow-api klist -f
+docker exec flow-api klist -f
 Invoke-RestMethod http://localhost:5180/api/v1/health |
   Select-Object status, db_user, application_name
 ```

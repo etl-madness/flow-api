@@ -1,16 +1,16 @@
-.\" Man page for go-flowAPI(1)
-.TH GO-FLOWAPI 1 "November 2026" "ETL Madness Flow API 1.3.2" "User Commands and Daemons"
+.\" Man page for FlowAPI(1)
+.TH FlowAPI 1 "November 2026" "ETL Madness Flow API 1.3.2" "User Commands and Daemons"
 .SH NAME
-go-flowAPI \- REST API, artifact repository, live SSE execution gateway, and telemetry daemon for ETL Madness Flow
+FlowAPI \- REST API, artifact repository, live SSE execution gateway, and telemetry daemon for ETL Madness Flow
 .SH SYNOPSIS
-.B go-flowAPI
+.B FlowAPI
 .RI [ options ...]
 .br
-.B go-flowAPI
+.B FlowAPI
 .B \-hash\-password
 .I plaintext
 .SH DESCRIPTION
-.B go-flowAPI
+.B FlowAPI
 is the centralized HTTP REST API and background service for the ETL Madness Flow ecosystem.
 It embeds the
 .B go-flow
@@ -21,7 +21,7 @@ pipeline engine and pure-Go database drivers to manage database-stored XML/JSON 
 execute and validate pipelines synchronously or over live Server-Sent Events (SSE), provide cryptographic encryption/signing endpoints, enforce database-backed BasicAuth and Active Directory group RBAC, and record full API audit and node execution telemetry across SQL Server, PostgreSQL, MySQL/MariaDB, SQLite, and Oracle.
 .PP
 On Windows,
-.B go-flowAPI.exe
+.B FlowAPI.exe
 natively implements the Windows Service Control Manager (SCM) dispatcher and runs directly as a Windows Service without third-party service wrappers.
 On Linux, FreeBSD, OpenBSD, and macOS, packages provide ready-to-enable
 .BR systemd (1),
@@ -32,7 +32,7 @@ OpenBSD
 and macOS
 .BR launchd (8)
 service definitions configured via
-.BR go-flow-api.env (5).
+.BR flow-api.env (5).
 .SH OPTIONS
 Flags accept single-dash or double-dash Go flag syntax (for example,
 .B \-addr
@@ -70,7 +70,7 @@ or
 Path to a
 .I KEY=VALUE
 environment configuration file loaded before resolving runtime environment variables (see
-.BR go-flow-api.env (5)).
+.BR flow-api.env (5)).
 Unset variables are populated without overriding variables already present in the process environment.
 Environment variable:
 .BR FLOW_API_ENV_FILE .
@@ -86,7 +86,7 @@ Environment variable:
 Root directory override for mandatory per-job sandboxed workspaces (defaults to
 .B FLOW_API_DATA_DIR
 or
-.IR /var/lib/go-flow-api/jobs ).
+.IR /var/lib/flow-api/jobs ).
 Every executed pipeline creates an isolated
 .I <data-dir>/<user_login>/<pid>-<run_id>
 directory for the duration of the job, confines all script subprocess working directories, temporary files, per-run .NET CLI / NuGet caches
@@ -115,7 +115,7 @@ using the active schema and table configuration, then exits.
 .TP
 .BI \-service\-name " name"
 Service name registered with the Windows Service Control Manager when running as a native Windows Service (default
-.BR GoFlowAPI ).
+.BR FlowAPI ).
 .TP
 .BI \-secure\-key " passphrase"
 Default AES-256-GCM passphrase for encrypting and decrypting protected artifacts.
@@ -255,31 +255,31 @@ and
 .TP
 .B Linux (systemd)
 Edit
-.I /etc/go-flow-api/go-flow-api.env
+.I /etc/flow-api/flow-api.env
 and run:
 .RS
 .nf
-sudo systemctl enable --now go-flow-api.service
-sudo journalctl -u go-flow-api.service -f
+sudo systemctl enable --now flow-api.service
+sudo journalctl -u flow-api.service -f
 .fi
 .RE
 .TP
 .B Linux (OpenRC)
 Install
-.I /opt/flow-api/share/services/openrc/go-flow-api
+.I /opt/flow-api/share/services/openrc/flow-api
 to
-.I /etc/init.d/go-flow-api
+.I /etc/init.d/flow-api
 and run:
 .RS
 .nf
-sudo rc-update add go-flow-api default
-sudo rc-service go-flow-api start
+sudo rc-update add flow-api default
+sudo rc-service flow-api start
 .fi
 .RE
 .TP
 .B FreeBSD (rc.d)
 Edit
-.I /usr/local/etc/go-flow-api/go-flow-api.env
+.I /usr/local/etc/flow-api/flow-api.env
 and run:
 .RS
 .nf
@@ -290,7 +290,7 @@ sudo service go_flow_api start
 .TP
 .B OpenBSD (rc.d / rcctl)
 Edit
-.I /etc/go-flow-api/go-flow-api.env
+.I /etc/flow-api/flow-api.env
 and run:
 .RS
 .nf
@@ -301,15 +301,15 @@ doas rcctl start go_flow_api
 .TP
 .B macOS (launchd)
 Edit
-.IR /opt/flow-api/etc/go-flow-api.env ,
+.IR /opt/flow-api/etc/flow-api.env ,
 copy
-.I /opt/flow-api/share/services/launchd/com.etlmadness.go-flow-api.plist
+.I /opt/flow-api/share/services/launchd/com.etlmadness.flow-api.plist
 to
 .IR /Library/LaunchDaemons/ ,
 and run:
 .RS
 .nf
-sudo launchctl bootstrap system /Library/LaunchDaemons/com.etlmadness.go-flow-api.plist
+sudo launchctl bootstrap system /Library/LaunchDaemons/com.etlmadness.flow-api.plist
 .fi
 .RE
 .TP
@@ -317,18 +317,18 @@ sudo launchctl bootstrap system /Library/LaunchDaemons/com.etlmadness.go-flow-ap
 From an elevated PowerShell prompt:
 .RS
 .nf
-& "C:\Program Files\ETL Madness\Flow API\share\services\windows\Install-GoFlowAPIService.ps1" -Start
+& "C:\Program Files\ETL Madness\Flow API\share\services\windows\Install-FlowAPIService.ps1" -Start
 .fi
 .RE
 .SH FILES
 .TP
-.I /opt/flow-api/bin/go-flowAPI
+.I /opt/flow-api/bin/FlowAPI
 Installed server binary on Linux, macOS, FreeBSD, and OpenBSD.
 .TP
-.I /etc/go-flow-api/go-flow-api.env
+.I /etc/flow-api/flow-api.env
 Default daemon environment configuration on Linux and OpenBSD.
 .TP
-.I /usr/local/etc/go-flow-api/go-flow-api.env
+.I /usr/local/etc/flow-api/flow-api.env
 Default daemon environment configuration on FreeBSD.
 .TP
 .I /usr/local/etc/rc.d/go_flow_api
@@ -341,7 +341,7 @@ OpenBSD
 .BR rc.d (8)
 service control script.
 .TP
-.I /usr/lib/systemd/system/go-flow-api.service
+.I /usr/lib/systemd/system/flow-api.service
 Linux
 .BR systemd.service (5)
 unit file.
@@ -356,6 +356,6 @@ initiate a graceful HTTP shutdown (up to 15 seconds) and record a
 .B system.shutdown
 audit event before exiting.
 .SH SEE ALSO
-.BR go-flow-api.env (5),
+.BR flow-api.env (5),
 .BR flow (1),
 .BR flow-pipeline (5)

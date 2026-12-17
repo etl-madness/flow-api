@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/etl-madness/flow"
+	"github.com/etl-madness/flowcore"
 )
 
 // StartupConnectionString defines the primary database connection string loaded at startup.
@@ -24,7 +24,7 @@ var StartupConnectionString = "sqlserver://db.example.com?database=EXAMPLE_DB&tr
 
 // DefaultDataDir is the default root directory for mandatory per-job sandboxed workspaces
 // when neither --data-dir (-data-dir) nor FLOW_API_DATA_DIR is specified.
-const DefaultDataDir = "/var/lib/go-flow-api/jobs"
+const DefaultDataDir = "/var/lib/flow-api/jobs"
 
 // ServerConfig holds the runtime configuration for go-flowAPI.
 type ServerConfig struct {
@@ -67,10 +67,10 @@ func LoadStartupConfig(args []string) (*ServerConfig, error) {
 	keyFileFlag := fs.String("key-file", "", "Path to file containing default encryption/decryption key")
 	envFileFlag := fs.String("env-file", "", "Optional path to KEY=VALUE environment configuration file (or FLOW_API_ENV_FILE)")
 	logFileFlag := fs.String("log-file", "", "Optional file path to append server logs (or FLOW_API_LOG_FILE)")
-	dataDirFlag := fs.String("data-dir", "", "Root directory override (--data-dir) for mandatory per-job <user_login>/<pid>-<run_id> sandboxed workspaces (defaults to FLOW_API_DATA_DIR or /var/lib/go-flow-api/jobs)")
+	dataDirFlag := fs.String("data-dir", "", "Root directory override (--data-dir) for mandatory per-job <user_login>/<pid>-<run_id> sandboxed workspaces (defaults to FLOW_API_DATA_DIR or /var/lib/flow-api/jobs)")
 	tablesConfigFlag := fs.String("tables-config", "", "Optional path to JSON/YAML database schema & table name mapping file (or FLOW_TABLES_CONFIG)")
 	printDDLFlag := fs.String("print-ddl", "", "Print CREATE TABLE DDL for the given dialect (sqlserver, postgres, mysql, sqlite, oracle) using the active table configuration, then exit")
-	serviceNameFlag := fs.String("service-name", "GoFlowAPI", "Service name when running under the Windows Service Control Manager")
+	serviceNameFlag := fs.String("service-name", "FlowAPI", "Service name when running under the Windows Service Control Manager")
 	debugFlag := fs.Bool("debug", false, "Enable verbose debug logging")
 	strictACLFlag := fs.Bool("strict-acl", true, "Enforce strict ACL-only pipeline authorization for all non-admin users so accounts without ACLs have no pipeline access (default: true; set -strict-acl=false or FLOW_API_STRICT_ACL=false for legacy global pipeline roles)")
 	bootstrapUserFlag := fs.String("bootstrap-user", "", "Initial API username to seed/upsert at startup (or FLOW_API_BOOTSTRAP_USER)")
@@ -161,7 +161,7 @@ func LoadStartupConfig(args []string) (*ServerConfig, error) {
 		tablesConfigPath = strings.TrimSpace(os.Getenv("FLOW_TABLES_CONFIG"))
 	}
 	if tablesConfigPath != "" {
-		tblCfg, tblErr := flow.LoadTableConfigFile(tablesConfigPath)
+		tblCfg, tblErr := flowcore.LoadTableConfigFile(tablesConfigPath)
 		if tblErr != nil {
 			return nil, fmt.Errorf("failed loading -tables-config %q: %w", tablesConfigPath, tblErr)
 		}
@@ -172,7 +172,7 @@ func LoadStartupConfig(args []string) (*ServerConfig, error) {
 
 	serviceName := strings.TrimSpace(*serviceNameFlag)
 	if serviceName == "" {
-		serviceName = "GoFlowAPI"
+		serviceName = "FlowAPI"
 	}
 
 	debug := *debugFlag
@@ -554,7 +554,7 @@ func (w *JobWorkspace) ResolvePath(rawPath string) (string, error) {
 	if w == nil || w.Dir == "" {
 		return resolveSafeLocalPath(rawPath)
 	}
-	return flow.ResolveConfinedPath(w.Dir, rawPath)
+	return flowcore.ResolveConfinedPath(w.Dir, rawPath)
 }
 
 // ReadFile reads a file strictly inside the job workspace directory.

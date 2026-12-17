@@ -1,21 +1,21 @@
-This is go-flow-api.info, produced from go-flow-api.texi.
+This is flow-api.info, produced from flow-api.texi.
 
-This manual is for ETL Madness Flow API ('go-flowAPI').
+This manual is for ETL Madness Flow API ('FlowAPI').
 
 Copyright (C) 2026 ETL Madness.  Licensed under the MIT License.
 
 INFO-DIR-SECTION Network Applications and Daemons
 START-INFO-DIR-ENTRY
-* go-flowAPI: (go-flow-api)Invoking go-flowAPI.       ETL Madness Flow REST API and execution daemon.
-* go-flow-api.env: (go-flow-api)Configuration File.   Environment configuration for go-flowAPI services.
+* FlowAPI: (flow-api)Invoking FlowAPI.       ETL Madness Flow REST API and execution daemon.
+* flow-api.env: (flow-api)Configuration File.   Environment configuration for FlowAPI services.
 END-INFO-DIR-ENTRY
 
-File: go-flow-api.info,  Node: Top,  Next: Overview and Architecture,  Prev: (dir),  Up: (dir)
+File: flow-api.info,  Node: Top,  Next: Overview and Architecture,  Prev: (dir),  Up: (dir)
 
 ETL Madness Flow API
 ********************
 
-This manual documents 'go-flowAPI', the centralized HTTP REST API,
+This manual documents 'FlowAPI', the centralized HTTP REST API,
 artifact repository, live Server-Sent Events (SSE) execution gateway,
 granular pipeline ACL engine, and multi-database telemetry daemon for
 the ETL Madness Flow ecosystem.
@@ -23,17 +23,17 @@ the ETL Madness Flow ecosystem.
 * Menu:
 
 * Overview and Architecture::   Supported databases, RBAC/ACL model, and package layout.
-* Invoking go-flowAPI::         Command-line flags, precedence, and password hashing.
-* Configuration File::          Syntax and variables for 'go-flow-api.env'.
+* Invoking FlowAPI::         Command-line flags, precedence, and password hashing.
+* Configuration File::          Syntax and variables for 'flow-api.env'.
 * OS Services and Daemons::     systemd, OpenRC, SysVinit, FreeBSD/OpenBSD rc.d, launchd, and Windows SCM.
 * REST API Overview::           Core endpoints for artifacts, execution, ACLs, crypto, and telemetry.
 
-File: go-flow-api.info,  Node: Overview and Architecture,  Next: Invoking go-flowAPI,  Prev: Top,  Up: Top
+File: flow-api.info,  Node: Overview and Architecture,  Next: Invoking FlowAPI,  Prev: Top,  Up: Top
 
 1 Overview and Architecture
 ***************************
 
-'go-flowAPI' compiles as a zero-dependency pure-Go static binary
+'FlowAPI' compiles as a zero-dependency pure-Go static binary
 ('CGO_ENABLED=0') embedding the 'go-flow' pipeline execution engine and
 relational drivers for Microsoft SQL Server / Azure SQL, PostgreSQL,
 MySQL / MariaDB, SQLite, and Oracle.
@@ -48,20 +48,20 @@ By default ('-strict-acl=true'), non-admin ('non-all') accounts have
 zero access to 'pipeline' artifacts or execution unless granted via
 explicit 'allow' rules in 'dbo.flow_pipeline_acl'.
 
-'go-flowAPI' does not auto-create database tables at startup.  Before
+'FlowAPI' does not auto-create database tables at startup.  Before
 starting the service against a new database, apply the schema DDL in
 '/opt/flow-api/share/doc/SCHEMA.md' or the ready-to-run SQL scripts in
 '/opt/flow-api/share/sql/'.
 
-File: go-flow-api.info,  Node: Invoking go-flowAPI,  Next: Configuration File,  Prev: Overview and Architecture,  Up: Top
+File: flow-api.info,  Node: Invoking FlowAPI,  Next: Configuration File,  Prev: Overview and Architecture,  Up: Top
 
-2 Invoking 'go-flowAPI'
+2 Invoking 'FlowAPI'
 ***********************
 
 Synopsis:
 
-     go-flowAPI [-env-file PATH] [-dsn URI] [-addr HOST:PORT] [options...]
-     go-flowAPI -hash-password "PlaintextPassword"
+     FlowAPI [-env-file PATH] [-dsn URI] [-addr HOST:PORT] [options...]
+     FlowAPI -hash-password "PlaintextPassword"
 
 2.1 Command-Line Flags
 ======================
@@ -78,7 +78,7 @@ Synopsis:
      Append server log output to PATH ('FLOW_API_LOG_FILE').
 '-service-name NAME'
      Windows SCM service name when running as a Windows Service (default
-     'GoFlowAPI').
+     'FlowAPI').
 '-secure-key KEY'
      Default AES-256-GCM passphrase ('FLOW_SECURE_KEY').
 '-key-file PATH'
@@ -101,17 +101,17 @@ Synopsis:
 '-debug'
      Enable verbose debug logging ('FLOW_API_DEBUG').
 
-File: go-flow-api.info,  Node: Configuration File,  Next: OS Services and Daemons,  Prev: Invoking go-flowAPI,  Up: Top
+File: flow-api.info,  Node: Configuration File,  Next: OS Services and Daemons,  Prev: Invoking FlowAPI,  Up: Top
 
-3 Environment Configuration ('go-flow-api.env')
+3 Environment Configuration ('flow-api.env')
 ***********************************************
 
 Default file locations by platform:
 
-   * Linux and OpenBSD: '/etc/go-flow-api/go-flow-api.env'
-   * FreeBSD: '/usr/local/etc/go-flow-api/go-flow-api.env'
-   * macOS: '/opt/flow-api/etc/go-flow-api.env'
-   * Windows: 'C:\ProgramData\ETL Madness\Flow API\go-flow-api.env'
+   * Linux and OpenBSD: '/etc/flow-api/flow-api.env'
+   * FreeBSD: '/usr/local/etc/flow-api/flow-api.env'
+   * macOS: '/opt/flow-api/etc/flow-api.env'
+   * Windows: 'C:\ProgramData\ETL Madness\Flow API\flow-api.env'
 
 Key environment variables include 'FLOW_API_DSN', 'FLOW_API_ADDR',
 'FLOW_SECURE_KEY', 'FLOW_API_LOG_FILE', 'FLOW_API_STRICT_ACL',
@@ -119,7 +119,7 @@ Key environment variables include 'FLOW_API_DSN', 'FLOW_API_ADDR',
 'KRB5_CONFIG', 'KRB5_KTNAME', 'KRB5CCNAME', 'FLOW_WINDOWS_USER',
 'FLOW_WINDOWS_GROUPS', 'FLOW_WINDOWS_GROUPS_FILE').
 
-File: go-flow-api.info,  Node: OS Services and Daemons,  Next: REST API Overview,  Prev: Configuration File,  Up: Top
+File: flow-api.info,  Node: OS Services and Daemons,  Next: REST API Overview,  Prev: Configuration File,  Up: Top
 
 4 Configuring OS Services and 'rc' Scripts
 ******************************************
@@ -128,33 +128,33 @@ File: go-flow-api.info,  Node: OS Services and Daemons,  Next: REST API Overview
 =====================
 
 Linux '.deb', '.rpm', and Arch '.pkg.tar.zst' packages create the
-unprivileged 'flowapi' user, install '/etc/go-flow-api/go-flow-api.env'
+unprivileged 'flowapi' user, install '/etc/flow-api/flow-api.env'
 (mode '0640'), and register
-'/usr/lib/systemd/system/go-flow-api.service':
+'/usr/lib/systemd/system/flow-api.service':
 
-     sudo vi /etc/go-flow-api/go-flow-api.env
-     sudo systemctl enable --now go-flow-api.service
-     sudo systemctl status go-flow-api.service
-     sudo journalctl -u go-flow-api.service -f
+     sudo vi /etc/flow-api/flow-api.env
+     sudo systemctl enable --now flow-api.service
+     sudo systemctl status flow-api.service
+     sudo journalctl -u flow-api.service -f
 
 4.2 Linux (OpenRC and SysVinit)
 ===============================
 
 For Alpine, Gentoo, Devuan, or SysVinit hosts, ready-to-install init
 scripts are bundled under
-'/opt/flow-api/share/services/openrc/go-flow-api' and
-'/opt/flow-api/share/services/sysvinit/go-flow-api'.  Copy the
-appropriate script to '/etc/init.d/go-flow-api' ('chmod 0755') and
-enable via 'rc-update add go-flow-api default' (OpenRC) or 'update-rc.d
-go-flow-api defaults' / 'chkconfig --add go-flow-api' (SysVinit).
+'/opt/flow-api/share/services/openrc/flow-api' and
+'/opt/flow-api/share/services/sysvinit/flow-api'.  Copy the
+appropriate script to '/etc/init.d/flow-api' ('chmod 0755') and
+enable via 'rc-update add flow-api default' (OpenRC) or 'update-rc.d
+flow-api defaults' / 'chkconfig --add flow-api' (SysVinit).
 
 4.3 FreeBSD ('rc.d')
 ====================
 
 The FreeBSD '.pkg' installs '/usr/local/etc/rc.d/go_flow_api' and seeds
-'/usr/local/etc/go-flow-api/go-flow-api.env':
+'/usr/local/etc/flow-api/flow-api.env':
 
-     sudo vi /usr/local/etc/go-flow-api/go-flow-api.env
+     sudo vi /usr/local/etc/flow-api/flow-api.env
      sudo sysrc go_flow_api_enable="YES"
      sudo service go_flow_api start
      sudo service go_flow_api status
@@ -163,9 +163,9 @@ The FreeBSD '.pkg' installs '/usr/local/etc/rc.d/go_flow_api' and seeds
 ==============================
 
 The OpenBSD '.tgz' installs '/etc/rc.d/go_flow_api', creates the
-'flowapi' daemon user, and seeds '/etc/go-flow-api/go-flow-api.env':
+'flowapi' daemon user, and seeds '/etc/flow-api/flow-api.env':
 
-     doas vi /etc/go-flow-api/go-flow-api.env
+     doas vi /etc/flow-api/flow-api.env
      doas rcctl enable go_flow_api
      doas rcctl start go_flow_api
      doas rcctl check go_flow_api
@@ -173,26 +173,26 @@ The OpenBSD '.tgz' installs '/etc/rc.d/go_flow_api', creates the
 4.5 macOS ('launchd')
 =====================
 
-Configure '/opt/flow-api/etc/go-flow-api.env' ('chmod 0600'), copy
-'/opt/flow-api/share/services/launchd/com.etlmadness.go-flow-api.plist'
+Configure '/opt/flow-api/etc/flow-api.env' ('chmod 0600'), copy
+'/opt/flow-api/share/services/launchd/com.etlmadness.flow-api.plist'
 into '/Library/LaunchDaemons/', and run:
 
-     sudo launchctl bootstrap system /Library/LaunchDaemons/com.etlmadness.go-flow-api.plist
-     sudo launchctl kickstart -k system/com.etlmadness.go-flow-api
+     sudo launchctl bootstrap system /Library/LaunchDaemons/com.etlmadness.flow-api.plist
+     sudo launchctl kickstart -k system/com.etlmadness.flow-api
 
 4.6 Windows (Native SCM Windows Service)
 ========================================
 
-'go-flowAPI.exe' natively supports the Windows Service Control Manager.
+'FlowAPI.exe' natively supports the Windows Service Control Manager.
 Run the bundled PowerShell installer in an elevated Administrator shell:
 
-     & "C:\Program Files\ETL Madness\Flow API\share\services\windows\Install-GoFlowAPIService.ps1" -Start
+     & "C:\Program Files\ETL Madness\Flow API\share\services\windows\Install-FlowAPIService.ps1" -Start
 
 Pass '-Credential (Get-Credential "DOMAIN\svc_flowapi")' or
 '-GroupManagedServiceAccount "DOMAIN\gmsa_flowapi$"' when connecting to
 Microsoft SQL Server with Windows Integrated Authentication.
 
-File: go-flow-api.info,  Node: REST API Overview,  Prev: OS Services and Daemons,  Up: Top
+File: flow-api.info,  Node: REST API Overview,  Prev: OS Services and Daemons,  Up: Top
 
 5 REST API Overview
 *******************
@@ -222,7 +222,7 @@ File: go-flow-api.info,  Node: REST API Overview,  Prev: OS Services and Daemons
 Tag Table:
 Node: Top481
 Node: Overview and Architecture1331
-Node: Invoking go-flowAPI2438
+Node: Invoking FlowAPI2438
 Node: Configuration File4115
 Node: OS Services and Daemons4927
 Node: REST API Overview7668

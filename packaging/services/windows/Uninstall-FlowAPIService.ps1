@@ -1,14 +1,14 @@
 <#
 .SYNOPSIS
-    Stops and removes the ETL Madness go-flowAPI Windows Service.
+    Stops and removes the ETL Madness FlowAPI Windows Service.
 
 .EXAMPLE
-    .\Uninstall-GoFlowAPIService.ps1
-    .\Uninstall-GoFlowAPIService.ps1 -PurgeData
+    .\Uninstall-FlowAPIService.ps1
+    .\Uninstall-FlowAPIService.ps1 -PurgeData
 #>
 [CmdletBinding()]
 param(
-    [string]$ServiceName = "GoFlowAPI",
+    [string]$ServiceName = "FlowAPI",
 
     [string]$ProgramDataDir = "$env:ProgramData\ETL Madness\Flow API",
 
@@ -35,13 +35,15 @@ if ($existing) {
         throw "sc.exe delete failed with exit code $LASTEXITCODE"
     }
     Write-Host "[INFO] Removed Windows Service '$ServiceName'."
-} else {
+}
+else {
     Write-Host "[INFO] Windows Service '$ServiceName' is not installed."
 }
 
 if ($PurgeData -and (Test-Path $ProgramDataDir)) {
     Remove-Item -Recurse -Force $ProgramDataDir
     Write-Host "[INFO] Purged configuration and logs directory: $ProgramDataDir"
-} elseif (Test-Path $ProgramDataDir) {
+}
+elseif (Test-Path $ProgramDataDir) {
     Write-Host "[INFO] Preserved configuration and logs in '$ProgramDataDir' (pass -PurgeData to delete)."
 }

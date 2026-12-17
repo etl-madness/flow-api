@@ -56,7 +56,7 @@
            InstallerVersion="500"
            Compressed="yes">
 
-    <SummaryInformation Description="ETL Madness go-flowAPI REST, Artifact CRUD, Execution and Telemetry Service"
+    <SummaryInformation Description="ETL Madness FlowAPI REST, Artifact CRUD, Execution and Telemetry Service"
                         Manufacturer="ETL Madness" />
 
     <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
@@ -89,10 +89,10 @@
     </DirectoryRef>
 
     <ComponentGroup Id="FlowAPIProductComponents">
-      <Component Id="CmpGoFlowAPIExe" Directory="BinFolder" Guid="$(FlowExeGuid)">
-        <File Id="FilGoFlowAPIExe" Source="$(StageDir)/bin/go-flowAPI.exe" KeyPath="$(FlowFileKeyPath)" />
+      <Component Id="CmpFlowAPIExe" Directory="BinFolder" Guid="$(FlowExeGuid)">
+        <File Id="FilFlowAPIExe" Source="$(StageDir)/bin/FlowAPI.exe" KeyPath="$(FlowFileKeyPath)" />
         <?ifdef UserInstall ?>
-        <RegistryValue Root="HKCU" Key="Software\ETL Madness\Flow API\Components" Name="GoFlowAPIExe" Type="integer" Value="1" KeyPath="yes" />
+        <RegistryValue Root="HKCU" Key="Software\ETL Madness\Flow API\Components" Name="FlowAPIExe" Type="integer" Value="1" KeyPath="yes" />
         <RemoveFolder Id="RemoveBin" Directory="BinFolder" On="uninstall" />
         <RemoveFolder Id="RemoveDocs" Directory="DocsFolder" On="uninstall" />
         <RemoveFolder Id="RemoveSql" Directory="SqlFolder" On="uninstall" />
@@ -169,31 +169,31 @@
         <?endif?>
       </Component>
       <Component Id="CmpWinSvcInstall" Directory="WinServicesFolder" Guid="$(FlowWinSvcInstallGuid)">
-        <File Id="FilWinSvcInstall" Source="$(StageDir)/share/services/windows/Install-GoFlowAPIService.ps1" KeyPath="$(FlowFileKeyPath)" />
+        <File Id="FilWinSvcInstall" Source="$(StageDir)/share/services/windows/Install-FlowAPIService.ps1" KeyPath="$(FlowFileKeyPath)" />
         <?ifdef UserInstall ?>
         <RegistryValue Root="HKCU" Key="Software\ETL Madness\Flow API\Components" Name="WinSvcInstall" Type="integer" Value="1" KeyPath="yes" />
         <?endif?>
       </Component>
       <Component Id="CmpWinSvcUninstall" Directory="WinServicesFolder" Guid="$(FlowWinSvcUninstallGuid)">
-        <File Id="FilWinSvcUninstall" Source="$(StageDir)/share/services/windows/Uninstall-GoFlowAPIService.ps1" KeyPath="$(FlowFileKeyPath)" />
+        <File Id="FilWinSvcUninstall" Source="$(StageDir)/share/services/windows/Uninstall-FlowAPIService.ps1" KeyPath="$(FlowFileKeyPath)" />
         <?ifdef UserInstall ?>
         <RegistryValue Root="HKCU" Key="Software\ETL Madness\Flow API\Components" Name="WinSvcUninstall" Type="integer" Value="1" KeyPath="yes" />
         <?endif?>
       </Component>
       <Component Id="CmpWinEnvExample" Directory="WinServicesFolder" Guid="$(FlowWinEnvExampleGuid)">
-        <File Id="FilWinEnvExample" Source="$(StageDir)/share/services/windows/go-flow-api.env.example" KeyPath="$(FlowFileKeyPath)" />
+        <File Id="FilWinEnvExample" Source="$(StageDir)/share/services/windows/flow-api.env.example" KeyPath="$(FlowFileKeyPath)" />
         <?ifdef UserInstall ?>
         <RegistryValue Root="HKCU" Key="Software\ETL Madness\Flow API\Components" Name="WinEnvExample" Type="integer" Value="1" KeyPath="yes" />
         <?endif?>
       </Component>
       <Component Id="CmpManApi1" Directory="Man1Folder" Guid="$(FlowManApi1Guid)">
-        <File Id="FilManApi1" Source="$(StageDir)/share/man/man1/go-flowAPI.1" KeyPath="$(FlowFileKeyPath)" />
+        <File Id="FilManApi1" Source="$(StageDir)/share/man/man1/FlowAPI.1" KeyPath="$(FlowFileKeyPath)" />
         <?ifdef UserInstall ?>
         <RegistryValue Root="HKCU" Key="Software\ETL Madness\Flow API\Components" Name="ManApi1" Type="integer" Value="1" KeyPath="yes" />
         <?endif?>
       </Component>
       <Component Id="CmpManEnv5" Directory="Man5Folder" Guid="$(FlowManEnv5Guid)">
-        <File Id="FilManEnv5" Source="$(StageDir)/share/man/man5/go-flow-api.env.5" KeyPath="$(FlowFileKeyPath)" />
+        <File Id="FilManEnv5" Source="$(StageDir)/share/man/man5/flow-api.env.5" KeyPath="$(FlowFileKeyPath)" />
         <?ifdef UserInstall ?>
         <RegistryValue Root="HKCU" Key="Software\ETL Madness\Flow API\Components" Name="ManEnv5" Type="integer" Value="1" KeyPath="yes" />
         <?endif?>

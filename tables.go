@@ -4,19 +4,20 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/etl-madness/flow"
+	"github.com/etl-madness/flowcore"
 )
 
 // DefaultTableTemplateContent can be overridden at build time via:
-//   -ldflags="-X main.DefaultTableTemplateContent=my_templates"
+//
+//	-ldflags="-X main.DefaultTableTemplateContent=my_templates"
 var DefaultTableTemplateContent = "flow_template_content"
 
-// Package-level schema and table name variables initialized from flow.DefaultTableConfig().
+// Package-level schema and table name variables initialized from flowcore.DefaultTableConfig().
 // They can be overridden at build time via Go linker flags on github.com/etl-madness/flow
-// (e.g. -ldflags="-X github.com/etl-madness/flow.DefaultSchema=etl_flow") or at runtime
+// (e.g. -ldflags="-X github.com/etl-madness/flowcore.DefaultSchema=etl_flow") or at runtime
 // via -tables-config <path> / FLOW_TABLES_CONFIG (JSON or YAML mapping file).
 var (
-	ActiveTableConfig = flow.DefaultTableConfig()
+	ActiveTableConfig = flowcore.DefaultTableConfig()
 
 	DefaultSchema = ActiveTableConfig.SchemaPrefix()
 
@@ -48,7 +49,7 @@ var (
 )
 
 // ApplyTableConfig updates ActiveTableConfig and all package-level Table* variables.
-func ApplyTableConfig(cfg flow.TableConfig) error {
+func ApplyTableConfig(cfg flowcore.TableConfig) error {
 	if err := cfg.Validate(); err != nil {
 		return err
 	}

@@ -1,10 +1,10 @@
 #!/bin/sh
-# Builds an OpenBSD (.tgz) package for ETL Madness go-flowAPI.
-# Installs binary (go-flowAPI), man pages, GNU Info manual, SQL schema DDL,
+# Builds an OpenBSD (.tgz) package for ETL Madness FlowAPI.
+# Installs binary (FlowAPI), man pages, GNU Info manual, SQL schema DDL,
 # and reference guides under /opt/flow-api, plus OpenBSD rc.d service script
 # (/etc/rc.d/go_flow_api), environment sample
-# (/opt/flow-api/share/examples/go-flow-api/go-flow-api.env.sample -> /etc/go-flow-api/go-flow-api.env),
-# and @sample /etc/profile.d/go-flow-api.sh.
+# (/opt/flow-api/share/examples/flow-api/flow-api.env.sample -> /etc/flow-api/flow-api.env),
+# and @sample /etc/profile.d/flow-api.sh.
 
 set -eu
 
@@ -51,7 +51,7 @@ mkdir -p \
     "${STAGE_DIR}/opt/flow-api/share/doc" \
     "${STAGE_DIR}/opt/flow-api/share/services/openbsd" \
     "${STAGE_DIR}/opt/flow-api/share/services/kerberos" \
-    "${STAGE_DIR}/opt/flow-api/share/examples/go-flow-api" \
+    "${STAGE_DIR}/opt/flow-api/share/examples/flow-api" \
     "${STAGE_DIR}/opt/flow-api/share/licenses" \
     "${STAGE_DIR}/etc/rc.d" \
     "${STAGE_DIR}/etc/profile.d" \
@@ -62,9 +62,9 @@ compile_flow_api_binary "openbsd" "$GOARCH_TARGET" "${STAGE_DIR}/opt/flow-api/bi
 stage_compressed_docs "$DOC_TMP"
 
 # OpenBSD @man expects uncompressed roff man pages and manages mandoc.db automatically.
-cp "${PACKAGING_DIR}/man/man1/go-flowAPI.1" "${STAGE_DIR}/opt/flow-api/share/man/man1/go-flowAPI.1"
-cp "${PACKAGING_DIR}/man/man5/go-flow-api.env.5" "${STAGE_DIR}/opt/flow-api/share/man/man5/go-flow-api.env.5"
-cp "${DOC_TMP}/info/go-flow-api.info.gz" "${STAGE_DIR}/opt/flow-api/share/info/go-flow-api.info.gz"
+cp "${PACKAGING_DIR}/man/man1/FlowAPI.1" "${STAGE_DIR}/opt/flow-api/share/man/man1/FlowAPI.1"
+cp "${PACKAGING_DIR}/man/man5/flow-api.env.5" "${STAGE_DIR}/opt/flow-api/share/man/man5/flow-api.env.5"
+cp "${DOC_TMP}/info/flow-api.info.gz" "${STAGE_DIR}/opt/flow-api/share/info/flow-api.info.gz"
 cp "${DOC_TMP}/info/dir" "${STAGE_DIR}/opt/flow-api/share/info/dir"
 
 cp "${REPO_ROOT}/docker/init/sqlite-init.sql" "${STAGE_DIR}/opt/flow-api/share/sql/sqlite-init.sql"
@@ -80,33 +80,33 @@ cp "${REPO_ROOT}/docs/AUTHENTICATION_ARCHITECTURE.md" "${STAGE_DIR}/opt/flow-api
 cp "${PACKAGING_DIR}/services/openbsd/go_flow_api" "${STAGE_DIR}/opt/flow-api/share/services/openbsd/go_flow_api"
 cp "${PACKAGING_DIR}/openbsd/+INSTALL" "${STAGE_DIR}/opt/flow-api/share/services/openbsd/+INSTALL"
 cp "${PACKAGING_DIR}/openbsd/+DEINSTALL" "${STAGE_DIR}/opt/flow-api/share/services/openbsd/+DEINSTALL"
-cp "${PACKAGING_DIR}/services/kerberos/go-flow-api-krb5-refresh.sh" "${STAGE_DIR}/opt/flow-api/share/services/kerberos/go-flow-api-krb5-refresh.sh"
+cp "${PACKAGING_DIR}/services/kerberos/flow-api-krb5-refresh.sh" "${STAGE_DIR}/opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh"
 cp "${PACKAGING_DIR}/services/openbsd/go_flow_api" "${STAGE_DIR}/etc/rc.d/go_flow_api"
-sed 's|/var/lib/go-flow-api|/var/db/go-flow-api|g' \
-    "${PACKAGING_DIR}/etc/go-flow-api/go-flow-api.env" > "${STAGE_DIR}/opt/flow-api/share/examples/go-flow-api/go-flow-api.env.sample"
-cp "${PACKAGING_DIR}/etc/profile.d/go-flow-api.sh" "${STAGE_DIR}/opt/flow-api/share/examples/go-flow-api/go-flow-api.sh"
-cp "${PACKAGING_DIR}/etc/profile.d/go-flow-api.sh" "${STAGE_DIR}/etc/profile.d/go-flow-api.sh"
+sed 's|/var/lib/flow-api|/var/db/flow-api|g' \
+    "${PACKAGING_DIR}/etc/flow-api/flow-api.env" > "${STAGE_DIR}/opt/flow-api/share/examples/flow-api/flow-api.env.sample"
+cp "${PACKAGING_DIR}/etc/profile.d/flow-api.sh" "${STAGE_DIR}/opt/flow-api/share/examples/flow-api/flow-api.sh"
+cp "${PACKAGING_DIR}/etc/profile.d/flow-api.sh" "${STAGE_DIR}/etc/profile.d/flow-api.sh"
 cp "${REPO_ROOT}/LICENSE" "${STAGE_DIR}/opt/flow-api/share/licenses/LICENSE"
 
 chmod 0755 \
     "${STAGE_DIR}/opt/flow-api/share/services/openbsd/go_flow_api" \
     "${STAGE_DIR}/opt/flow-api/share/services/openbsd/+INSTALL" \
     "${STAGE_DIR}/opt/flow-api/share/services/openbsd/+DEINSTALL" \
-    "${STAGE_DIR}/opt/flow-api/share/services/kerberos/go-flow-api-krb5-refresh.sh"
+    "${STAGE_DIR}/opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh"
 
 chmod 0555 "${STAGE_DIR}/etc/rc.d/go_flow_api"
-chmod 0640 "${STAGE_DIR}/opt/flow-api/share/examples/go-flow-api/go-flow-api.env.sample"
+chmod 0640 "${STAGE_DIR}/opt/flow-api/share/examples/flow-api/flow-api.env.sample"
 
 chmod 0644 \
-    "${STAGE_DIR}/opt/flow-api/share/man/man1/go-flowAPI.1" \
-    "${STAGE_DIR}/opt/flow-api/share/man/man5/go-flow-api.env.5" \
-    "${STAGE_DIR}/opt/flow-api/share/info/go-flow-api.info.gz" \
+    "${STAGE_DIR}/opt/flow-api/share/man/man1/FlowAPI.1" \
+    "${STAGE_DIR}/opt/flow-api/share/man/man5/flow-api.env.5" \
+    "${STAGE_DIR}/opt/flow-api/share/info/flow-api.info.gz" \
     "${STAGE_DIR}/opt/flow-api/share/info/dir" \
     "${STAGE_DIR}/opt/flow-api/share/sql/"*.sql \
     "${STAGE_DIR}/opt/flow-api/share/doc/"*.md \
     "${STAGE_DIR}/opt/flow-api/share/licenses/LICENSE" \
-    "${STAGE_DIR}/opt/flow-api/share/examples/go-flow-api/go-flow-api.sh" \
-    "${STAGE_DIR}/etc/profile.d/go-flow-api.sh"
+    "${STAGE_DIR}/opt/flow-api/share/examples/flow-api/flow-api.sh" \
+    "${STAGE_DIR}/etc/profile.d/flow-api.sh"
 
 cp "${PACKAGING_DIR}/openbsd/+DESC" "${META_DIR}/+DESC"
 sed "s/__FULLPKGNAME__/${FULLPKGNAME}/g" "${PACKAGING_DIR}/openbsd/PLIST.tmpl" > "$PLIST_FILE"
@@ -128,7 +128,7 @@ if [ "$(uname -s)" = "OpenBSD" ] && [ -n "$PKG_CREATE_BIN" ]; then
         -A "$OBSD_ARCH" \
         -B "$STAGE_DIR" \
         -d "${META_DIR}/+DESC" \
-        -D COMMENT="ETL Madness go-flowAPI REST and execution daemon" \
+        -D COMMENT="ETL Madness FlowAPI REST and execution daemon" \
         -D FULLPKGPATH="www/${PKG_NAME}" \
         -D MAINTAINER="${MAINTAINER}" \
         -D HOMEPAGE="${HOMEPAGE}" \

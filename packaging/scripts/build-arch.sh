@@ -1,9 +1,9 @@
 #!/bin/sh
-# Builds an Arch Linux (.pkg.tar.zst) package for ETL Madness go-flowAPI.
-# Installs binary (go-flowAPI), man pages, GNU Info manual, SQL schema DDL,
+# Builds an Arch Linux (.pkg.tar.zst) package for ETL Madness FlowAPI.
+# Installs binary (FlowAPI), man pages, GNU Info manual, SQL schema DDL,
 # reference guides, and systemd/OpenRC/SysVinit service files under /opt/flow-api,
-# plus /usr/lib/systemd/system/go-flow-api.service, /etc/go-flow-api/go-flow-api.env,
-# and /etc/profile.d/go-flow-api.sh.
+# plus /usr/lib/systemd/system/flow-api.service, /etc/flow-api/flow-api.env,
+# and /etc/profile.d/flow-api.sh.
 
 set -eu
 
@@ -58,14 +58,14 @@ cp "${REPO_ROOT}/docs/API_ENDPOINTS_REFERENCE.md" "${STAGE_SRC}/guides/API_ENDPO
 cp "${REPO_ROOT}/docs/AD_KERBEROS_SIDECAR_GUIDE.md" "${STAGE_SRC}/guides/AD_KERBEROS_SIDECAR_GUIDE.md"
 cp "${REPO_ROOT}/docs/AUTHENTICATION_ARCHITECTURE.md" "${STAGE_SRC}/guides/AUTHENTICATION_ARCHITECTURE.md"
 
-cp "${PACKAGING_DIR}/services/systemd/go-flow-api.service" "${STAGE_SRC}/services/systemd/go-flow-api.service"
-cp "${PACKAGING_DIR}/services/openrc/go-flow-api" "${STAGE_SRC}/services/openrc/go-flow-api"
-cp "${PACKAGING_DIR}/services/sysvinit/go-flow-api" "${STAGE_SRC}/services/sysvinit/go-flow-api"
-cp "${PACKAGING_DIR}/services/kerberos/go-flow-api-krb5-refresh.sh" "${STAGE_SRC}/services/kerberos/go-flow-api-krb5-refresh.sh"
+cp "${PACKAGING_DIR}/services/systemd/flow-api.service" "${STAGE_SRC}/services/systemd/flow-api.service"
+cp "${PACKAGING_DIR}/services/openrc/flow-api" "${STAGE_SRC}/services/openrc/flow-api"
+cp "${PACKAGING_DIR}/services/sysvinit/flow-api" "${STAGE_SRC}/services/sysvinit/flow-api"
+cp "${PACKAGING_DIR}/services/kerberos/flow-api-krb5-refresh.sh" "${STAGE_SRC}/services/kerberos/flow-api-krb5-refresh.sh"
 
 cp "${REPO_ROOT}/LICENSE" "${STAGE_SRC}/LICENSE"
-cp "${PACKAGING_DIR}/etc/profile.d/go-flow-api.sh" "${STAGE_SRC}/profile.d/go-flow-api.sh"
-cp "${PACKAGING_DIR}/etc/go-flow-api/go-flow-api.env" "${STAGE_SRC}/etc-env/go-flow-api.env"
+cp "${PACKAGING_DIR}/etc/profile.d/flow-api.sh" "${STAGE_SRC}/profile.d/flow-api.sh"
+cp "${PACKAGING_DIR}/etc/flow-api/flow-api.env" "${STAGE_SRC}/etc-env/flow-api.env"
 
 build_with_nfpm() {
     REPO_ROOT="$REPO_ROOT" \
@@ -79,7 +79,7 @@ build_with_nfpm() {
 }
 
 if command -v makepkg >/dev/null 2>&1 && [ "$(id -u)" -ne 0 ]; then
-    TARBALL="${MAKEPKG_DIR}/go-flow-api-${ARCH_VERSION}-staged.tar.gz"
+    TARBALL="${MAKEPKG_DIR}/flow-api-${ARCH_VERSION}-staged.tar.gz"
     (
         cd "$STAGE_SRC"
         tar -czf "$TARBALL" bin doc sql guides services profile.d etc-env LICENSE
@@ -89,7 +89,7 @@ if command -v makepkg >/dev/null 2>&1 && [ "$(id -u)" -ne 0 ]; then
         -e "s/__PKGREL__/${FLOW_RELEASE}/g" \
         -e "s/__CARCH__/${ARCH_CARCH}/g" \
         "${PACKAGING_DIR}/arch/PKGBUILD.tmpl" > "${MAKEPKG_DIR}/PKGBUILD"
-    cp "${PACKAGING_DIR}/arch/go-flow-api.install" "${MAKEPKG_DIR}/go-flow-api.install"
+    cp "${PACKAGING_DIR}/arch/flow-api.install" "${MAKEPKG_DIR}/flow-api.install"
 
     log_info "Building Arch Linux package with makepkg (${ARCH_CARCH})..."
     (

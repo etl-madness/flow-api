@@ -10,11 +10,11 @@ REPO_ROOT=$(CDPATH= cd -- "${PACKAGING_DIR}/.." && pwd)
 
 BUILD_ROOT="${BUILD_ROOT:-${PACKAGING_DIR}/build}"
 DIST_DIR="${DIST_DIR:-${PACKAGING_DIR}/dist}"
-PKG_NAME="${PKG_NAME:-go-flow-api}"
+PKG_NAME="${PKG_NAME:-flow-api}"
 INSTALL_PREFIX="/opt/flow-api"
 FLOW_RELEASE="${FLOW_RELEASE:-1}"
 MAINTAINER="${MAINTAINER:-ETL Madness <maintainers@etl-madness.invalid>}"
-HOMEPAGE="${HOMEPAGE:-https://github.com/etl-madness/go-flowAPI}"
+HOMEPAGE="${HOMEPAGE:-https://github.com/etl-madness/FlowAPI}"
 
 log_info() {
     printf '[INFO] %s\n' "$*"
@@ -62,15 +62,15 @@ compile_flow_api_binary() {
     out_bin_dir="$3"
 
     mkdir -p "$out_bin_dir"
-    log_info "Compiling go-flowAPI for ${target_os}/${target_arch}..."
+    log_info "Compiling FlowAPI for ${target_os}/${target_arch}..."
 
     (
         cd "$REPO_ROOT"
         CGO_ENABLED=0 GOOS="$target_os" GOARCH="$target_arch" \
-            go build -trimpath -ldflags="-s -w ${FLOW_EXTRA_LDFLAGS:-}" -o "${out_bin_dir}/go-flowAPI" .
+            go build -trimpath -ldflags="-s -w ${FLOW_EXTRA_LDFLAGS:-}" -o "${out_bin_dir}/FlowAPI" .
     )
 
-    chmod 0755 "${out_bin_dir}/go-flowAPI"
+    chmod 0755 "${out_bin_dir}/FlowAPI"
 }
 
 stage_compressed_docs() {
@@ -80,14 +80,14 @@ stage_compressed_docs() {
 
     mkdir -p "${out_doc_dir}/man1" "${out_doc_dir}/man5" "${out_doc_dir}/info"
 
-    gzip -9nc "${PACKAGING_DIR}/man/man1/go-flowAPI.1" > "${out_doc_dir}/man1/go-flowAPI.1.gz"
-    gzip -9nc "${PACKAGING_DIR}/man/man5/go-flow-api.env.5" > "${out_doc_dir}/man5/go-flow-api.env.5.gz"
-    gzip -9nc "${PACKAGING_DIR}/info/go-flow-api.info" > "${out_doc_dir}/info/go-flow-api.info.gz"
+    gzip -9nc "${PACKAGING_DIR}/man/man1/FlowAPI.1" > "${out_doc_dir}/man1/FlowAPI.1.gz"
+    gzip -9nc "${PACKAGING_DIR}/man/man5/flow-api.env.5" > "${out_doc_dir}/man5/flow-api.env.5.gz"
+    gzip -9nc "${PACKAGING_DIR}/info/flow-api.info" > "${out_doc_dir}/info/flow-api.info.gz"
     cp "${PACKAGING_DIR}/info/dir" "${out_doc_dir}/info/dir"
 
     chmod 0644 \
-        "${out_doc_dir}/man1/go-flowAPI.1.gz" \
-        "${out_doc_dir}/man5/go-flow-api.env.5.gz" \
-        "${out_doc_dir}/info/go-flow-api.info.gz" \
+        "${out_doc_dir}/man1/FlowAPI.1.gz" \
+        "${out_doc_dir}/man5/flow-api.env.5.gz" \
+        "${out_doc_dir}/info/flow-api.info.gz" \
         "${out_doc_dir}/info/dir"
 }

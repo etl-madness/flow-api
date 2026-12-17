@@ -1,5 +1,5 @@
 #!/bin/sh
-# Orchestrates building ETL Madness go-flowAPI OS packages.
+# Orchestrates building ETL Madness FlowAPI OS packages.
 #
 # Usage:
 #   ./packaging/scripts/build-all.sh [host|all|deb|rpm|arch|macos|freebsd|openbsd|windows] [amd64|arm64|universal]

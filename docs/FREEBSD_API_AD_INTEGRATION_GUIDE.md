@@ -1,6 +1,6 @@
-# Running `go-flowAPI` on FreeBSD with Kerberos (`kinit SVC_FLOW_API@EXAMPLE.COM`)
+# Running `FlowAPI` on FreeBSD with Kerberos (`kinit SVC_FLOW_API@EXAMPLE.COM`)
 
-This guide explains how to run **`go-flowAPI`** natively on FreeBSD using an Active Directory Kerberos ticket (`kinit SVC_FLOW_API@EXAMPLE.COM`), both interactively in a shell and as the FreeBSD `rc.d` background service (`go_flow_api`).
+This guide explains how to run **`FlowAPI`** natively on FreeBSD using an Active Directory Kerberos ticket (`kinit SVC_FLOW_API@EXAMPLE.COM`), both interactively in a shell and as the FreeBSD `rc.d` background service (`go_flow_api`).
 
 Testing was performed on FreeBSD 15.x with MIT Kerberos and OpenLDAP GSSAPI client installed via `pkg`.
 
@@ -76,7 +76,7 @@ Create or update `/etc/krb5.conf` (matching `docker/private-krb5.conf`). Ensure 
    ```
 
 2. **(Optional) Sync nested Active Directory groups for `EXAMPLE\SVC_FLOW_API`:**
-   Use the bundled `go-flow-api-krb5-refresh.sh` helper (or set `FLOW_WINDOWS_GROUPS` manually):
+   Use the bundled `flow-api-krb5-refresh.sh` helper (or set `FLOW_WINDOWS_GROUPS` manually):
 
    ```sh
    AD_DOMAIN="EXAMPLE" \
@@ -86,10 +86,10 @@ Create or update `/etc/krb5.conf` (matching `docker/private-krb5.conf`). Ensure 
    AD_LDAP_BASE_DN="DC=EXAMPLE,DC=com" \
    KRB5CCNAME="$KRB5CCNAME" \
    FLOW_WINDOWS_GROUPS_FILE="/tmp/ad-groups-$(id -u).txt" \
-     /opt/flow-api/share/services/kerberos/go-flow-api-krb5-refresh.sh --once
+     /opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh --once
    ```
 
-3. **Start `go-flowAPI` with Kerberos Integrated SQL Server Authentication:**
+3. **Start `FlowAPI` with Kerberos Integrated SQL Server Authentication:**
    > **Important:**
    > - Always export `KRB5CCNAME` explicitly (`export KRB5CCNAME="/tmp/krb5cc_$(id -u)"`). Even though `klist -f` automatically finds `/tmp/krb5cc_<uid>` when `$KRB5CCNAME` is unset, `go-mssqldb` only reads `os.Getenv("KRB5CCNAME")` and will not guess `/tmp/krb5cc_<uid>`.
    > - Run `unset KRB5_KTNAME` when authenticating from a ticket cache (`KRB5CCNAME`), because `go-mssqldb` gives `KRB5_KTNAME` precedence over `KRB5CCNAME` if both are set.
@@ -107,23 +107,23 @@ Create or update `/etc/krb5.conf` (matching `docker/private-krb5.conf`). Ensure 
    export HOST_USERNAME="SVC_FLOW_API"
    export FLOW_API_DSN="sqlserver://DB.EXAMPLE.COM:1433?database=EXAMPLEDB&integrated+security=true&authenticator=krb5&trustServerCertificate=true&app+name=goflow-api-connector"
 
-   # Override mandatory per-job workspace root (defaults to /var/lib/go-flow-api/jobs) via --data-dir
-   /opt/flow-api/bin/go-flowAPI -addr :5180 --data-dir "/tmp/go-flow-api-jobs"
+   # Override mandatory per-job workspace root (defaults to /var/lib/flow-api/jobs) via --data-dir
+   /opt/flow-api/bin/FlowAPI -addr :5180 --data-dir "/tmp/flow-api-jobs"
    ```
 
 ---
 
 ## 4. Option B: FreeBSD `rc.d` Background Service (`go_flow_api`)
 
-When installed via the FreeBSD package (`sudo pkg add ./packaging/dist/go-flow-api-*-freebsd-amd64.pkg`), the service script `/usr/local/etc/rc.d/go_flow_api` runs as the unprivileged `flowapi` user and reads `/usr/local/etc/go-flow-api/go-flow-api.env`.
+When installed via the FreeBSD package (`sudo pkg add ./packaging/dist/flow-api-*-freebsd-amd64.pkg`), the service script `/usr/local/etc/rc.d/go_flow_api` runs as the unprivileged `flowapi` user and reads `/usr/local/etc/flow-api/flow-api.env`.
 
-### Step 1: Configure `/usr/local/etc/go-flow-api/go-flow-api.env`
+### Step 1: Configure `/usr/local/etc/flow-api/flow-api.env`
 
 ```dotenv
 FLOW_API_ADDR=":5180"
 FLOW_API_DSN="sqlserver://DB.EXAMPLE.COM:1433?database=EXAMPLEDB&integrated+security=true&authenticator=krb5&trustServerCertificate=true&app+name=goflow-api-connector"
 # Mandatory per-job <user_login>/<pid>-<run_id> sandboxed workspace root (overridden on CLI via --data-dir)
-FLOW_API_DATA_DIR="/var/db/go-flow-api/jobs"
+FLOW_API_DATA_DIR="/var/db/flow-api/jobs"
 
 # Optional: add /usr/local/bin to PATH for all commands. <scripts> can only run commands available in this PATH.
 PATH="/usr/local/bin:$PATH"
@@ -135,9 +135,9 @@ AD_DC_HOST="dc1.EXAMPLE.com"
 AD_LDAP_BASE_DN="DC=EXAMPLE,DC=com"
 
 KRB5_CONFIG="/etc/krb5.conf"
-KRB5CCNAME="/var/db/go-flow-api/krb5cc"
+KRB5CCNAME="/var/db/flow-api/krb5cc"
 FLOW_WINDOWS_USER="EXAMPLE\SVC_FLOW_API"
-FLOW_WINDOWS_GROUPS_FILE="/var/db/go-flow-api/ad-groups.txt"
+FLOW_WINDOWS_GROUPS_FILE="/var/db/flow-api/ad-groups.txt"
 HOST_USERDOMAIN="EXAMPLE"
 HOST_USERNAME="SVC_FLOW_API"
 
@@ -146,33 +146,33 @@ HOST_USERNAME="SVC_FLOW_API"
 # FLOW_AUTO_HOST_ALLOWED_HOSTS="172.16.0.0/12,flowui.k8s.EXAMPLE.com,*.k8s.EXAMPLE.com"
 ```
 
-> **Important `go-flow-api.env` Rules (`loadEnvFile` in `config.go`):**
+> **Important `flow-api.env` Rules (`loadEnvFile` in `config.go`):**
 > - **Keep `FLOW_API_DSN` on a single line** (do not wrap long lines across multiple lines).
-> - **Do not use shell expansions like `$(id -u)`** inside `go-flow-api.env` — the file is parsed directly by Go (`config.go`), not `/bin/sh`.
+> - **Do not use shell expansions like `$(id -u)`** inside `flow-api.env` — the file is parsed directly by Go (`config.go`), not `/bin/sh`.
 > - **Do not define duplicate keys** (e.g., two `KRB5CCNAME=` lines) — `loadEnvFile` only sets a variable if it is currently empty, so the **first** occurrence in the file wins and later duplicates are ignored.
-> - **Omit `KRB5_KTNAME`** from `go-flow-api.env` when using `KRB5CCNAME`, as `go-mssqldb` gives `KRB5_KTNAME` precedence over `KRB5CCNAME`.
+> - **Omit `KRB5_KTNAME`** from `flow-api.env` when using `KRB5CCNAME`, as `go-mssqldb` gives `KRB5_KTNAME` precedence over `KRB5CCNAME`.
 
 Lock down permissions on the environment file:
 
 ```sh
-sudo chown root:flowapi /usr/local/etc/go-flow-api/go-flow-api.env
-sudo chmod 0640 /usr/local/etc/go-flow-api/go-flow-api.env
+sudo chown root:flowapi /usr/local/etc/flow-api/flow-api.env
+sudo chmod 0640 /usr/local/etc/flow-api/flow-api.env
 ```
 
-### Step 2: Acquire Initial Ticket Cache (`/var/db/go-flow-api/krb5cc`) as `flowapi`
+### Step 2: Acquire Initial Ticket Cache (`/var/db/flow-api/krb5cc`) as `flowapi`
 
 - **Copy an existing ticket from `/tmp/krb5cc_<uid>` or run interactive `kinit` as `flowapi`:**
 
   ```sh
   # If you already acquired a ticket in /tmp/krb5cc_$(id -u), copy it for flowapi:
-  sudo install -o flowapi -g flowapi -m 0600 "/tmp/krb5cc_$(id -u)" /var/db/go-flow-api/krb5cc
+  sudo install -o flowapi -g flowapi -m 0600 "/tmp/krb5cc_$(id -u)" /var/db/flow-api/krb5cc
 
   # Or acquire directly as flowapi:
-  sudo -u flowapi KRB5CCNAME="FILE:/var/db/go-flow-api/krb5cc" /usr/local/bin/kinit SVC_FLOW_API@EXAMPLE.COM
+  sudo -u flowapi KRB5CCNAME="FILE:/var/db/flow-api/krb5cc" /usr/local/bin/kinit SVC_FLOW_API@EXAMPLE.COM
 
   # Sync nested AD groups:
-  sudo -u flowapi PATH="/usr/local/bin:$PATH" GO_FLOW_API_ENV_FILE=/usr/local/etc/go-flow-api/go-flow-api.env \
-    /opt/flow-api/share/services/kerberos/go-flow-api-krb5-refresh.sh --once
+  sudo -u flowapi PATH="/usr/local/bin:$PATH" GO_FLOW_API_ENV_FILE=/usr/local/etc/flow-api/flow-api.env \
+    /opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh --once
   ```
 
 - **Or Unattended via Keytab:**
@@ -205,7 +205,7 @@ sudo chmod 0640 /usr/local/etc/go-flow-api/go-flow-api.env
   Once created, install the keytab with `0640` permissions for the `flowapi` user:
 
   ```sh
-  sudo install -o root -g flowapi -m 0640 ./EXAMPLE.keytab /usr/local/etc/go-flow-api/flowapi.keytab
+  sudo install -o root -g flowapi -m 0640 ./EXAMPLE.keytab /usr/local/etc/flow-api/flowapi.keytab
   rm -f ./EXAMPLE.keytab
   ```
 
@@ -213,23 +213,23 @@ sudo chmod 0640 /usr/local/etc/go-flow-api/go-flow-api.env
 
   ```sh
   sudo -u flowapi PATH="/usr/local/bin:$PATH" \
-    KRB5_KTNAME="/usr/local/etc/go-flow-api/flowapi.keytab" \
-    GO_FLOW_API_ENV_FILE=/usr/local/etc/go-flow-api/go-flow-api.env \
-    /opt/flow-api/share/services/kerberos/go-flow-api-krb5-refresh.sh --once
+    KRB5_KTNAME="/usr/local/etc/flow-api/flowapi.keytab" \
+    GO_FLOW_API_ENV_FILE=/usr/local/etc/flow-api/flow-api.env \
+    /opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh --once
   ```
 
-  *(Note: If you set `KRB5_KTNAME` inside `go-flow-api.env`, `go-mssqldb` will authenticate directly against the keytab instead of `KRB5CCNAME`. Leaving `KRB5_KTNAME` out of `go-flow-api.env` and passing it only to `go-flow-api-krb5-refresh.sh` ensures `go-flowAPI` always uses the verified `KRB5CCNAME=/var/db/go-flow-api/krb5cc` ticket cache.)*
+  *(Note: If you set `KRB5_KTNAME` inside `flow-api.env`, `go-mssqldb` will authenticate directly against the keytab instead of `KRB5CCNAME`. Leaving `KRB5_KTNAME` out of `flow-api.env` and passing it only to `flow-api-krb5-refresh.sh` ensures `FlowAPI` always uses the verified `KRB5CCNAME=/var/db/flow-api/krb5cc` ticket cache.)*
 
 ### Step 3: Schedule Automatic 4-Hour Ticket Renewal on FreeBSD (`cron`)
 
-FreeBSD `cron(8)` scans `/etc/cron.d` by default, while `/usr/local/etc/cron.d` is not pre-created by the base OS unless a port creates it. You can either place the drop-in file in `/etc/cron.d/go-flow-api-krb5` (or create `/usr/local/etc/cron.d` first):
+FreeBSD `cron(8)` scans `/etc/cron.d` by default, while `/usr/local/etc/cron.d` is not pre-created by the base OS unless a port creates it. You can either place the drop-in file in `/etc/cron.d/flow-api-krb5` (or create `/usr/local/etc/cron.d` first):
 
 ```sh
 # Option 1: Use FreeBSD's base /etc/cron.d directory (exists out of the box)
 echo 'PATH=/usr/local/bin:/usr/bin:/bin
-0 */4 * * * flowapi GO_FLOW_API_ENV_FILE=/usr/local/etc/go-flow-api/go-flow-api.env /opt/flow-api/share/services/kerberos/go-flow-api-krb5-refresh.sh --once >/var/log/go-flow-api/krb5-refresh.log 2>&1' \
-  | sudo tee /etc/cron.d/go-flow-api-krb5 >/dev/null
-sudo chmod 0644 /etc/cron.d/go-flow-api-krb5
+0 */4 * * * flowapi GO_FLOW_API_ENV_FILE=/usr/local/etc/flow-api/flow-api.env /opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh --once >/var/log/flow-api/krb5-refresh.log 2>&1' \
+  | sudo tee /etc/cron.d/flow-api-krb5 >/dev/null
+sudo chmod 0644 /etc/cron.d/flow-api-krb5
 ```
 
 *(Alternatively, if you prefer `/usr/local/etc/cron.d`, run `sudo mkdir -p /usr/local/etc/cron.d` first, or install a user crontab for `flowapi` via `sudo crontab -u flowapi -e`.)*
@@ -243,7 +243,7 @@ sudo sysrc go_flow_api_enable="YES"
 sudo sysrc go_flow_api_env="PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
 # Optional: override FLOW_API_DATA_DIR via --data-dir in rc.conf flags:
-# sudo sysrc go_flow_api_flags="--data-dir /var/db/go-flow-api/jobs"
+# sudo sysrc go_flow_api_flags="--data-dir /var/db/flow-api/jobs"
 
 sudo service go_flow_api start
 sudo service go_flow_api status
@@ -252,13 +252,13 @@ sudo service go_flow_api status
 > **Using `-data-dir` / `FLOW_API_DATA_DIR` with `pwsh` and Shell Scripts:**
 > - `-data-dir` does **not** restrict executable lookup (`pwsh` is still resolved from `PATH`, so setting `go_flow_api_env` above ensures `/usr/local/bin/pwsh` is found).
 > - Each executed job creates `<data-dir>/<user_login>/<pid>-<run_id>`, sets `cmd.Dir` (`$PWD`), `TMPDIR`, `TEMP`, `TMP`, and `FLOW_JOB_DIR` to that job directory, confines all Flow file nodes (`<file_read>`, `<file_save>`, `<excel_*>`, `<template>`, `<xml_xpath>`, `<json_path>`, `<yaml_path>`, and local `sqlite`/`bbolt`/`badger` stores) strictly inside it, and removes the job directory automatically when the job completes.
-> - Inside `pwsh` or shell subprocesses, relative paths read/write inside the job directory, while explicit absolute paths are governed by the FreeBSD filesystem permissions of the `flowapi` user (whose home `/var/db/go-flow-api` is writable for `pwsh`'s `.config`/`.cache` directories).
+> - Inside `pwsh` or shell subprocesses, relative paths read/write inside the job directory, while explicit absolute paths are governed by the FreeBSD filesystem permissions of the `flowapi` user (whose home `/var/db/flow-api` is writable for `pwsh`'s `.config`/`.cache` directories).
 
 ### Step 5: Verify Health & Kerberos SQL Server Identity
 
 ```sh
 # Check active ticket cache for the flowapi service user
-sudo -u flowapi KRB5CCNAME="FILE:/var/db/go-flow-api/krb5cc" /usr/local/bin/klist -f
+sudo -u flowapi KRB5CCNAME="FILE:/var/db/flow-api/krb5cc" /usr/local/bin/klist -f
 
 # Verify the API health endpoint reports db_user: "EXAMPLE\\SVC_FLOW_API"
 curl -s http://localhost:5180/api/v1/health
@@ -268,7 +268,7 @@ curl -s http://localhost:5180/api/v1/health
 
 ## 5. Troubleshooting Common FreeBSD Kerberos Issues
 
-1. **`klist -f` shows a valid ticket (`/tmp/krb5cc_1001`), but `go-flowAPI` will not connect to SQL Server:**
+1. **`klist -f` shows a valid ticket (`/tmp/krb5cc_1001`), but `FlowAPI` will not connect to SQL Server:**
    - **`KRB5CCNAME` not exported:** MIT `kinit`/`klist` defaults to `/tmp/krb5cc_<uid>` even when `$KRB5CCNAME` is unset in the shell, but `go-mssqldb` requires `KRB5CCNAME` to be explicitly exported (`export KRB5CCNAME="/tmp/krb5cc_$(id -u)"`).
    - **`KRB5_KTNAME` still set in the environment:** `go-mssqldb` prioritizes `KRB5_KTNAME` over `KRB5CCNAME`. Run `unset KRB5_KTNAME` when testing with a ticket cache.
    - **Double backslash in single quotes:** Ensure `FLOW_WINDOWS_USER='EXAMPLE\SVC_FLOW_API'` uses a single backslash inside single quotes, and `HOST_USERNAME="SVC_FLOW_API"` matches the AD username (not the local Unix `flowapi` user).

@@ -1,6 +1,6 @@
 @comment $OpenBSD$
 bin/
-@bin bin/go-flowAPI
+@bin bin/FlowAPI
 share/
 share/doc/
 share/doc/AD_KERBEROS_SIDECAR_GUIDE.md
@@ -9,24 +9,24 @@ share/doc/AUTHENTICATION_ARCHITECTURE.md
 share/doc/BOOTSTRAP.md
 share/doc/SCHEMA.md
 share/examples/
-share/examples/go-flow-api/
-share/examples/go-flow-api/go-flow-api.env.sample
+share/examples/flow-api/
+share/examples/flow-api/flow-api.env.sample
 @sample /etc/profile.d/
-share/examples/go-flow-api/go-flow-api.sh
-@sample /etc/profile.d/go-flow-api.sh
+share/examples/flow-api/flow-api.sh
+@sample /etc/profile.d/flow-api.sh
 share/info/
 share/info/dir
-share/info/go-flow-api.info.gz
+share/info/flow-api.info.gz
 share/licenses/
 share/licenses/LICENSE
 @mandir share/man
 share/man/man1/
-@man share/man/man1/go-flowAPI.1
+@man share/man/man1/FlowAPI.1
 share/man/man5/
-@man share/man/man5/go-flow-api.env.5
+@man share/man/man5/flow-api.env.5
 share/services/
 share/services/kerberos/
-share/services/kerberos/go-flow-api-krb5-refresh.sh
+share/services/kerberos/flow-api-krb5-refresh.sh
 share/services/openbsd/
 @unexec-delete /bin/sh /opt/flow-api/share/services/openbsd/+DEINSTALL __FULLPKGNAME__ DEINSTALL
 share/services/openbsd/+DEINSTALL

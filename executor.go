@@ -16,8 +16,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/etl-madness/flow"
-	"github.com/etl-madness/flow/flowcrypto"
+	"github.com/etl-madness/flowcore"
+	"github.com/etl-madness/flowcore/flowcrypto"
 	"github.com/lestrrat-go/helium"
 	"github.com/lestrrat-go/helium/xslt3"
 	"github.com/traefik/yaegi/interp"
@@ -125,23 +125,23 @@ type ExecutionRequest struct {
 
 // ExecutionResponse represents the structured result of a pipeline execution or validation.
 type ExecutionResponse struct {
-	RunID           string              `json:"run_id"`
-	Status          string              `json:"status"`
-	StartedAt       time.Time           `json:"started_at"`
-	FinishedAt      time.Time           `json:"finished_at"`
-	DurationMs      int64               `json:"duration_ms"`
-	Format          string              `json:"format"`
-	FormattedOutput string              `json:"formatted_output,omitempty"`
-	Results         []flow.ScriptResult `json:"results,omitempty"`
-	ErrorMessage    string              `json:"error_message,omitempty"`
+	RunID           string                  `json:"run_id"`
+	Status          string                  `json:"status"`
+	StartedAt       time.Time               `json:"started_at"`
+	FinishedAt      time.Time               `json:"finished_at"`
+	DurationMs      int64                   `json:"duration_ms"`
+	Format          string                  `json:"format"`
+	FormattedOutput string                  `json:"formatted_output,omitempty"`
+	Results         []flowcore.ScriptResult `json:"results,omitempty"`
+	ErrorMessage    string                  `json:"error_message,omitempty"`
 }
 
 // CallbackSink forwards execution events to an arbitrary callback (used for SSE streaming).
 type CallbackSink struct {
-	OnEvent func(event flow.ExecutionEvent)
+	OnEvent func(event flowcore.ExecutionEvent)
 }
 
-func (c *CallbackSink) Emit(ctx context.Context, event flow.ExecutionEvent) error {
+func (c *CallbackSink) Emit(ctx context.Context, event flowcore.ExecutionEvent) error {
 	if c != nil && c.OnEvent != nil {
 		c.OnEvent(event)
 	}
@@ -150,10 +150,10 @@ func (c *CallbackSink) Emit(ctx context.Context, event flow.ExecutionEvent) erro
 
 // MultiSink fans out execution events to multiple sinks.
 type MultiSink struct {
-	Sinks []flow.EventSink
+	Sinks []flowcore.EventSink
 }
 
-func (m *MultiSink) Emit(ctx context.Context, event flow.ExecutionEvent) error {
+func (m *MultiSink) Emit(ctx context.Context, event flowcore.ExecutionEvent) error {
 	var firstErr error
 	for _, sink := range m.Sinks {
 		if err := sink.Emit(ctx, event); err != nil && firstErr == nil {
@@ -237,11 +237,11 @@ func sanitizeSQLResourceTable(raw string) (string, string, error) {
 func defaultSQLResourceColumn(baseTable string) string {
 	lower := strings.ToLower(strings.TrimSpace(baseTable))
 	switch {
-	case lower == "flow_pipeline_content" || lower == strings.ToLower(flow.BaseTableName(TablePipelineContent)):
+	case lower == "flow_pipeline_content" || lower == strings.ToLower(flowcore.BaseTableName(TablePipelineContent)):
 		return "PipelineXML"
-	case lower == "flow_options_content" || lower == strings.ToLower(flow.BaseTableName(TableOptionsContent)):
+	case lower == "flow_options_content" || lower == strings.ToLower(flowcore.BaseTableName(TableOptionsContent)):
 		return "OptionsXML"
-	case lower == "flow_config_content" || lower == strings.ToLower(flow.BaseTableName(TableConfigContent)):
+	case lower == "flow_config_content" || lower == strings.ToLower(flowcore.BaseTableName(TableConfigContent)):
 		return "ConfigXML"
 	default:
 		return ""
@@ -404,7 +404,7 @@ func loadSQLResourceURI(ctx context.Context, uri string) ([]byte, error) {
 
 // resolveConnectionString expands {{var}} and {{.var}} placeholders in a database connection string
 // using variables defined in the pipeline XML, config overrides, VarsRaw, and Vars map.
-func resolveConnectionString(dsn string, varConfigs []flow.VariableConfig, varsRaw string, varsMap map[string]string) string {
+func resolveConnectionString(dsn string, varConfigs []flowcore.VariableConfig, varsRaw string, varsMap map[string]string) string {
 	resolved := strings.TrimSpace(dsn)
 	if !strings.Contains(resolved, "{{") {
 		return resolved
@@ -1006,7 +1006,7 @@ func (s *APIServer) AuthorizeExecutionRequest(ctx context.Context, user *APIUser
 
 // ExecutePipeline executes or validates a pipeline with all available CLI/Builder options,
 // supporting resolution by artifact name, inline XML, local path, or database table ID.
-func (s *APIServer) ExecutePipeline(ctx context.Context, req ExecutionRequest, onEvent func(flow.ExecutionEvent)) (*ExecutionResponse, error) {
+func (s *APIServer) ExecutePipeline(ctx context.Context, req ExecutionRequest, onEvent func(flowcore.ExecutionEvent)) (*ExecutionResponse, error) {
 	start := time.Now().UTC()
 
 	if user := UserFromContext(ctx); user != nil {
@@ -1118,12 +1118,12 @@ func (s *APIServer) ExecutePipeline(ctx context.Context, req ExecutionRequest, o
 			return nil, err
 		}
 		defer os.Remove(tmpXML)
-		if err := flow.ValidateXSD(tmpXML, safeXSD); err != nil {
+		if err := flowcore.ValidateXSD(tmpXML, safeXSD); err != nil {
 			return nil, fmt.Errorf("XSD validation failed: %w", err)
 		}
 	}
 
-	parsedCfg, err := flow.ParseXMLConfig(pipelineBytes)
+	parsedCfg, err := flowcore.ParseXMLConfig(pipelineBytes)
 	if err != nil {
 		return nil, fmt.Errorf("XML parsing error in %s: %w", fileLabel, err)
 	}
@@ -1140,7 +1140,7 @@ func (s *APIServer) ExecutePipeline(ctx context.Context, req ExecutionRequest, o
 			return nil, err
 		}
 		configLabel = lbl
-		overrideCfg, err := flow.ParseXMLConfig(cfgBytes)
+		overrideCfg, err := flowcore.ParseXMLConfig(cfgBytes)
 		if err != nil {
 			return nil, fmt.Errorf("XML parsing error in config %s: %w", configLabel, err)
 		}
@@ -1152,20 +1152,20 @@ func (s *APIServer) ExecutePipeline(ctx context.Context, req ExecutionRequest, o
 		configLabel = fileLabel
 	}
 
-	if err := flow.ValidateAST(preflightNodes, flowNodes, dbConfigs); err != nil {
+	if err := flowcore.ValidateAST(preflightNodes, flowNodes, dbConfigs); err != nil {
 		return nil, fmt.Errorf("AST validation error: %w", err)
 	}
 
 	if req.Validate {
 		fin := time.Now().UTC()
-		res := []flow.ScriptResult{{
+		res := []flowcore.ScriptResult{{
 			ScriptID:      "system",
 			ReturnCode:    0,
 			ResultsString: "XML pipeline schema (XSD) and AST structure are valid.",
 		}}
 		return &ExecutionResponse{
 			RunID:           generateID("validate"),
-			Status:          string(flow.RunStatusSucceeded),
+			Status:          string(flowcore.RunStatusSucceeded),
 			StartedAt:       start,
 			FinishedAt:      fin,
 			DurationMs:      fin.Sub(start).Milliseconds(),
@@ -1180,7 +1180,7 @@ func (s *APIServer) ExecutePipeline(ctx context.Context, req ExecutionRequest, o
 		nodes = preflightNodes
 	}
 
-	registry := flow.NewRegistry()
+	registry := flowcore.NewRegistry()
 	if jobWS != nil {
 		registry.SetWorkDir(jobWS.Dir)
 	}
@@ -1204,7 +1204,7 @@ func (s *APIServer) ExecutePipeline(ctx context.Context, req ExecutionRequest, o
 	}
 	defer registry.CloseDatabases()
 
-	executor := flow.NewExecutor(registry)
+	executor := flowcore.NewExecutor(registry)
 	if jobWS != nil {
 		executor.SetWorkDir(jobWS.Dir)
 	}
@@ -1263,7 +1263,7 @@ func (s *APIServer) ExecutePipeline(ctx context.Context, req ExecutionRequest, o
 	if len(preflightNodes) > 0 {
 		dbSink.RegisterNodes(preflightNodes)
 	}
-	var sinks []flow.EventSink
+	var sinks []flowcore.EventSink
 	sinks = append(sinks, dbSink)
 	if onEvent != nil {
 		sinks = append(sinks, &CallbackSink{OnEvent: onEvent})
@@ -1288,12 +1288,12 @@ func (s *APIServer) ExecutePipeline(ctx context.Context, req ExecutionRequest, o
 	}
 	if statusStr == "" {
 		if execErr != nil {
-			statusStr = string(flow.RunStatusFailed)
+			statusStr = string(flowcore.RunStatusFailed)
 			if errMsgStr == "" {
 				errMsgStr = execErr.Error()
 			}
 		} else {
-			statusStr = string(flow.RunStatusSucceeded)
+			statusStr = string(flowcore.RunStatusSucceeded)
 		}
 	}
 
@@ -1385,7 +1385,7 @@ func writeTempFileInDir(dir, pattern string, data []byte) (string, error) {
 	return name, nil
 }
 
-func formatScriptResults(format string, results []flow.ScriptResult) string {
+func formatScriptResults(format string, results []flowcore.ScriptResult) string {
 	switch strings.ToLower(strings.TrimSpace(format)) {
 	case "json":
 		b, _ := json.Marshal(results)

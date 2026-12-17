@@ -1,17 +1,17 @@
-# Default Docker Compose: connects go-flowAPI to an existing/host database via FLOW_API_DSN
+# Default Docker Compose: connects FlowAPI to an existing/host database via FLOW_API_DSN
 # Usage:
 #   docker compose up -d --build
 #   FLOW_API_DSN="sqlserver://sa:Pass@dbserver.example.com:1433?database=EXAMPLE_DB&trustServerCertificate=true" docker compose up -d --build
 
 services:
-  go-flow-api:
+  flow-api:
     build:
       context: .
       dockerfile: Dockerfile
       args:
         FLOW_EXTRA_LDFLAGS: "${FLOW_EXTRA_LDFLAGS:-}"
-    image: go-flow-api:latest
-    container_name: go-flow-api
+    image: flow-api:latest
+    container_name: flow-api
     restart: unless-stopped
     ports:
       - "${FLOW_API_HOST_PORT:-5180}:5180"

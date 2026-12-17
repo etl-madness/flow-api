@@ -1,32 +1,32 @@
 ﻿<#
 .SYNOPSIS
-    Installs or updates the native Windows Service for ETL Madness go-flowAPI.
+    Installs or updates the native Windows Service for ETL Madness FlowAPI.
 
 .DESCRIPTION
-    go-flowAPI.exe natively implements the Windows Service Control Manager (SCM)
+    FlowAPI.exe natively implements the Windows Service Control Manager (SCM)
     dispatcher (no NSSM or third-party wrapper required).
     This script:
-      1. Creates C:\ProgramData\ETL Madness\Flow API\{data,logs} and seeds go-flow-api.env if missing.
+      1. Creates C:\ProgramData\ETL Madness\Flow API\{data,logs} and seeds flow-api.env if missing.
       2. Grants read/modify ACLs on C:\ProgramData\ETL Madness\Flow API\ to the chosen service account.
-      3. Registers (or updates) the 'GoFlowAPI' Windows Service with automatic delayed start
+      3. Registers (or updates) the 'FlowAPI' Windows Service with automatic delayed start
          and automatic failure recovery (restart after 5s / 10s / 30s).
       4. Supports NT AUTHORITY\NetworkService (default), LocalSystem, gMSA (DOMAIN\gmsa$),
          or an Active Directory domain user (DOMAIN\svc_flowapi) for Windows Integrated SQL Auth.
 
 .EXAMPLE
     # Run from an elevated (Administrator) PowerShell prompt:
-    .\Install-GoFlowAPIService.ps1 -Start
+    .\Install-FlowAPIService.ps1 -Start
 
 .EXAMPLE
     # Run as an Active Directory domain user for Windows Integrated SQL Server Auth:
     $cred = Get-Credential "RSYSLAB\svc_flowapi"
-    .\Install-GoFlowAPIService.ps1 -Credential $cred -Dsn "sqlserver://sqlhost.rsyslab.com:1433?database=FLOW_DB&trustServerCertificate=true" -Start
+    .\Install-FlowAPIService.ps1 -Credential $cred -Dsn "sqlserver://sqlhost.rsyslab.com:1433?database=FLOW_DB&trustServerCertificate=true" -Start
 #>
 [CmdletBinding()]
 param(
-    [string]$ServiceName = "GoFlowAPI",
+    [string]$ServiceName = "FlowAPI",
 
-    [string]$DisplayName = "ETL Madness go-flowAPI Service",
+    [string]$DisplayName = "ETL Madness FlowAPI Service",
 
     [string]$BinaryPath = "",
 
@@ -55,18 +55,21 @@ if (-not $isAdmin) {
 
 if ([string]::IsNullOrWhiteSpace($BinaryPath)) {
     $scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
-    $relativeCandidate = Join-Path (Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $scriptRoot))) "bin\go-flowAPI.exe"
-    $msiCandidate = "$env:ProgramFiles\ETL Madness\Flow API\bin\go-flowAPI.exe"
-    $cmdCandidate = Get-Command go-flowAPI.exe -ErrorAction SilentlyContinue
+    $relativeCandidate = Join-Path (Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $scriptRoot))) "bin\FlowAPI.exe"
+    $msiCandidate = "$env:ProgramFiles\ETL Madness\Flow API\bin\FlowAPI.exe"
+    $cmdCandidate = Get-Command FlowAPI.exe -ErrorAction SilentlyContinue
 
     if (Test-Path $relativeCandidate) {
         $BinaryPath = (Resolve-Path $relativeCandidate).Path
-    } elseif (Test-Path $msiCandidate) {
+    }
+    elseif (Test-Path $msiCandidate) {
         $BinaryPath = $msiCandidate
-    } elseif ($cmdCandidate) {
+    }
+    elseif ($cmdCandidate) {
         $BinaryPath = $cmdCandidate.Source
-    } else {
-        throw "Could not locate go-flowAPI.exe. Pass -BinaryPath 'C:\path\to\go-flowAPI.exe'."
+    }
+    else {
+        throw "Could not locate FlowAPI.exe. Pass -BinaryPath 'C:\path\to\FlowAPI.exe'."
     }
 }
 
@@ -77,8 +80,8 @@ if (-not (Test-Path $BinaryPath)) {
 $dataDir = Join-Path $ProgramDataDir "data"
 $defaultJobsDir = Join-Path $dataDir "jobs"
 $logsDir = Join-Path $ProgramDataDir "logs"
-$envFile = Join-Path $ProgramDataDir "go-flow-api.env"
-$logFile = Join-Path $logsDir "go-flow-api.log"
+$envFile = Join-Path $ProgramDataDir "flow-api.env"
+$logFile = Join-Path $logsDir "flow-api.log"
 
 New-Item -ItemType Directory -Path $ProgramDataDir, $dataDir, $defaultJobsDir, $logsDir -Force | Out-Null
 
@@ -86,7 +89,7 @@ if (-not (Test-Path $envFile)) {
     $defaultSqlite = ($dataDir -replace '\\', '/') + "/flow_api.db"
     $initialDsn = if ([string]::IsNullOrWhiteSpace($Dsn)) { "sqlite://$defaultSqlite" } else { $Dsn }
     $seedEnv = @"
-# ETL Madness go-flowAPI — Windows Service Environment Configuration
+# ETL Madness FlowAPI — Windows Service Environment Configuration
 # Restart service after editing: Restart-Service -Name $ServiceName
 FLOW_API_ADDR="$ListenAddr"
 FLOW_API_DSN="$initialDsn"
@@ -94,7 +97,7 @@ FLOW_API_DEBUG="false"
 # Mandatory per-job <user_login>\<pid>-<run_id> sandboxed workspace root (override via --data-dir)
 FLOW_API_DATA_DIR="$defaultJobsDir"
 # FLOW_SECURE_KEY=""
-# Native HTTPS / mTLS & FlowUI SSO Assertion Public Key (generate via 'go-flowAPI.exe -gen-sso-keys'):
+# Native HTTPS / mTLS & FlowUI SSO Assertion Public Key (generate via 'FlowAPI.exe -gen-sso-keys'):
 # FLOW_API_TLS_CERT="C:\ProgramData\ETL Madness\Flow API\tls\api-server.crt"
 # FLOW_API_TLS_KEY="C:\ProgramData\ETL Madness\Flow API\tls\api-server.key"
 # FLOW_API_TLS_CLIENT_CA="C:\ProgramData\ETL Madness\Flow API\tls\internal-ca.crt"
@@ -107,7 +110,8 @@ FLOW_API_DATA_DIR="$defaultJobsDir"
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
     [System.IO.File]::WriteAllText($envFile, $seedEnv, $utf8NoBom)
     Write-Host "[INFO] Created initial configuration file: $envFile"
-} elseif (-not [string]::IsNullOrWhiteSpace($Dsn)) {
+}
+elseif (-not [string]::IsNullOrWhiteSpace($Dsn)) {
     Write-Host "[INFO] Existing configuration file preserved at: $envFile (edit manually to change FLOW_API_DSN)"
 }
 
@@ -123,14 +127,16 @@ if ($Credential) {
     }
     $aclIdentity = $scObj
     $scPasswordArgs = @("password=", $Credential.GetNetworkCredential().Password)
-} elseif (-not [string]::IsNullOrWhiteSpace($GroupManagedServiceAccount)) {
+}
+elseif (-not [string]::IsNullOrWhiteSpace($GroupManagedServiceAccount)) {
     $scObj = $GroupManagedServiceAccount
     $aclIdentity = $GroupManagedServiceAccount
-} else {
+}
+else {
     switch ($BuiltInAccount) {
         "NetworkService" { $scObj = "NT AUTHORITY\NetworkService"; $aclIdentity = "NT AUTHORITY\NETWORK SERVICE" }
-        "LocalService"   { $scObj = "NT AUTHORITY\LocalService";   $aclIdentity = "NT AUTHORITY\LOCAL SERVICE" }
-        "LocalSystem"    { $scObj = "LocalSystem";                 $aclIdentity = "NT AUTHORITY\SYSTEM" }
+        "LocalService" { $scObj = "NT AUTHORITY\LocalService"; $aclIdentity = "NT AUTHORITY\LOCAL SERVICE" }
+        "LocalSystem" { $scObj = "LocalSystem"; $aclIdentity = "NT AUTHORITY\SYSTEM" }
     }
 }
 
@@ -149,13 +155,14 @@ if ($existing) {
     Write-Host "[INFO] Updating Windows Service '$ServiceName'..."
     & sc.exe config $ServiceName binPath= $binCmd start= delayed-auto DisplayName= $DisplayName obj= $scObj @scPasswordArgs | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "sc.exe config failed with exit code $LASTEXITCODE" }
-} else {
+}
+else {
     Write-Host "[INFO] Creating Windows Service '$ServiceName'..."
     & sc.exe create $ServiceName binPath= $binCmd start= delayed-auto DisplayName= $DisplayName obj= $scObj @scPasswordArgs | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "sc.exe create failed with exit code $LASTEXITCODE" }
 }
 
-& sc.exe description $ServiceName "ETL Madness go-flowAPI — Unified Artifact CRUD, File Upload, Pipeline Execution & Telemetry REST API" | Out-Null
+& sc.exe description $ServiceName "ETL Madness FlowAPI — Unified Artifact CRUD, File Upload, Pipeline Execution & Telemetry REST API" | Out-Null
 & sc.exe failure $ServiceName reset= 86400 actions= restart/5000/restart/10000/restart/30000 | Out-Null
 & sc.exe failureflag $ServiceName 1 | Out-Null
 
@@ -170,6 +177,7 @@ if ($Start) {
     Start-Service -Name $ServiceName
     $svc = Get-Service -Name $ServiceName
     Write-Host "[INFO] Service '$ServiceName' status: $($svc.Status)"
-} else {
+}
+else {
     Write-Host "[INFO] Edit '$envFile' and start the service with: Start-Service -Name $ServiceName"
 }

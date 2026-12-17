@@ -1,10 +1,10 @@
-# Database Schema Reference (`go-flowAPI v1.5.0`)
+# Database Schema Reference (`FlowAPI v1.5.0`)
 
-`go-flowAPI` (`v1.5.0`) does **not** auto-migrate tables at startup. Provision the **14 tables** (9 core artifact/template/lock/telemetry/user tables + 5 granular group & pipeline ACL tables) in your target database using the DDL scripts below (or generate dialect-specific DDL with `go-flowAPI -print-ddl <dialect>`) before starting the API.
+`FlowAPI` (`v1.5.0`) does **not** auto-migrate tables at startup. Provision the **14 tables** (9 core artifact/template/lock/telemetry/user tables + 5 granular group & pipeline ACL tables) in your target database using the DDL scripts below (or generate dialect-specific DDL with `FlowAPI -print-ddl <dialect>`) before starting the API.
 
 ## Adjustable Schema & Table Variables (`tables.go`)
 
-All table and schema paths are controlled via `flow.TableConfig` and variables in [`tables.go`](./tables.go):
+All table and schema paths are controlled via `flowcore.TableConfig` and variables in [`tables.go`](./tables.go):
 
 | Variable | Default Value | Description |
 | :--- | :--- | :--- |
@@ -213,7 +213,7 @@ CREATE TABLE dbo.flow_locks (
     expires_at  DATETIME2     NOT NULL
 );
 
--- 14. Reusable Pipeline / Options / Config Templates Table (go-flowAPI v1.4.1+)
+-- 14. Reusable Pipeline / Options / Config Templates Table (FlowAPI v1.4.1+)
 IF OBJECT_ID('dbo.flow_template_content', 'U') IS NULL
 CREATE TABLE dbo.flow_template_content (
     ID          INT IDENTITY(1,1) PRIMARY KEY,

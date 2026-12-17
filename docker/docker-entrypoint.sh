@@ -25,11 +25,11 @@ if [ -n "$FLOW_API_DSN" ] && [ -f "/app/docker/init/sqlite-init.sql" ]; then
     if [ -n "$DB_PATH" ] && [ "$DB_PATH" != ":memory:" ]; then
         mkdir -p "$(dirname "$DB_PATH")"
         echo "[entrypoint] Ensuring SQLite schema is initialized in $DB_PATH..."
-        if [ -x /app/go-flowAPI ]; then
+        if [ -x /app/FlowAPI ]; then
             if [ -n "${FLOW_TABLES_CONFIG:-}" ]; then
-                /app/go-flowAPI -tables-config "$FLOW_TABLES_CONFIG" -print-ddl sqlite | sqlite3 "$DB_PATH"
+                /app/FlowAPI -tables-config "$FLOW_TABLES_CONFIG" -print-ddl sqlite | sqlite3 "$DB_PATH"
             else
-                /app/go-flowAPI -print-ddl sqlite | sqlite3 "$DB_PATH"
+                /app/FlowAPI -print-ddl sqlite | sqlite3 "$DB_PATH"
             fi
         else
             sqlite3 "$DB_PATH" < /app/docker/init/sqlite-init.sql
@@ -37,7 +37,7 @@ if [ -n "$FLOW_API_DSN" ] && [ -f "/app/docker/init/sqlite-init.sql" ]; then
     fi
 fi
 
-export FLOW_API_DATA_DIR="${FLOW_API_DATA_DIR:-/var/lib/go-flow-api/jobs}"
+export FLOW_API_DATA_DIR="${FLOW_API_DATA_DIR:-/var/lib/flow-api/jobs}"
 mkdir -p "${FLOW_API_DATA_DIR}" 2>/dev/null || true
 export DOTNET_SKIP_FIRST_TIME_EXPERIENCE="${DOTNET_SKIP_FIRST_TIME_EXPERIENCE:-1}"
 export DOTNET_NOLOGO="${DOTNET_NOLOGO:-1}"
@@ -47,4 +47,4 @@ if [ -z "${HOME:-}" ] || [ "${HOME}" = "/" ]; then
     export HOME="/tmp/flow-dotnet"
 fi
 
-exec /app/go-flowAPI "$@"
+exec /app/FlowAPI "$@"

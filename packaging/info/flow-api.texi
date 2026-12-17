@@ -1,17 +1,17 @@
 \input texinfo    @c -*-texinfo-*-
 @c %**start of header
-@setfilename go-flow-api.info
+@setfilename flow-api.info
 @settitle ETL Madness Flow API Manual
 @c %**end of header
 
 @dircategory Network Applications and Daemons
 @direntry
-* go-flowAPI: (go-flow-api)Invoking go-flowAPI.       ETL Madness Flow REST API and execution daemon.
-* go-flow-api.env: (go-flow-api)Configuration File.   Environment configuration for go-flowAPI services.
+* FlowAPI: (flow-api)Invoking FlowAPI.       ETL Madness Flow REST API and execution daemon.
+* flow-api.env: (flow-api)Configuration File.   Environment configuration for FlowAPI services.
 @end direntry
 
 @copying
-This manual is for ETL Madness Flow API (@command{go-flowAPI}).
+This manual is for ETL Madness Flow API (@command{FlowAPI}).
 
 Copyright @copyright{} 2026 ETL Madness. Licensed under the MIT License.
 @end copying
@@ -30,15 +30,15 @@ Copyright @copyright{} 2026 ETL Madness. Licensed under the MIT License.
 @node Top
 @top ETL Madness Flow API
 
-This manual documents @strong{go-flowAPI}, the centralized HTTP REST API,
+This manual documents @strong{FlowAPI}, the centralized HTTP REST API,
 artifact repository, live Server-Sent Events (SSE) execution gateway, granular
 pipeline ACL engine, and multi-database telemetry daemon for the ETL Madness
 Flow ecosystem.
 
 @menu
 * Overview and Architecture::   Supported databases, RBAC/ACL model, and package layout.
-* Invoking go-flowAPI::         Command-line flags, precedence, and password hashing.
-* Configuration File::          Syntax and variables for @file{go-flow-api.env}.
+* Invoking FlowAPI::         Command-line flags, precedence, and password hashing.
+* Configuration File::          Syntax and variables for @file{flow-api.env}.
 * OS Services and Daemons::     systemd, OpenRC, SysVinit, FreeBSD/OpenBSD rc.d, launchd, and Windows SCM.
 * REST API Overview::           Core endpoints for artifacts, execution, ACLs, crypto, and telemetry.
 @end menu
@@ -47,7 +47,7 @@ Flow ecosystem.
 @node Overview and Architecture
 @chapter Overview and Architecture
 
-@command{go-flowAPI} compiles as a zero-dependency pure-Go static binary
+@command{FlowAPI} compiles as a zero-dependency pure-Go static binary
 (@code{CGO_ENABLED=0}) embedding the @code{go-flow} pipeline execution engine
 and relational drivers for Microsoft SQL Server / Azure SQL, PostgreSQL,
 MySQL / MariaDB, SQLite, and Oracle.
@@ -62,19 +62,19 @@ By default (@code{-strict-acl=true}), non-admin (@code{non-all}) accounts have
 zero access to @code{pipeline} artifacts or execution unless granted via
 explicit @code{allow} rules in @code{dbo.flow_pipeline_acl}.
 
-@command{go-flowAPI} does not auto-create database tables at startup. Before
+@command{FlowAPI} does not auto-create database tables at startup. Before
 starting the service against a new database, apply the schema DDL in
 @file{/opt/flow-api/share/doc/SCHEMA.md} or the ready-to-run SQL scripts in
 @file{/opt/flow-api/share/sql/}.
 
-@node Invoking go-flowAPI
-@chapter Invoking @command{go-flowAPI}
+@node Invoking FlowAPI
+@chapter Invoking @command{FlowAPI}
 
 Synopsis:
 
 @example
-go-flowAPI [-env-file PATH] [-dsn URI] [-addr HOST:PORT] [options...]
-go-flowAPI -hash-password "PlaintextPassword"
+FlowAPI [-env-file PATH] [-dsn URI] [-addr HOST:PORT] [options...]
+FlowAPI -hash-password "PlaintextPassword"
 @end example
 
 @section Command-Line Flags
@@ -89,13 +89,13 @@ Load unset @code{KEY=VALUE} environment variables from @var{PATH} (@env{FLOW_API
 @item -log-file @var{PATH}
 Append server log output to @var{PATH} (@env{FLOW_API_LOG_FILE}).
 @item -service-name @var{NAME}
-Windows SCM service name when running as a Windows Service (default @code{GoFlowAPI}).
+Windows SCM service name when running as a Windows Service (default @code{FlowAPI}).
 @item -secure-key @var{KEY}
 Default AES-256-GCM passphrase (@env{FLOW_SECURE_KEY}).
 @item -key-file @var{PATH}
 File containing the default AES-256-GCM passphrase.
 @item --data-dir @var{DIR}, -data-dir @var{DIR}
-Root directory override for mandatory per-job @file{<user_login>/<pid>-<run_id>} sandboxed workspaces (defaults to @env{FLOW_API_DATA_DIR} or @file{/var/lib/go-flow-api/jobs}).
+Root directory override for mandatory per-job @file{<user_login>/<pid>-<run_id>} sandboxed workspaces (defaults to @env{FLOW_API_DATA_DIR} or @file{/var/lib/flow-api/jobs}).
 @item -bootstrap-user @var{USER}
 Seed or update an initial BasicAuth user at startup (@env{FLOW_API_BOOTSTRAP_USER}).
 @item -bootstrap-pass @var{PASS}
@@ -111,20 +111,20 @@ Enable verbose debug logging (@env{FLOW_API_DEBUG}).
 @end table
 
 @node Configuration File
-@chapter Environment Configuration (@file{go-flow-api.env})
+@chapter Environment Configuration (@file{flow-api.env})
 
 Default file locations by platform:
 
 @itemize @bullet
-@item Linux and OpenBSD: @file{/etc/go-flow-api/go-flow-api.env}
-@item FreeBSD: @file{/usr/local/etc/go-flow-api/go-flow-api.env}
-@item macOS: @file{/opt/flow-api/etc/go-flow-api.env}
-@item Windows: @file{C:\ProgramData\ETL Madness\Flow API\go-flow-api.env}
+@item Linux and OpenBSD: @file{/etc/flow-api/flow-api.env}
+@item FreeBSD: @file{/usr/local/etc/flow-api/flow-api.env}
+@item macOS: @file{/opt/flow-api/etc/flow-api.env}
+@item Windows: @file{C:\ProgramData\ETL Madness\Flow API\flow-api.env}
 @end itemize
 
 Key environment variables include @env{FLOW_API_DSN}, @env{FLOW_API_ADDR},
 @env{FLOW_API_DATA_DIR} (mandatory per-job workspace root, default
-@file{/var/lib/go-flow-api/jobs}, overridden by @option{--data-dir}),
+@file{/var/lib/flow-api/jobs}, overridden by @option{--data-dir}),
 @env{FLOW_SECURE_KEY}, @env{FLOW_API_LOG_FILE}, @env{FLOW_API_STRICT_ACL},
 @env{FLOW_API_DEBUG}, optional C# @code{csx} NuGet cache override
 (@env{NUGET_PACKAGES}), and Active Directory / Kerberos variables
@@ -136,30 +136,30 @@ Key environment variables include @env{FLOW_API_DSN}, @env{FLOW_API_ADDR},
 
 @section Linux (@code{systemd})
 Linux @code{.deb}, @code{.rpm}, and Arch @code{.pkg.tar.zst} packages create
-the unprivileged @code{flowapi} user, install @file{/etc/go-flow-api/go-flow-api.env}
-(mode @code{0640}), and register @file{/usr/lib/systemd/system/go-flow-api.service}:
+the unprivileged @code{flowapi} user, install @file{/etc/flow-api/flow-api.env}
+(mode @code{0640}), and register @file{/usr/lib/systemd/system/flow-api.service}:
 
 @example
-sudo vi /etc/go-flow-api/go-flow-api.env
-sudo systemctl enable --now go-flow-api.service
-sudo systemctl status go-flow-api.service
-sudo journalctl -u go-flow-api.service -f
+sudo vi /etc/flow-api/flow-api.env
+sudo systemctl enable --now flow-api.service
+sudo systemctl status flow-api.service
+sudo journalctl -u flow-api.service -f
 @end example
 
 @section Linux (OpenRC and SysVinit)
 For Alpine, Gentoo, Devuan, or SysVinit hosts, ready-to-install init scripts
-are bundled under @file{/opt/flow-api/share/services/openrc/go-flow-api} and
-@file{/opt/flow-api/share/services/sysvinit/go-flow-api}. Copy the appropriate
-script to @file{/etc/init.d/go-flow-api} (@code{chmod 0755}) and enable via
-@code{rc-update add go-flow-api default} (OpenRC) or @code{update-rc.d go-flow-api defaults}
-/ @code{chkconfig --add go-flow-api} (SysVinit).
+are bundled under @file{/opt/flow-api/share/services/openrc/flow-api} and
+@file{/opt/flow-api/share/services/sysvinit/flow-api}. Copy the appropriate
+script to @file{/etc/init.d/flow-api} (@code{chmod 0755}) and enable via
+@code{rc-update add flow-api default} (OpenRC) or @code{update-rc.d flow-api defaults}
+/ @code{chkconfig --add flow-api} (SysVinit).
 
 @section FreeBSD (@code{rc.d})
 The FreeBSD @code{.pkg} installs @file{/usr/local/etc/rc.d/go_flow_api} and
-seeds @file{/usr/local/etc/go-flow-api/go-flow-api.env}:
+seeds @file{/usr/local/etc/flow-api/flow-api.env}:
 
 @example
-sudo vi /usr/local/etc/go-flow-api/go-flow-api.env
+sudo vi /usr/local/etc/flow-api/flow-api.env
 sudo sysrc go_flow_api_enable="YES"
 sudo service go_flow_api start
 sudo service go_flow_api status
@@ -167,31 +167,31 @@ sudo service go_flow_api status
 
 @section OpenBSD (@code{rc.d} / @command{rcctl})
 The OpenBSD @code{.tgz} installs @file{/etc/rc.d/go_flow_api}, creates the
-@code{flowapi} daemon user, and seeds @file{/etc/go-flow-api/go-flow-api.env}:
+@code{flowapi} daemon user, and seeds @file{/etc/flow-api/flow-api.env}:
 
 @example
-doas vi /etc/go-flow-api/go-flow-api.env
+doas vi /etc/flow-api/flow-api.env
 doas rcctl enable go_flow_api
 doas rcctl start go_flow_api
 doas rcctl check go_flow_api
 @end example
 
 @section macOS (@code{launchd})
-Configure @file{/opt/flow-api/etc/go-flow-api.env} (@code{chmod 0600}), copy
-@file{/opt/flow-api/share/services/launchd/com.etlmadness.go-flow-api.plist}
+Configure @file{/opt/flow-api/etc/flow-api.env} (@code{chmod 0600}), copy
+@file{/opt/flow-api/share/services/launchd/com.etlmadness.flow-api.plist}
 into @file{/Library/LaunchDaemons/}, and run:
 
 @example
-sudo launchctl bootstrap system /Library/LaunchDaemons/com.etlmadness.go-flow-api.plist
-sudo launchctl kickstart -k system/com.etlmadness.go-flow-api
+sudo launchctl bootstrap system /Library/LaunchDaemons/com.etlmadness.flow-api.plist
+sudo launchctl kickstart -k system/com.etlmadness.flow-api
 @end example
 
 @section Windows (Native SCM Windows Service)
-@file{go-flowAPI.exe} natively supports the Windows Service Control Manager.
+@file{FlowAPI.exe} natively supports the Windows Service Control Manager.
 Run the bundled PowerShell installer in an elevated Administrator shell:
 
 @example
-& "C:\Program Files\ETL Madness\Flow API\share\services\windows\Install-GoFlowAPIService.ps1" -Start
+& "C:\Program Files\ETL Madness\Flow API\share\services\windows\Install-FlowAPIService.ps1" -Start
 @end example
 
 Pass @code{-Credential (Get-Credential "DOMAIN\svc_flowapi")} or
