@@ -1,21 +1,21 @@
 #!/bin/sh
 ### BEGIN INIT INFO
-# Provides:          go-flow-api
+# Provides:          flow-api
 # Required-Start:    $network $remote_fs $syslog
 # Required-Stop:     $network $remote_fs $syslog
 # Default-Start:     2 3 4 5
 # Default-Stop:      0 1 6
-# Short-Description: ETL Madness go-flowAPI REST & Execution Service
-# Description:       Starts and stops the ETL Madness go-flowAPI daemon (/opt/flow-api/bin/go-flowAPI).
+# Short-Description: ETL Madness FlowAPI REST & Execution Service
+# Description:       Starts and stops the ETL Madness FlowAPI daemon (/opt/flow-api/bin/FlowAPI).
 ### END INIT INFO
 
 set -u
 
-NAME="go-flow-api"
-DAEMON="/opt/flow-api/bin/go-flowAPI"
+NAME="flow-api"
+DAEMON="/opt/flow-api/bin/FlowAPI"
 DAEMON_USER="${GO_FLOW_API_USER:-flowapi}"
-ENV_FILE="${GO_FLOW_API_ENV_FILE:-/etc/go-flow-api/go-flow-api.env}"
-WORKDIR="${GO_FLOW_API_WORKDIR:-/var/lib/go-flow-api}"
+ENV_FILE="${GO_FLOW_API_ENV_FILE:-/etc/flow-api/flow-api.env}"
+WORKDIR="${GO_FLOW_API_WORKDIR:-/var/lib/flow-api}"
 PIDFILE="/var/run/${NAME}.pid"
 LOGDIR="/var/log/${NAME}"
 LOGFILE="${LOGDIR}/${NAME}.log"

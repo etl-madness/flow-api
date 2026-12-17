@@ -1,9 +1,9 @@
 #!/bin/sh
-# Builds a macOS Installer (.pkg) package for ETL Madness go-flowAPI.
-# Installs binary (go-flowAPI), man pages, GNU Info manual, SQL schema DDL,
-# reference guides, LaunchDaemon plist, and go-flow-api.env.example under /opt/flow-api,
-# plus path_helper drop-ins in /private/etc/paths.d/go-flow-api and
-# /private/etc/manpaths.d/go-flow-api.
+# Builds a macOS Installer (.pkg) package for ETL Madness FlowAPI.
+# Installs binary (FlowAPI), man pages, GNU Info manual, SQL schema DDL,
+# reference guides, LaunchDaemon plist, and flow-api.env.example under /opt/flow-api,
+# plus path_helper drop-ins in /private/etc/paths.d/flow-api and
+# /private/etc/manpaths.d/flow-api.
 # Supports GOARCH=arm64, GOARCH=amd64, or GOARCH=universal (via lipo).
 
 set -eu
@@ -47,7 +47,7 @@ WORK_DIR="${BUILD_ROOT}/macos-${PKG_ARCH}"
 PAYLOAD_DIR="${WORK_DIR}/payload"
 PKG_SCRIPTS_DIR="${WORK_DIR}/scripts"
 DOC_TMP="${WORK_DIR}/docs"
-COMPONENT_PKG="${WORK_DIR}/go-flow-api-component.pkg"
+COMPONENT_PKG="${WORK_DIR}/flow-api-component.pkg"
 DIST_XML="${WORK_DIR}/Distribution.xml"
 OUT_PKG="${DIST_DIR}/${PKG_NAME}-${FLOW_VERSION}-darwin-${PKG_ARCH}.pkg"
 
@@ -72,10 +72,10 @@ if [ "$GOARCH_TARGET" = "universal" ]; then
     compile_flow_api_binary "darwin" "amd64" "${WORK_DIR}/bin-amd64"
     compile_flow_api_binary "darwin" "arm64" "${WORK_DIR}/bin-arm64"
     lipo -create \
-        "${WORK_DIR}/bin-amd64/go-flowAPI" \
-        "${WORK_DIR}/bin-arm64/go-flowAPI" \
-        -output "${PAYLOAD_DIR}/opt/flow-api/bin/go-flowAPI"
-    chmod 0755 "${PAYLOAD_DIR}/opt/flow-api/bin/go-flowAPI"
+        "${WORK_DIR}/bin-amd64/FlowAPI" \
+        "${WORK_DIR}/bin-arm64/FlowAPI" \
+        -output "${PAYLOAD_DIR}/opt/flow-api/bin/FlowAPI"
+    chmod 0755 "${PAYLOAD_DIR}/opt/flow-api/bin/FlowAPI"
 else
     compile_flow_api_binary "darwin" "$GOARCH_TARGET" "${PAYLOAD_DIR}/opt/flow-api/bin"
 fi
@@ -84,7 +84,7 @@ stage_compressed_docs "$DOC_TMP"
 
 cp "${DOC_TMP}/man1/"*.1.gz "${PAYLOAD_DIR}/opt/flow-api/share/man/man1/"
 cp "${DOC_TMP}/man5/"*.5.gz "${PAYLOAD_DIR}/opt/flow-api/share/man/man5/"
-cp "${DOC_TMP}/info/go-flow-api.info.gz" "${PAYLOAD_DIR}/opt/flow-api/share/info/go-flow-api.info.gz"
+cp "${DOC_TMP}/info/flow-api.info.gz" "${PAYLOAD_DIR}/opt/flow-api/share/info/flow-api.info.gz"
 cp "${DOC_TMP}/info/dir" "${PAYLOAD_DIR}/opt/flow-api/share/info/dir"
 
 cp "${REPO_ROOT}/docker/init/sqlite-init.sql" "${PAYLOAD_DIR}/opt/flow-api/share/sql/sqlite-init.sql"
@@ -97,26 +97,26 @@ cp "${REPO_ROOT}/docs/API_ENDPOINTS_REFERENCE.md" "${PAYLOAD_DIR}/opt/flow-api/s
 cp "${REPO_ROOT}/docs/AD_KERBEROS_SIDECAR_GUIDE.md" "${PAYLOAD_DIR}/opt/flow-api/share/doc/AD_KERBEROS_SIDECAR_GUIDE.md"
 cp "${REPO_ROOT}/docs/AUTHENTICATION_ARCHITECTURE.md" "${PAYLOAD_DIR}/opt/flow-api/share/doc/AUTHENTICATION_ARCHITECTURE.md"
 
-cp "${PACKAGING_DIR}/services/launchd/com.etlmadness.go-flow-api.plist" \
-    "${PAYLOAD_DIR}/opt/flow-api/share/services/launchd/com.etlmadness.go-flow-api.plist"
-cp "${PACKAGING_DIR}/services/kerberos/go-flow-api-krb5-refresh.sh" \
-    "${PAYLOAD_DIR}/opt/flow-api/share/services/kerberos/go-flow-api-krb5-refresh.sh"
-chmod 0755 "${PAYLOAD_DIR}/opt/flow-api/share/services/kerberos/go-flow-api-krb5-refresh.sh"
-sed 's|/var/lib/go-flow-api|/var/db/go-flow-api|g' \
-    "${PACKAGING_DIR}/etc/go-flow-api/go-flow-api.env" > "${PAYLOAD_DIR}/opt/flow-api/etc/go-flow-api.env.example"
+cp "${PACKAGING_DIR}/services/launchd/com.etlmadness.flow-api.plist" \
+    "${PAYLOAD_DIR}/opt/flow-api/share/services/launchd/com.etlmadness.flow-api.plist"
+cp "${PACKAGING_DIR}/services/kerberos/flow-api-krb5-refresh.sh" \
+    "${PAYLOAD_DIR}/opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh"
+chmod 0755 "${PAYLOAD_DIR}/opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh"
+sed 's|/var/lib/flow-api|/var/db/flow-api|g' \
+    "${PACKAGING_DIR}/etc/flow-api/flow-api.env" > "${PAYLOAD_DIR}/opt/flow-api/etc/flow-api.env.example"
 
 cp "${REPO_ROOT}/LICENSE" "${PAYLOAD_DIR}/opt/flow-api/share/licenses/LICENSE"
 
-printf '/opt/flow-api/bin\n' > "${PAYLOAD_DIR}/private/etc/paths.d/go-flow-api"
-printf '/opt/flow-api/share/man\n' > "${PAYLOAD_DIR}/private/etc/manpaths.d/go-flow-api"
+printf '/opt/flow-api/bin\n' > "${PAYLOAD_DIR}/private/etc/paths.d/flow-api"
+printf '/opt/flow-api/share/man\n' > "${PAYLOAD_DIR}/private/etc/manpaths.d/flow-api"
 
 cat > "${PKG_SCRIPTS_DIR}/postinstall" <<'EOF'
 #!/bin/sh
-mkdir -p /var/db/go-flow-api /var/log/go-flow-api
-chmod 0750 /var/db/go-flow-api /var/log/go-flow-api
-if [ ! -f /opt/flow-api/etc/go-flow-api.env ] && [ -f /opt/flow-api/etc/go-flow-api.env.example ]; then
-    cp /opt/flow-api/etc/go-flow-api.env.example /opt/flow-api/etc/go-flow-api.env
-    chmod 0600 /opt/flow-api/etc/go-flow-api.env
+mkdir -p /var/db/flow-api /var/log/flow-api
+chmod 0750 /var/db/flow-api /var/log/flow-api
+if [ ! -f /opt/flow-api/etc/flow-api.env ] && [ -f /opt/flow-api/etc/flow-api.env.example ]; then
+    cp /opt/flow-api/etc/flow-api.env.example /opt/flow-api/etc/flow-api.env
+    chmod 0600 /opt/flow-api/etc/flow-api.env
 fi
 exit 0
 EOF
@@ -125,15 +125,15 @@ chmod 0755 "${PKG_SCRIPTS_DIR}/postinstall"
 chmod 0644 \
     "${PAYLOAD_DIR}/opt/flow-api/share/man/man1/"*.1.gz \
     "${PAYLOAD_DIR}/opt/flow-api/share/man/man5/"*.5.gz \
-    "${PAYLOAD_DIR}/opt/flow-api/share/info/go-flow-api.info.gz" \
+    "${PAYLOAD_DIR}/opt/flow-api/share/info/flow-api.info.gz" \
     "${PAYLOAD_DIR}/opt/flow-api/share/info/dir" \
     "${PAYLOAD_DIR}/opt/flow-api/share/sql/"*.sql \
     "${PAYLOAD_DIR}/opt/flow-api/share/doc/"*.md \
-    "${PAYLOAD_DIR}/opt/flow-api/share/services/launchd/com.etlmadness.go-flow-api.plist" \
-    "${PAYLOAD_DIR}/opt/flow-api/etc/go-flow-api.env.example" \
+    "${PAYLOAD_DIR}/opt/flow-api/share/services/launchd/com.etlmadness.flow-api.plist" \
+    "${PAYLOAD_DIR}/opt/flow-api/etc/flow-api.env.example" \
     "${PAYLOAD_DIR}/opt/flow-api/share/licenses/LICENSE" \
-    "${PAYLOAD_DIR}/private/etc/paths.d/go-flow-api" \
-    "${PAYLOAD_DIR}/private/etc/manpaths.d/go-flow-api"
+    "${PAYLOAD_DIR}/private/etc/paths.d/flow-api" \
+    "${PAYLOAD_DIR}/private/etc/manpaths.d/flow-api"
 
 sed \
     -e "s/__VERSION__/${FLOW_VERSION}/g" \
@@ -144,7 +144,7 @@ log_info "Building macOS component package..."
 pkgbuild \
     --root "$PAYLOAD_DIR" \
     --scripts "$PKG_SCRIPTS_DIR" \
-    --identifier "com.etlmadness.go-flow-api" \
+    --identifier "com.etlmadness.flow-api" \
     --version "$FLOW_VERSION" \
     --install-location "/" \
     "$COMPONENT_PKG"

@@ -1,14 +1,14 @@
 <#
 .SYNOPSIS
     Builds Windows WinGet-compatible packages (.zip portable archive and scoped .msi installers)
-    and generates validated WinGet 1.6.0 multi-file YAML manifests for ETLMadness.GoFlowAPI.
+    and generates validated WinGet 1.6.0 multi-file YAML manifests for ETLMadness.FlowAPI.
 
 .DESCRIPTION
-    Compiles go-flowAPI.exe (with native Windows SCM service support), bundles SQL initialization
+    Compiles FlowAPI.exe (with native Windows SCM service support), bundles SQL initialization
     DDL scripts, reference guides, and PowerShell Windows Service setup scripts, builds:
-      1. go-flow-api-<version>-windows-<arch>.zip (WinGet NestedInstallerType: portable)
+      1. flow-api-<version>-windows-<arch>.zip (WinGet NestedInstallerType: portable)
       2. Machine and current-user .msi installers (WiX v4/v5/v6 'wix' or WiX v3 'candle/light')
-    and generates WinGet manifests in packaging/dist/winget/e/ETLMadness/GoFlowAPI/<version>/.
+    and generates WinGet manifests in packaging/dist/winget/e/ETLMadness/FlowAPI/<version>/.
 
 .EXAMPLE
     .\packaging\scripts\Build-Windows.ps1
@@ -59,7 +59,8 @@ if ([string]::IsNullOrWhiteSpace($Version)) {
         if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace($rawTag)) {
             $Version = $rawTag
         }
-    } catch {
+    }
+    catch {
         throw "Cannot determine version from Git. Specify -Version or set VERSION. $($_.Exception.Message)"
     }
 }
@@ -74,7 +75,7 @@ if ([string]::IsNullOrWhiteSpace($Version)) {
 }
 
 if ([string]::IsNullOrWhiteSpace($ReleaseBaseUrl)) {
-    $ReleaseBaseUrl = "https://github.com/etl-madness/go-flowAPI/releases/download/v$Version"
+    $ReleaseBaseUrl = "https://github.com/etl-madness/FlowAPI/releases/download/v$Version"
 }
 $ReleaseBaseUrl = $ReleaseBaseUrl.TrimEnd('/')
 
@@ -102,7 +103,7 @@ function Get-DeterministicProductCode {
     param([string]$Ver, [string]$GoArch, [string]$Scope)
     $sha = [System.Security.Cryptography.SHA256]::Create()
     try {
-        $seed = "ETLMadness.GoFlowAPI.MSI:$Ver`:$GoArch"
+        $seed = "ETLMadness.FlowAPI.MSI:$Ver`:$GoArch"
         if ($Scope -eq "user") { $seed += ":user" }
         $bytes = [System.Text.Encoding]::UTF8.GetBytes($seed)
         $hash = $sha.ComputeHash($bytes)
@@ -111,9 +112,10 @@ function Get-DeterministicProductCode {
         # RFC 4122 version 5 variant bits
         $guidBytes[7] = ($guidBytes[7] -band 0x0F) -bor 0x50
         $guidBytes[8] = ($guidBytes[8] -band 0x3F) -bor 0x80
-        $g = New-Object System.Guid (,$guidBytes)
+        $g = New-Object System.Guid (, $guidBytes)
         return "{$($g.ToString().ToUpperInvariant())}"
-    } finally {
+    }
+    finally {
         $sha.Dispose()
     }
 }
@@ -148,7 +150,7 @@ function Stage-WindowsPayload {
 
     New-Item -ItemType Directory -Path $binDir, $docsDir, $sqlDir, $winSvcDir, $man1Dir, $man5Dir -Force | Out-Null
 
-    Write-Host "[INFO] Compiling go-flowAPI.exe for windows/$GoArch..."
+    Write-Host "[INFO] Compiling FlowAPI.exe for windows/$GoArch..."
     Push-Location $RepoRoot
     try {
         $env:CGO_ENABLED = "0"
@@ -159,16 +161,17 @@ function Stage-WindowsPayload {
         if (-not [string]::IsNullOrWhiteSpace($env:FLOW_EXTRA_LDFLAGS)) {
             $ldflags = "$ldflags $(Get-FlowExtraLinkerFlags $env:FLOW_EXTRA_LDFLAGS)"
         }
-        go build -trimpath -ldflags="$ldflags" -o (Join-Path $binDir "go-flowAPI.exe") .
-        if ($LASTEXITCODE -ne 0) { throw "go build failed for go-flowAPI.exe (windows/$GoArch)" }
-    } finally {
+        go build -trimpath -ldflags="$ldflags" -o (Join-Path $binDir "FlowAPI.exe") .
+        if ($LASTEXITCODE -ne 0) { throw "go build failed for FlowAPI.exe (windows/$GoArch)" }
+    }
+    finally {
         Remove-Item Env:\CGO_ENABLED -ErrorAction SilentlyContinue
         Remove-Item Env:\GOOS -ErrorAction SilentlyContinue
         Remove-Item Env:\GOARCH -ErrorAction SilentlyContinue
         Pop-Location
     }
 
-    Invoke-AuthenticodeSign (Join-Path $binDir "go-flowAPI.exe")
+    Invoke-AuthenticodeSign (Join-Path $binDir "FlowAPI.exe")
 
     Copy-Item -Force (Join-Path $RepoRoot "SCHEMA.md") (Join-Path $docsDir "SCHEMA.md")
     Copy-Item -Force (Join-Path $RepoRoot "BOOTSTRAP.md") (Join-Path $docsDir "BOOTSTRAP.md")
@@ -180,16 +183,16 @@ function Stage-WindowsPayload {
     Copy-Item -Force (Join-Path $RepoRoot "docker\init\postgres-init.sql") (Join-Path $sqlDir "postgres-init.sql")
     Copy-Item -Force (Join-Path $RepoRoot "docker\init\sqlserver-init.sql") (Join-Path $sqlDir "sqlserver-init.sql")
 
-    Copy-Item -Force (Join-Path $PackagingDir "services\windows\Install-GoFlowAPIService.ps1") (Join-Path $winSvcDir "Install-GoFlowAPIService.ps1")
-    Copy-Item -Force (Join-Path $PackagingDir "services\windows\Uninstall-GoFlowAPIService.ps1") (Join-Path $winSvcDir "Uninstall-GoFlowAPIService.ps1")
+    Copy-Item -Force (Join-Path $PackagingDir "services\windows\Install-FlowAPIService.ps1") (Join-Path $winSvcDir "Install-FlowAPIService.ps1")
+    Copy-Item -Force (Join-Path $PackagingDir "services\windows\Uninstall-FlowAPIService.ps1") (Join-Path $winSvcDir "Uninstall-FlowAPIService.ps1")
 
-    $envTemplate = [System.IO.File]::ReadAllText((Join-Path $PackagingDir "etc\go-flow-api\go-flow-api.env"))
-    $winEnvTemplate = $envTemplate -replace 'sqlite:///var/lib/go-flow-api/flow_api\.db', 'sqlite://C:/ProgramData/ETL Madness/Flow API/data/flow_api.db'
+    $envTemplate = [System.IO.File]::ReadAllText((Join-Path $PackagingDir "etc\flow-api\flow-api.env"))
+    $winEnvTemplate = $envTemplate -replace 'sqlite:///var/lib/flow-api/flow_api\.db', 'sqlite://C:/ProgramData/ETL Madness/Flow API/data/flow_api.db'
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-    [System.IO.File]::WriteAllText((Join-Path $winSvcDir "go-flow-api.env.example"), $winEnvTemplate, $utf8NoBom)
+    [System.IO.File]::WriteAllText((Join-Path $winSvcDir "flow-api.env.example"), $winEnvTemplate, $utf8NoBom)
 
-    Copy-Item -Force (Join-Path $PackagingDir "man\man1\go-flowAPI.1") (Join-Path $man1Dir "go-flowAPI.1")
-    Copy-Item -Force (Join-Path $PackagingDir "man\man5\go-flow-api.env.5") (Join-Path $man5Dir "go-flow-api.env.5")
+    Copy-Item -Force (Join-Path $PackagingDir "man\man1\FlowAPI.1") (Join-Path $man1Dir "FlowAPI.1")
+    Copy-Item -Force (Join-Path $PackagingDir "man\man5\flow-api.env.5") (Join-Path $man5Dir "flow-api.env.5")
     Copy-Item -Force (Join-Path $RepoRoot "LICENSE") (Join-Path $StageDir "LICENSE.txt")
 }
 
@@ -213,10 +216,12 @@ function Build-PortableZip {
                     [System.IO.Compression.CompressionLevel]::Optimal
                 ) | Out-Null
             }
-        } finally {
+        }
+        finally {
             $archive.Dispose()
         }
-    } finally {
+    }
+    finally {
         $zipStream.Dispose()
     }
 }
@@ -238,7 +243,7 @@ function Build-WindowsMsi {
     if ($wixCmd) {
         $wixExe = if ($wixCmd.PSObject.Properties['Source']) { $wixCmd.Source } else { $wixCmd.FullName }
         Write-Host "[INFO] Building MSI with WiX Toolset ($wixExe) for $wixArch..."
-        $wxsPath = Join-Path $PackagingDir "windows\go-flow-api.wxs"
+        $wxsPath = Join-Path $PackagingDir "windows\flow-api.wxs"
         $scopeArgs = if ($Scope -eq "user") { @("-d", "UserInstall=1") } else { @() }
         & $wixExe build $wxsPath `
             -arch $wixArch `
@@ -251,10 +256,11 @@ function Build-WindowsMsi {
         }
         Invoke-AuthenticodeSign $OutMsi
         return $true
-    } elseif ($candleCmd -and $lightCmd) {
+    }
+    elseif ($candleCmd -and $lightCmd) {
         Write-Host "[INFO] Building MSI with WiX v3 (candle/light) for $wixArch..."
-        $wxs3Path = Join-Path $PackagingDir "windows\go-flow-api-wix3.wxs"
-        $wixObj = Join-Path (Split-Path -Parent $StageDir) "go-flow-api.wixobj"
+        $wxs3Path = Join-Path $PackagingDir "windows\flow-api-wix3.wxs"
+        $wixObj = Join-Path (Split-Path -Parent $StageDir) "flow-api.wixobj"
         $scopeArgs = @()
         if ($Scope -eq "user") { $scopeArgs += "-dUserInstall=1" }
         & $candleCmd.Source -nologo -arch $wixArch `
@@ -268,7 +274,8 @@ function Build-WindowsMsi {
         if ($LASTEXITCODE -ne 0) { throw "light.exe failed" }
         Invoke-AuthenticodeSign $OutMsi
         return $true
-    } else {
+    }
+    else {
         $msg = "WiX Toolset not found. Install WiX via 'dotnet tool install --global wix' or WiX v3 candle/light to build .msi installers. wixl cannot build the required scoped PATH and registry entries."
         if ($Format -eq "msi" -or $RequireMsi) {
             throw $msg
@@ -295,7 +302,7 @@ foreach ($goArch in $archList) {
     Stage-WindowsPayload -GoArch $goArch -StageDir $stageDir
 
     if ($Format -in @("all", "zip")) {
-        $zipName = "go-flow-api-$ArtifactVersion-windows-$goArch.zip"
+        $zipName = "flow-api-$ArtifactVersion-windows-$goArch.zip"
         $zipPath = Join-Path $DistDir $zipName
         Build-PortableZip -StageDir $stageDir -OutZip $zipPath
         $zipSha256 = (Get-FileHash -Algorithm SHA256 -Path $zipPath).Hash.ToUpperInvariant()
@@ -305,8 +312,8 @@ foreach ($goArch in $archList) {
     InstallerType: zip
     NestedInstallerType: portable
     NestedInstallerFiles:
-      - RelativeFilePath: bin\go-flowAPI.exe
-        PortableCommandAlias: go-flowAPI
+      - RelativeFilePath: bin\FlowAPI.exe
+        PortableCommandAlias: FlowAPI
     InstallerUrl: $ReleaseBaseUrl/$zipName
     InstallerSha256: $zipSha256
 "@
@@ -318,7 +325,7 @@ foreach ($goArch in $archList) {
             $suffix = if ($scope -eq "user") { "-user" } else { "" }
             $scopeUpgradeCode = if ($scope -eq "user") { $UserUpgradeCode } else { $UpgradeCode }
             $displayName = if ($scope -eq "user") { "ETL Madness Flow API (Current User)" } else { "ETL Madness Flow API" }
-            $msiName = "go-flow-api-$ArtifactVersion-windows-$goArch$suffix.msi"
+            $msiName = "flow-api-$ArtifactVersion-windows-$goArch$suffix.msi"
             $msiPath = Join-Path $DistDir $msiName
             $productCode = Get-DeterministicProductCode -Ver $Version -GoArch $goArch -Scope $scope
             $msiBuilt = Build-WindowsMsi -GoArch $goArch -StageDir $stageDir -OutMsi $msiPath -ProductCode $productCode -Scope $scope
@@ -348,13 +355,13 @@ if ($installerEntries.Count -eq 0) {
     throw "No Windows installer artifacts were produced."
 }
 
-$wingetManifestDir = Join-Path $DistDir "winget\e\ETLMadness\GoFlowAPI\$Version"
+$wingetManifestDir = Join-Path $DistDir "winget\e\ETLMadness\FlowAPI\$Version"
 New-Item -ItemType Directory -Path $wingetManifestDir -Force | Out-Null
 
 $versionYaml = @"
 # yaml-language-server: `$schema=https://aka.ms/winget-manifest.version.1.6.0.schema.json
 
-PackageIdentifier: ETLMadness.GoFlowAPI
+PackageIdentifier: ETLMadness.FlowAPI
 PackageVersion: $Version
 DefaultLocale: en-US
 ManifestType: version
@@ -364,24 +371,24 @@ ManifestVersion: 1.6.0
 $localeYaml = @"
 # yaml-language-server: `$schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
 
-PackageIdentifier: ETLMadness.GoFlowAPI
+PackageIdentifier: ETLMadness.FlowAPI
 PackageVersion: $Version
 PackageLocale: en-US
 Publisher: ETL Madness
 PublisherUrl: https://github.com/etl-madness
-PublisherSupportUrl: https://github.com/etl-madness/go-flowAPI/issues
+PublisherSupportUrl: https://github.com/etl-madness/FlowAPI/issues
 PackageName: ETL Madness Flow API
-PackageUrl: https://github.com/etl-madness/go-flowAPI
+PackageUrl: https://github.com/etl-madness/FlowAPI
 License: MIT
-LicenseUrl: https://github.com/etl-madness/go-flowAPI/blob/main/LICENSE
-ShortDescription: Centralized REST API, artifact repository, SSE execution gateway, and telemetry daemon for Flow.
+LicenseUrl: https://github.com/etl-madness/FlowAPI/blob/main/LICENSE
+ShortDescription: Centralized REST API, artifact repository, SSE execution gateway, and telemetry daemon for flowcore.
 Description: >-
-  ETL Madness Flow API (go-flowAPI) is a pure-Go REST API and native Windows Service
+  ETL Madness Flow API (FlowAPI) is a pure-Go REST API and native Windows Service
   for managing Flow database artifacts (pipelines, options, configs), executing and
   validating pipelines with live Server-Sent Events (SSE) streaming, performing
   cryptographic operations, and recording audit and execution telemetry across SQL Server,
   PostgreSQL, MySQL/MariaDB, SQLite, and Oracle.
-Moniker: go-flow-api
+Moniker: flow-api
 Tags:
   - api
   - daemon
@@ -402,10 +409,10 @@ $joinedInstallers = ($installerEntries -join "`n")
 $installerYaml = @"
 # yaml-language-server: `$schema=https://aka.ms/winget-manifest.installer.1.6.0.schema.json
 
-PackageIdentifier: ETLMadness.GoFlowAPI
+PackageIdentifier: ETLMadness.FlowAPI
 PackageVersion: $Version
 Commands:
-  - go-flowAPI
+  - FlowAPI
 Installers:
 $joinedInstallers
 ManifestType: installer
@@ -413,9 +420,9 @@ ManifestVersion: 1.6.0
 "@
 
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-[System.IO.File]::WriteAllText((Join-Path $wingetManifestDir "ETLMadness.GoFlowAPI.yaml"), ($versionYaml -replace "`r`n", "`n") + "`n", $utf8NoBom)
-[System.IO.File]::WriteAllText((Join-Path $wingetManifestDir "ETLMadness.GoFlowAPI.locale.en-US.yaml"), ($localeYaml -replace "`r`n", "`n") + "`n", $utf8NoBom)
-[System.IO.File]::WriteAllText((Join-Path $wingetManifestDir "ETLMadness.GoFlowAPI.installer.yaml"), ($installerYaml -replace "`r`n", "`n") + "`n", $utf8NoBom)
+[System.IO.File]::WriteAllText((Join-Path $wingetManifestDir "ETLMadness.FlowAPI.yaml"), ($versionYaml -replace "`r`n", "`n") + "`n", $utf8NoBom)
+[System.IO.File]::WriteAllText((Join-Path $wingetManifestDir "ETLMadness.FlowAPI.locale.en-US.yaml"), ($localeYaml -replace "`r`n", "`n") + "`n", $utf8NoBom)
+[System.IO.File]::WriteAllText((Join-Path $wingetManifestDir "ETLMadness.FlowAPI.installer.yaml"), ($installerYaml -replace "`r`n", "`n") + "`n", $utf8NoBom)
 
 Write-Host "[INFO] Generated WinGet manifests in: $wingetManifestDir"
 

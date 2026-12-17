@@ -1,6 +1,6 @@
 #!/bin/ksh
 #
-# OpenBSD rc.d(8) daemon script for ETL Madness go-flowAPI.
+# OpenBSD rc.d(8) daemon script for ETL Madness FlowAPI.
 # Installed at /etc/rc.d/go_flow_api
 #
 # Enable and start on OpenBSD using rcctl(8):
@@ -9,11 +9,11 @@
 #   doas rcctl check go_flow_api
 #
 # Optional flags override via rcctl:
-#   doas rcctl set go_flow_api flags "-env-file /etc/go-flow-api/go-flow-api.env -log-file /var/log/go-flow-api/go-flow-api.log"
+#   doas rcctl set go_flow_api flags "-env-file /etc/flow-api/flow-api.env -log-file /var/log/flow-api/flow-api.log"
 
-daemon="/opt/flow-api/bin/go-flowAPI"
+daemon="/opt/flow-api/bin/FlowAPI"
 daemon_user="flowapi"
-daemon_flags="-env-file /etc/go-flow-api/go-flow-api.env -log-file /var/log/go-flow-api/go-flow-api.log"
+daemon_flags="-env-file /etc/flow-api/flow-api.env -log-file /var/log/flow-api/flow-api.log"
 
 . /etc/rc.d/rc.subr
 
@@ -22,15 +22,15 @@ rc_bg=YES
 rc_reload=NO
 
 rc_pre() {
-    export HOME="/var/db/go-flow-api"
-    export FLOW_API_DATA_DIR="${FLOW_API_DATA_DIR:-/var/db/go-flow-api/jobs}"
+    export HOME="/var/db/flow-api"
+    export FLOW_API_DATA_DIR="${FLOW_API_DATA_DIR:-/var/db/flow-api/jobs}"
     export DOTNET_SKIP_FIRST_TIME_EXPERIENCE="1"
     export DOTNET_NOLOGO="1"
     export DOTNET_CLI_TELEMETRY_OPTOUT="1"
     export PATH="${PATH:-/sbin:/bin:/usr/sbin:/usr/bin}:/usr/local/bin:/opt/dotnet-tools:/opt/flow-api/bin"
-    install -d -o "${daemon_user}" -g "${daemon_user}" -m 0750 /var/db/go-flow-api /var/db/go-flow-api/jobs /var/log/go-flow-api
-    if [ ! -f /var/log/go-flow-api/go-flow-api.log ]; then
-        install -o "${daemon_user}" -g "${daemon_user}" -m 0640 /dev/null /var/log/go-flow-api/go-flow-api.log
+    install -d -o "${daemon_user}" -g "${daemon_user}" -m 0750 /var/db/flow-api /var/db/flow-api/jobs /var/log/flow-api
+    if [ ! -f /var/log/flow-api/flow-api.log ]; then
+        install -o "${daemon_user}" -g "${daemon_user}" -m 0640 /dev/null /var/log/flow-api/flow-api.log
     fi
 }
 

@@ -1,9 +1,9 @@
 #!/bin/sh
-# Builds an RPM (.rpm) package for ETL Madness go-flowAPI (RHEL, Fedora, SUSE, openSUSE).
-# Installs binary (go-flowAPI), man pages, GNU Info manual, SQL schema DDL,
+# Builds an RPM (.rpm) package for ETL Madness FlowAPI (RHEL, Fedora, SUSE, openSUSE).
+# Installs binary (FlowAPI), man pages, GNU Info manual, SQL schema DDL,
 # reference guides, and systemd/OpenRC/SysVinit service scripts under /opt/flow-api,
-# plus /usr/lib/systemd/system/go-flow-api.service, /etc/go-flow-api/go-flow-api.env,
-# and /etc/profile.d/go-flow-api.sh.
+# plus /usr/lib/systemd/system/flow-api.service, /etc/flow-api/flow-api.env,
+# and /etc/profile.d/flow-api.sh.
 
 set -eu
 
@@ -62,22 +62,22 @@ cp "${REPO_ROOT}/docs/API_ENDPOINTS_REFERENCE.md" "${STAGE_SRC}/guides/API_ENDPO
 cp "${REPO_ROOT}/docs/AD_KERBEROS_SIDECAR_GUIDE.md" "${STAGE_SRC}/guides/AD_KERBEROS_SIDECAR_GUIDE.md"
 cp "${REPO_ROOT}/docs/AUTHENTICATION_ARCHITECTURE.md" "${STAGE_SRC}/guides/AUTHENTICATION_ARCHITECTURE.md"
 
-cp "${PACKAGING_DIR}/services/systemd/go-flow-api.service" "${STAGE_SRC}/services/systemd/go-flow-api.service"
-cp "${PACKAGING_DIR}/services/openrc/go-flow-api" "${STAGE_SRC}/services/openrc/go-flow-api"
-cp "${PACKAGING_DIR}/services/sysvinit/go-flow-api" "${STAGE_SRC}/services/sysvinit/go-flow-api"
-cp "${PACKAGING_DIR}/services/kerberos/go-flow-api-krb5-refresh.sh" "${STAGE_SRC}/services/kerberos/go-flow-api-krb5-refresh.sh"
+cp "${PACKAGING_DIR}/services/systemd/flow-api.service" "${STAGE_SRC}/services/systemd/flow-api.service"
+cp "${PACKAGING_DIR}/services/openrc/flow-api" "${STAGE_SRC}/services/openrc/flow-api"
+cp "${PACKAGING_DIR}/services/sysvinit/flow-api" "${STAGE_SRC}/services/sysvinit/flow-api"
+cp "${PACKAGING_DIR}/services/kerberos/flow-api-krb5-refresh.sh" "${STAGE_SRC}/services/kerberos/flow-api-krb5-refresh.sh"
 
 cp "${REPO_ROOT}/LICENSE" "${STAGE_SRC}/LICENSE"
-cp "${PACKAGING_DIR}/etc/profile.d/go-flow-api.sh" "${STAGE_SRC}/profile.d/go-flow-api.sh"
-cp "${PACKAGING_DIR}/etc/go-flow-api/go-flow-api.env" "${STAGE_SRC}/etc-env/go-flow-api.env"
+cp "${PACKAGING_DIR}/etc/profile.d/flow-api.sh" "${STAGE_SRC}/profile.d/flow-api.sh"
+cp "${PACKAGING_DIR}/etc/flow-api/flow-api.env" "${STAGE_SRC}/etc-env/flow-api.env"
 
 if command -v rpmbuild >/dev/null 2>&1; then
-    TARBALL="${TOP_DIR}/SOURCES/go-flow-api-${RPM_VERSION}-staged.tar.gz"
+    TARBALL="${TOP_DIR}/SOURCES/flow-api-${RPM_VERSION}-staged.tar.gz"
     (
         cd "$STAGE_SRC"
         tar -czf "$TARBALL" bin doc sql guides services profile.d etc-env LICENSE
     )
-    cp "${PACKAGING_DIR}/rpm/go-flow-api.spec" "${TOP_DIR}/SPECS/go-flow-api.spec"
+    cp "${PACKAGING_DIR}/rpm/flow-api.spec" "${TOP_DIR}/SPECS/flow-api.spec"
 
     log_info "Building .rpm package with rpmbuild (${RPM_ARCH})..."
     rpmbuild -bb \
@@ -85,7 +85,7 @@ if command -v rpmbuild >/dev/null 2>&1; then
         --define "_topdir ${TOP_DIR}" \
         --define "_flow_version ${RPM_VERSION}" \
         --define "_flow_release ${FLOW_RELEASE}" \
-        "${TOP_DIR}/SPECS/go-flow-api.spec"
+        "${TOP_DIR}/SPECS/flow-api.spec"
 
     BUILT_RPM=$(find "${TOP_DIR}/RPMS" -name '*.rpm' -type f | head -n 1)
     if [ -z "$BUILT_RPM" ]; then

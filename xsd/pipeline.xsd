@@ -25,7 +25,7 @@
                 <xs:element name="preflight" type="PipelineNodesType" minOccurs="0" maxOccurs="1">
                     <xs:annotation>
                         <xs:documentation>Preflight execution block containing validation and
-                            initialization tasks run prior to the main flow.</xs:documentation>
+                            initialization tasks run prior to the main flowcore.</xs:documentation>
                     </xs:annotation>
                 </xs:element>
                 <xs:element name="flow" type="PipelineNodesType" minOccurs="0" maxOccurs="1">

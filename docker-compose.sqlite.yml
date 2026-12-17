@@ -3,14 +3,14 @@
 #   docker compose -f docker-compose.sqlite.yml up -d --build
 
 services:
-  go-flow-api:
+  flow-api:
     build:
       context: .
       dockerfile: Dockerfile
       args:
         FLOW_EXTRA_LDFLAGS: "${FLOW_EXTRA_LDFLAGS:-}"
-    image: go-flow-api:latest
-    container_name: go-flow-api-sqlite
+    image: flow-api:latest
+    container_name: flow-api-sqlite
     restart: unless-stopped
     ports:
       - "${FLOW_API_HOST_PORT:-5180}:5180"

@@ -16,26 +16,26 @@ case "${1:-}" in
             [ -x "$NOLOGIN_SHELL" ] || NOLOGIN_SHELL="/sbin/nologin"
             [ -x "$NOLOGIN_SHELL" ] || NOLOGIN_SHELL="/bin/false"
             if command -v useradd >/dev/null 2>&1; then
-                useradd --system --gid flowapi --home-dir /var/lib/go-flow-api --no-create-home --shell "$NOLOGIN_SHELL" flowapi || true
+                useradd --system --gid flowapi --home-dir /var/lib/flow-api --no-create-home --shell "$NOLOGIN_SHELL" flowapi || true
             elif command -v adduser >/dev/null 2>&1; then
-                adduser --system --ingroup flowapi --home /var/lib/go-flow-api --no-create-home --shell "$NOLOGIN_SHELL" flowapi || true
+                adduser --system --ingroup flowapi --home /var/lib/flow-api --no-create-home --shell "$NOLOGIN_SHELL" flowapi || true
             fi
         fi
 
-        mkdir -p /var/lib/go-flow-api /var/lib/go-flow-api/jobs /var/log/go-flow-api /etc/go-flow-api
+        mkdir -p /var/lib/flow-api /var/lib/flow-api/jobs /var/log/flow-api /etc/flow-api
         if getent passwd flowapi >/dev/null 2>&1; then
-            chown flowapi:flowapi /var/lib/go-flow-api /var/lib/go-flow-api/jobs /var/log/go-flow-api || true
-            chmod 0750 /var/lib/go-flow-api /var/lib/go-flow-api/jobs /var/log/go-flow-api || true
-            if [ -f /etc/go-flow-api/go-flow-api.env ]; then
-                chown root:flowapi /etc/go-flow-api/go-flow-api.env || true
-                chmod 0640 /etc/go-flow-api/go-flow-api.env || true
+            chown flowapi:flowapi /var/lib/flow-api /var/lib/flow-api/jobs /var/log/flow-api || true
+            chmod 0750 /var/lib/flow-api /var/lib/flow-api/jobs /var/log/flow-api || true
+            if [ -f /etc/flow-api/flow-api.env ]; then
+                chown root:flowapi /etc/flow-api/flow-api.env || true
+                chmod 0640 /etc/flow-api/flow-api.env || true
             fi
         fi
 
         if [ -d /run/systemd/system ] && command -v systemctl >/dev/null 2>&1; then
             systemctl daemon-reload >/dev/null 2>&1 || true
-            if [ -n "${2:-}" ] && systemctl is-active --quiet go-flow-api.service >/dev/null 2>&1; then
-                systemctl try-restart go-flow-api.service >/dev/null 2>&1 || true
+            if [ -n "${2:-}" ] && systemctl is-active --quiet flow-api.service >/dev/null 2>&1; then
+                systemctl try-restart flow-api.service >/dev/null 2>&1 || true
             fi
         fi
         ;;

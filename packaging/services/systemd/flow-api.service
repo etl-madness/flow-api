@@ -1,7 +1,7 @@
 [Unit]
-Description=ETL Madness go-flowAPI — Orchestration, Artifact CRUD & Execution REST API
+Description=ETL Madness FlowAPI — Orchestration, Artifact CRUD & Execution REST API
 Documentation=https://etl-madness.github.io/flow-docs/
-Documentation=man:go-flowAPI(1) man:go-flow-api.env(5)
+Documentation=man:FlowAPI(1) man:flow-api.env(5)
 After=network-online.target postgresql.service mariadb.service mysql.service mssql-server.service
 Wants=network-online.target
 
@@ -9,17 +9,17 @@ Wants=network-online.target
 Type=simple
 User=flowapi
 Group=flowapi
-WorkingDirectory=/var/lib/go-flow-api
-StateDirectory=go-flow-api
+WorkingDirectory=/var/lib/flow-api
+StateDirectory=flow-api
 StateDirectoryMode=0750
-Environment="HOME=/var/lib/go-flow-api"
-Environment="FLOW_API_DATA_DIR=/var/lib/go-flow-api/jobs"
+Environment="HOME=/var/lib/flow-api"
+Environment="FLOW_API_DATA_DIR=/var/lib/flow-api/jobs"
 Environment="DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1"
 Environment="DOTNET_NOLOGO=1"
 Environment="DOTNET_CLI_TELEMETRY_OPTOUT=1"
 Environment="PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/dotnet-tools:/opt/flow-api/bin"
-EnvironmentFile=-/etc/go-flow-api/go-flow-api.env
-ExecStart=/opt/flow-api/bin/go-flowAPI -env-file /etc/go-flow-api/go-flow-api.env
+EnvironmentFile=-/etc/flow-api/flow-api.env
+ExecStart=/opt/flow-api/bin/FlowAPI -env-file /etc/flow-api/flow-api.env
 KillSignal=SIGTERM
 TimeoutStopSec=20s
 Restart=on-failure
@@ -31,7 +31,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectHome=true
 ProtectSystem=full
-ReadWritePaths=/var/lib/go-flow-api
+ReadWritePaths=/var/lib/flow-api
 
 [Install]
 WantedBy=multi-user.target

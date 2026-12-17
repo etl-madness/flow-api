@@ -1,6 +1,6 @@
 #!/bin/sh
 # Host-side Active Directory Kerberos TGT & Nested AD Group refresh helper
-# for running go-flowAPI outside Docker on Linux, FreeBSD, OpenBSD, and macOS.
+# for running FlowAPI outside Docker on Linux, FreeBSD, OpenBSD, and macOS.
 #
 # Performs on bare-metal/VM hosts what docker/krb5-sidecar-entrypoint.sh does in Docker:
 #   1. Acquires or renews a FILE: Kerberos TGT (from a keytab, AD_PASSWORD, or existing ccache)
@@ -12,10 +12,10 @@
 #
 # Usage (run as the 'flowapi' service user so the 0600 ccache is owned by flowapi):
 #   # One-shot TGT + AD group sync (ideal for cron, systemd timer, or ExecStartPre):
-#   /opt/flow-api/share/services/kerberos/go-flow-api-krb5-refresh.sh --once
+#   /opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh --once
 #
 #   # Continuous background renewal loop (every KRB5_RENEW_INTERVAL_SEC, default 4h):
-#   /opt/flow-api/share/services/kerberos/go-flow-api-krb5-refresh.sh --loop
+#   /opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh --loop
 
 set -eu
 
@@ -32,12 +32,12 @@ export PATH
 
 if [ -n "${GO_FLOW_API_ENV_FILE:-}" ]; then
     ENV_FILE="$GO_FLOW_API_ENV_FILE"
-elif [ -f /etc/go-flow-api/go-flow-api.env ]; then
-    ENV_FILE="/etc/go-flow-api/go-flow-api.env"
-elif [ -f /usr/local/etc/go-flow-api/go-flow-api.env ]; then
-    ENV_FILE="/usr/local/etc/go-flow-api/go-flow-api.env"
+elif [ -f /etc/flow-api/flow-api.env ]; then
+    ENV_FILE="/etc/flow-api/flow-api.env"
+elif [ -f /usr/local/etc/flow-api/flow-api.env ]; then
+    ENV_FILE="/usr/local/etc/flow-api/flow-api.env"
 else
-    ENV_FILE="/opt/flow-api/etc/go-flow-api.env"
+    ENV_FILE="/opt/flow-api/etc/flow-api.env"
 fi
 
 if [ -f "$ENV_FILE" ]; then
@@ -57,17 +57,17 @@ AD_USER="${AD_USER:-RUN_AS_USER}"
 AD_DC_HOST="${AD_DC_HOST:-}"
 AD_LDAP_BASE_DN="${AD_LDAP_BASE_DN:-}"
 
-if [ -d /var/db/go-flow-api ] && [ ! -d /var/lib/go-flow-api ]; then
-    DEFAULT_STATE_DIR="/var/db/go-flow-api"
+if [ -d /var/db/flow-api ] && [ ! -d /var/lib/flow-api ]; then
+    DEFAULT_STATE_DIR="/var/db/flow-api"
 else
-    DEFAULT_STATE_DIR="/var/lib/go-flow-api"
+    DEFAULT_STATE_DIR="/var/lib/flow-api"
 fi
 
 RAW_CCACHE="${KRB5CCNAME:-${DEFAULT_STATE_DIR}/krb5cc}"
 CCACHE_PATH=$(printf '%s' "$RAW_CCACHE" | sed 's/^[Ff][Ii][Ll][Ee]://')
 export KRB5CCNAME="FILE:${CCACHE_PATH}"
 
-KEYTAB_PATH=$(printf '%s' "${KRB5_KTNAME:-/etc/go-flow-api/flowapi.keytab}" | sed 's/^[Ff][Ii][Ll][Ee]://')
+KEYTAB_PATH=$(printf '%s' "${KRB5_KTNAME:-/etc/flow-api/flowapi.keytab}" | sed 's/^[Ff][Ii][Ll][Ee]://')
 GROUPS_FILE="${FLOW_WINDOWS_GROUPS_FILE:-$(dirname "$CCACHE_PATH")/ad-groups.txt}"
 PRINCIPAL="${AD_USER}@${AD_REALM}"
 MODE="${1:---once}"

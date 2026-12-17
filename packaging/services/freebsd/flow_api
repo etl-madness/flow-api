@@ -5,15 +5,15 @@
 # KEYWORD: shutdown
 #
 # Add the following lines to /etc/rc.conf (or run 'sysrc go_flow_api_enable="YES"')
-# to enable go-flowAPI at boot on FreeBSD:
+# to enable FlowAPI at boot on FreeBSD:
 #
-# go_flow_api_enable (bool):     Set to "YES" to enable go-flowAPI (default: "NO").
+# go_flow_api_enable (bool):     Set to "YES" to enable FlowAPI (default: "NO").
 # go_flow_api_user (str):        Unprivileged account to run as (default: "flowapi").
 # go_flow_api_group (str):       Group to run as (default: "flowapi").
-# go_flow_api_env_file (path):   KEY=VALUE environment config (default: "/usr/local/etc/go-flow-api/go-flow-api.env").
-# go_flow_api_chdir (path):      Working directory (default: "/var/db/go-flow-api").
-# go_flow_api_logfile (path):    Daemon output log file (default: "/var/log/go-flow-api/go-flow-api.log").
-# go_flow_api_flags (str):       Additional CLI flags passed to go-flowAPI (default: "").
+# go_flow_api_env_file (path):   KEY=VALUE environment config (default: "/usr/local/etc/flow-api/flow-api.env").
+# go_flow_api_chdir (path):      Working directory (default: "/var/db/flow-api").
+# go_flow_api_logfile (path):    Daemon output log file (default: "/var/log/flow-api/flow-api.log").
+# go_flow_api_flags (str):       Additional CLI flags passed to FlowAPI (default: "").
 
 . /etc/rc.subr
 
@@ -25,9 +25,9 @@ load_rc_config $name
 : "${go_flow_api_enable:=NO}"
 : "${go_flow_api_user:=flowapi}"
 : "${go_flow_api_group:=flowapi}"
-: "${go_flow_api_env_file:=/usr/local/etc/go-flow-api/go-flow-api.env}"
-: "${go_flow_api_chdir:=/var/db/go-flow-api}"
-: "${go_flow_api_logfile:=/var/log/go-flow-api/go-flow-api.log}"
+: "${go_flow_api_env_file:=/usr/local/etc/flow-api/flow-api.env}"
+: "${go_flow_api_chdir:=/var/db/flow-api}"
+: "${go_flow_api_logfile:=/var/log/flow-api/flow-api.log}"
 : "${go_flow_api_flags:=}"
 
 api_extra_flags="${go_flow_api_flags}"
@@ -35,7 +35,7 @@ go_flow_api_flags=""
 
 pidfile="/var/run/${name}/${name}.pid"
 child_pidfile="/var/run/${name}/${name}_child.pid"
-api_bin="/opt/flow-api/bin/go-flowAPI"
+api_bin="/opt/flow-api/bin/FlowAPI"
 procname="/usr/sbin/daemon"
 command="/usr/sbin/daemon"
 command_args="-f -R 5 -P ${pidfile} -p ${child_pidfile} -t ${name} -o ${go_flow_api_logfile} ${api_bin} -env-file ${go_flow_api_env_file} ${api_extra_flags}"

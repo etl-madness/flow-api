@@ -19,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/etl-madness/flow"
+	"github.com/etl-madness/flowcore"
 	"github.com/twmb/franz-go/pkg/kmsg"
 )
 
@@ -232,19 +232,19 @@ func (b *mockKafkaBroker) dispatch(req kmsg.Request) kmsg.Response {
 			key int16
 			max int16
 		}{
-			{0, 7},   // Produce
-			{1, 11},  // Fetch
-			{2, 5},   // ListOffsets
-			{3, 7},   // Metadata
-			{8, 6},   // OffsetCommit
-			{9, 5},   // OffsetFetch
-			{10, 2},  // FindCoordinator
-			{11, 5},  // JoinGroup
-			{12, 3},  // Heartbeat
-			{13, 2},  // LeaveGroup
-			{14, 3},  // SyncGroup
+			{0, 7},               // Produce
+			{1, 11},              // Fetch
+			{2, 5},               // ListOffsets
+			{3, 7},               // Metadata
+			{8, 6},               // OffsetCommit
+			{9, 5},               // OffsetFetch
+			{10, 2},              // FindCoordinator
+			{11, 5},              // JoinGroup
+			{12, 3},              // Heartbeat
+			{13, 2},              // LeaveGroup
+			{14, 3},              // SyncGroup
 			{18, r.MaxVersion()}, // ApiVersions
-			{22, 1},  // InitProducerID
+			{22, 1},              // InitProducerID
 		}
 		for _, s := range supported {
 			k := kmsg.NewApiVersionsResponseApiKey()
@@ -506,47 +506,47 @@ func (b *mockKafkaBroker) dispatch(req kmsg.Request) kmsg.Response {
 }
 
 func TestKafkaNodeIdentityAndDBTargetRegistration(t *testing.T) {
-	if kind, id := nodeIdentityFromAST(flow.PipelineNode{
-		Kind:  flow.NodeKafka,
-		Kafka: &flow.KafkaElement{ID: "consume_orders"},
+	if kind, id := nodeIdentityFromAST(flowcore.PipelineNode{
+		Kind:  flowcore.NodeKafka,
+		Kafka: &flowcore.KafkaElement{ID: "consume_orders"},
 	}); kind != "kafka" || id != "consume_orders" {
 		t.Fatalf("nodeIdentityFromAST(Kafka) = (%q, %q), want (\"kafka\", \"consume_orders\")", kind, id)
 	}
-	if kind, id := nodeIdentityFromAST(flow.PipelineNode{Kind: flow.NodeKafka}); kind != "kafka" || id != "" {
+	if kind, id := nodeIdentityFromAST(flowcore.PipelineNode{Kind: flowcore.NodeKafka}); kind != "kafka" || id != "" {
 		t.Fatalf("nodeIdentityFromAST(nil Kafka) = (%q, %q), want (\"kafka\", \"\")", kind, id)
 	}
 
 	sink := NewDatabaseSink(nil, "sqlite", true, false)
-	nodes := []flow.PipelineNode{
+	nodes := []flowcore.PipelineNode{
 		{
-			Kind:  flow.NodeKafka,
-			Kafka: &flow.KafkaElement{ID: "publish_var", Operation: "write", InputVar: "PAYLOAD"},
+			Kind:  flowcore.NodeKafka,
+			Kafka: &flowcore.KafkaElement{ID: "publish_var", Operation: "write", InputVar: "PAYLOAD"},
 		},
 		{
-			Kind:  flow.NodeKafka,
-			Kafka: &flow.KafkaElement{ID: "publish_db", Operation: "write", DBName: "outbox_db", Query: "SELECT * FROM outbox"},
+			Kind:  flowcore.NodeKafka,
+			Kafka: &flowcore.KafkaElement{ID: "publish_db", Operation: "write", DBName: "outbox_db", Query: "SELECT * FROM outbox"},
 		},
 		{
-			Kind:        flow.NodeGroup,
+			Kind:        flowcore.NodeGroup,
 			GroupID:     "tx_ingest",
 			Transaction: true,
 			DBName:      "warehouse_db",
-			Children: []flow.PipelineNode{
+			Children: []flowcore.PipelineNode{
 				{
-					Kind:  flow.NodeKafka,
-					Kafka: &flow.KafkaElement{ID: "consume_db", Operation: "read", DBName: "warehouse_db", TargetTable: "kafka_events"},
+					Kind:  flowcore.NodeKafka,
+					Kafka: &flowcore.KafkaElement{ID: "consume_db", Operation: "read", DBName: "warehouse_db", TargetTable: "kafka_events"},
 				},
 			},
 		},
 		{
-			Kind: flow.NodeLock,
-			Lock: &flow.LockElement{
+			Kind: flowcore.NodeLock,
+			Lock: &flowcore.LockElement{
 				ID:     "kafka_lock",
 				DBName: "lock_db",
-				Children: []flow.PipelineNode{
+				Children: []flowcore.PipelineNode{
 					{
-						Kind:  flow.NodeKafka,
-						Kafka: &flow.KafkaElement{ID: "locked_consume", Operation: "read", DBName: "warehouse_db", TargetTable: "kafka_events"},
+						Kind:  flowcore.NodeKafka,
+						Kafka: &flowcore.KafkaElement{ID: "locked_consume", Operation: "read", DBName: "warehouse_db", TargetTable: "kafka_events"},
 					},
 				},
 			},
@@ -558,12 +558,12 @@ func TestKafkaNodeIdentityAndDBTargetRegistration(t *testing.T) {
 		t.Fatalf("variable-only <kafka> node should not register a DB target, got %+v", sink.nodeTargets["publish_var"])
 	}
 	for key, want := range map[string]NodeDBTarget{
-		"publish_db":              {NodeKind: "kafka", DBName: "outbox_db"},
-		"kafka[1]":                {NodeKind: "kafka", DBName: "outbox_db"},
-		"consume_db":              {NodeKind: "kafka", DBName: "warehouse_db"},
-		"group[2]/kafka[0]":       {NodeKind: "kafka", DBName: "warehouse_db"},
-		"locked_consume":          {NodeKind: "kafka", DBName: "warehouse_db"},
-		"lock[3]/kafka[0]":        {NodeKind: "kafka", DBName: "warehouse_db"},
+		"publish_db":        {NodeKind: "kafka", DBName: "outbox_db"},
+		"kafka[1]":          {NodeKind: "kafka", DBName: "outbox_db"},
+		"consume_db":        {NodeKind: "kafka", DBName: "warehouse_db"},
+		"group[2]/kafka[0]": {NodeKind: "kafka", DBName: "warehouse_db"},
+		"locked_consume":    {NodeKind: "kafka", DBName: "warehouse_db"},
+		"lock[3]/kafka[0]":  {NodeKind: "kafka", DBName: "warehouse_db"},
 	} {
 		got, ok := sink.nodeTargets[key]
 		if !ok || got != want {
@@ -806,7 +806,7 @@ func TestKafkaEndToEndVariableDatabaseAndWorkspaceExecution(t *testing.T) {
 		}
 		kafkaFinished := map[string]string{}
 		for _, ev := range evResp.Events {
-			if ev.EventType == string(flow.EventNodeFinished) && ev.NodeKind == "kafka" {
+			if ev.EventType == string(flowcore.EventNodeFinished) && ev.NodeKind == "kafka" {
 				kafkaFinished[ev.NodeID] = ev.NodeOutput
 			}
 		}

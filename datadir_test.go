@@ -12,7 +12,7 @@ import (
 )
 
 func TestLoadStartupConfigDataDir(t *testing.T) {
-	// Default mandatory FLOW_API_DATA_DIR (/var/lib/go-flow-api/jobs)
+	// Default mandatory FLOW_API_DATA_DIR (/var/lib/flow-api/jobs)
 	t.Setenv("FLOW_API_DATA_DIR", "")
 	defaultCfg, err := LoadStartupConfig(nil)
 	if err != nil {

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"unicode/utf16"
 
-	"github.com/etl-madness/flow/flowcrypto"
+	"github.com/etl-madness/flowcore/flowcrypto"
 )
 
 var ErrArtifactNotFound = errors.New("artifact not found")

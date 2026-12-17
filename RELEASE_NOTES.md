@@ -1,4 +1,4 @@
-# Release Notes — `go-flowAPI` (`v1.5.7`)
+# Release Notes — `FlowAPI` (`v1.5.7`)
 
 ## Release Notes (`v1.5.6`) — Windows Proxy Source Allowlisting
 
@@ -8,14 +8,14 @@
 
 ### Added & Updated
 - **Mandatory Per-Job Workspace Root (`FLOW_API_DATA_DIR` / `--data-dir`, `config.go`, `main.go`)**:
-  - `FLOW_API_DATA_DIR` is now mandatory and defaults to `/var/lib/go-flow-api/jobs`, with `--data-dir` (or `-data-dir`) acting as the command-line location override (rejecting explicit empty `--data-dir=""`).
+  - `FLOW_API_DATA_DIR` is now mandatory and defaults to `/var/lib/flow-api/jobs`, with `--data-dir` (or `-data-dir`) acting as the command-line location override (rejecting explicit empty `--data-dir=""`).
   - Verified and created automatically on server startup and in OS package install hooks (`.deb`, `.rpm`, Arch, FreeBSD, OpenBSD, macOS `launchd`, Windows SCM, and Docker).
 - **Per-Job C# (`<script language="csx">`) `.NET` & NuGet Isolation (`dotnet_env.go`, `Dockerfile`, `docker-entrypoint.sh`, `packaging/services/*`)**:
-  - Paired with `github.com/etl-madness/flow v1.5.4` so `DOTNET_CLI_HOME`, `HOME`/`USERPROFILE`, and `NUGET_PACKAGES` default to each job's temporary `<FLOW_API_DATA_DIR>/<user_login>/<pid>-<run_id>/.dotnet_home` directory and are deleted automatically when the job finishes (with optional `NUGET_PACKAGES` override in `go-flow-api.env` for shared NuGet caching), resolving `Access to the path '/.dotnet' is denied` on Linux/BSD services (`ProtectHome=true`) and non-root containers.
-  - Updated `Dockerfile` to install `dotnet-script` system-wide under `/opt/dotnet-tools` (`a+rX`) instead of `/root/.dotnet/tools`, and updated `systemd`, OpenRC, SysVinit, FreeBSD `rc.d`, OpenBSD `rc.d`, `launchd`, and `Install-GoFlowAPIService.ps1` with non-interactive `.NET` defaults (`DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1`, `DOTNET_NOLOGO=1`, `DOTNET_CLI_TELEMETRY_OPTOUT=1`) and tool `PATH` entries.
+  - Paired with `github.com/etl-madness/flow v1.5.4` so `DOTNET_CLI_HOME`, `HOME`/`USERPROFILE`, and `NUGET_PACKAGES` default to each job's temporary `<FLOW_API_DATA_DIR>/<user_login>/<pid>-<run_id>/.dotnet_home` directory and are deleted automatically when the job finishes (with optional `NUGET_PACKAGES` override in `flow-api.env` for shared NuGet caching), resolving `Access to the path '/.dotnet' is denied` on Linux/BSD services (`ProtectHome=true`) and non-root containers.
+  - Updated `Dockerfile` to install `dotnet-script` system-wide under `/opt/dotnet-tools` (`a+rX`) instead of `/root/.dotnet/tools`, and updated `systemd`, OpenRC, SysVinit, FreeBSD `rc.d`, OpenBSD `rc.d`, `launchd`, and `Install-FlowAPIService.ps1` with non-interactive `.NET` defaults (`DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1`, `DOTNET_NOLOGO=1`, `DOTNET_CLI_TELEMETRY_OPTOUT=1`) and tool `PATH` entries.
 - **XSD `http://` & `https://` `XMLSchema-instance` Support (`xsd/pipeline.xsd`, `xsd/options.xsd`, `v150_pipeline_test.go`)**:
   - Added `<xs:anyAttribute namespace="https://www.w3.org/2001/XMLSchema-instance" processContents="skip" />` to `<pipeline>` in `xsd/pipeline.xsd` and `<flow_cli_options>` in `xsd/options.xsd` so XML artifacts validate cleanly with either `http://` or `https://` for `xmlns:xsi` and `xsi:noNamespaceSchemaLocation`.
-- **Documentation & Tests**: Updated `packaging/README.md`, `go-flowAPI(1)`, `go-flow-api.env(5)`, `go-flow-api.texi`, `DOCKER.md`, `README.md`, `docs/API_ENDPOINTS_REFERENCE.md`, `docs/FREEBSD_API_AD_INTEGRATION_GUIDE.md`, `datadir_test.go`, `dotnet_env_test.go`, and `v150_pipeline_test.go`.
+- **Documentation & Tests**: Updated `packaging/README.md`, `FlowAPI(1)`, `flow-api.env(5)`, `flow-api.texi`, `DOCKER.md`, `README.md`, `docs/API_ENDPOINTS_REFERENCE.md`, `docs/FREEBSD_API_AD_INTEGRATION_GUIDE.md`, `datadir_test.go`, `dotnet_env_test.go`, and `v150_pipeline_test.go`.
 
 ---
 
@@ -58,7 +58,7 @@
 
 ### Overview
 
-Version `v1.5.0` upgrades `go-flowAPI` to `github.com/etl-madness/flow v1.5.0` (`go 1.27`), bringing canonical `input_variable` / `output_variable` pipeline attribute enforcement, bundled `xsd/pipeline.xsd` and `xsd/options.xsd` schemas, distributed `<lock>` table support (`flow_locks`), and full AST telemetry coverage for `v1.4.8`–`v1.5.0` nodes:
+Version `v1.5.0` upgrades `FlowAPI` to `github.com/etl-madness/flow v1.5.0` (`go 1.27`), bringing canonical `input_variable` / `output_variable` pipeline attribute enforcement, bundled `xsd/pipeline.xsd` and `xsd/options.xsd` schemas, distributed `<lock>` table support (`flow_locks`), and full AST telemetry coverage for `v1.4.8`–`v1.5.0` nodes:
 
 1. **Core Engine Upgrade to `github.com/etl-madness/flow v1.5.0` (`go.mod`, `xsd/pipeline.xsd`, `Dockerfile`)**:
    - Upgraded `github.com/etl-madness/flow` from `v1.4.7` to `v1.5.0` (`go 1.27`), enforcing the standardized `input_variable` (input) and `output_variable` (output) XML attribute convention across all pipeline nodes in XSD and AST validation (`/api/v1/validate` and `/api/v1/execute`).
@@ -67,7 +67,7 @@ Version `v1.5.0` upgrades `go-flowAPI` to `github.com/etl-madness/flow v1.5.0` (
 
 2. **AST Telemetry & Distributed Lock Table Parity (`telemetry.go`, `tables.go`, `handlers.go`, `docker/init/*.sql`, `SCHEMA.md`)**:
    - Extended `DatabaseSink.registerNodesRecursive` and `nodeIdentityFromAST` in `telemetry.go` to resolve database session identities and node kinds for `<lock>` (including nested `<lock>` children), `<hdfs>`, `<hadoop_job>`, `<kv>`, `<kv_bulk>`, and transactional `<group>` nodes.
-   - Added `TableLocks` (`dbo.flow_locks`, configurable via `-tables-config` / `flow.TableConfig.Locks`) to `tables.go`, `/api/v1/health`, `docker/init/{sqlite,postgres,sqlserver}-init.sql`, and `SCHEMA.md`.
+   - Added `TableLocks` (`dbo.flow_locks`, configurable via `-tables-config` / `flowcore.TableConfig.Locks`) to `tables.go`, `/api/v1/health`, `docker/init/{sqlite,postgres,sqlserver}-init.sql`, and `SCHEMA.md`.
 
 3. **OpenAPI Spec, Fixtures & `v1.5.0` Validation Suite (`product_version.json`, `swagger.go`, `datadir_test.go`, `v150_pipeline_test.go`)**:
    - Updated `product_version.json` and OpenAPI `info.version` to `v1.5.0` with canonical `<pipeline>` XML examples.
@@ -120,7 +120,7 @@ Version `1.4.1` introduces reusable **Pipeline, Options, and Config Templates** 
 
 ### Overview
 
-Version `1.3.10` upgrades `go-flowAPI` to **`github.com/etl-madness/flow v1.4.7`** and adds database server/catalog tracking (`db_server`) across pipeline run summaries, step execution events, health checks, and database connection tests:
+Version `1.3.10` upgrades `FlowAPI` to **`github.com/etl-madness/flow v1.4.7`** and adds database server/catalog tracking (`db_server`) across pipeline run summaries, step execution events, health checks, and database connection tests:
 
 1. **Database Server Identity Capture (`db.go`, `telemetry.go`, `executor.go`, `handlers.go`)**:
    - Added `FetchDatabaseSessionIdentityWithServer` across SQL Server/Azure SQL, PostgreSQL, MySQL/MariaDB, Oracle, and SQLite (capturing `<server>/<database>` or `sqlite:<filename>`).
@@ -142,10 +142,10 @@ Version `1.3.9` extends build-time database schema and table name overrides to a
 
 1. **Docker Build-Time Schema & Table Overrides (`Dockerfile`, `docker-compose*.yml`)**:
    - Added `ARG FLOW_EXTRA_LDFLAGS=""` to `Dockerfile` and appended `${FLOW_EXTRA_LDFLAGS}` to `go build -ldflags="-s -w ${FLOW_EXTRA_LDFLAGS}"`.
-   - Forwarded `FLOW_EXTRA_LDFLAGS` under `build.args` in `docker-compose.yml`, `docker-compose.ad-sidecar.yml`, `docker-compose.sqlserver.yml`, `docker-compose.postgres.yml`, and `docker-compose.sqlite.yml` so custom default schemas (e.g., `-X github.com/etl-madness/flow.DefaultSchema=etl`) can be baked into container images via `docker build --build-arg` or `docker compose up -d --build`.
+   - Forwarded `FLOW_EXTRA_LDFLAGS` under `build.args` in `docker-compose.yml`, `docker-compose.ad-sidecar.yml`, `docker-compose.sqlserver.yml`, `docker-compose.postgres.yml`, and `docker-compose.sqlite.yml` so custom default schemas (e.g., `-X github.com/etl-madness/flowcore.DefaultSchema=etl`) can be baked into container images via `docker build --build-arg` or `docker compose up -d --build`.
 
 2. **Dynamic SQLite Schema Initialization (`docker/docker-entrypoint.sh`)**:
-   - Updated `docker/docker-entrypoint.sh` to always initialize SQLite databases via `/app/go-flowAPI -print-ddl sqlite` (passing `-tables-config "$FLOW_TABLES_CONFIG"` when set), ensuring build-time `DefaultTable*` overrides are honored automatically without requiring a separate runtime config file.
+   - Updated `docker/docker-entrypoint.sh` to always initialize SQLite databases via `/app/FlowAPI -print-ddl sqlite` (passing `-tables-config "$FLOW_TABLES_CONFIG"` when set), ensuring build-time `DefaultTable*` overrides are honored automatically without requiring a separate runtime config file.
 
 3. **Unix SQL Server Authentication Selection Fix (`github.com/etl-madness/flow`)**:
    - Inherits the `smart_unix` authenticator fix in `flow/krb5_auth.go`: bare `user:password` SQL logins (such as `sa`) without an explicit `authenticator=krb5` parameter now fall back cleanly to standard SQL Server Authentication instead of attempting a Kerberos AS-REQ when `/etc/krb5.conf` or `KRB5CCNAME` is present on Linux, FreeBSD, OpenBSD, or macOS hosts.
@@ -156,25 +156,25 @@ Version `1.3.9` extends build-time database schema and table name overrides to a
 
 ### Overview
 
-Version `1.3.7` upgrades `go-flowAPI` to **`github.com/etl-madness/flow v1.4.5`** and introduces per-job sandboxed workspaces, build-time and runtime database schema/table name overrides with dynamic DDL generation, native OpenBSD packaging, and comprehensive FreeBSD Active Directory Kerberos documentation:
+Version `1.3.7` upgrades `FlowAPI` to **`github.com/etl-madness/flow v1.4.5`** and introduces per-job sandboxed workspaces, build-time and runtime database schema/table name overrides with dynamic DDL generation, native OpenBSD packaging, and comprehensive FreeBSD Active Directory Kerberos documentation:
 
 1. **Per-Job Sandboxed Workspace Isolation (`-data-dir` / `FLOW_API_DATA_DIR`, `config.go`, `executor.go`, `datadir_test.go`)**:
    - Added `-data-dir` CLI flag and `FLOW_API_DATA_DIR` environment variable.
    - When configured, every pipeline execution creates an isolated `<data-dir>/<user_login>/<pid>-<run_id>` directory for the duration of the job (using sanitized usernames such as `RSYSLAB\SVC_FLOW_API` → `rsyslab_svc_flow_api`), confines all script subprocesses (`cmd.Dir`, `TMPDIR`/`TEMP`/`TMP`/`FLOW_JOB_DIR`), Flow file nodes (`<file_read>`, `<file_save>`, `<excel_*>`, `<template>`, `<xml_xpath>`, `<json_path>`, `<yaml_path>`), XSLT output, XSD temp files, and local file-backed stores (`sqlite`, `bbolt`, `badger`) strictly inside the job directory, and deletes the directory automatically when the job finishes.
 
 2. **Configurable Database Schema & Table Names + Dynamic DDL (`-tables-config`, `-print-ddl`, `tables.go`, `config.go`, `main.go`, `tables_test.go`)**:
-   - Replaced compile-time constants in `tables.go` with `flow.TableConfig`-backed variables supporting both **build-time overrides** (`-ldflags "-X github.com/etl-madness/flow.DefaultSchema=..."`) and **runtime JSON/YAML mapping files** via `-tables-config <path>` / `FLOW_TABLES_CONFIG`.
+   - Replaced compile-time constants in `tables.go` with `flowcore.TableConfig`-backed variables supporting both **build-time overrides** (`-ldflags "-X github.com/etl-madness/flowcore.DefaultSchema=..."`) and **runtime JSON/YAML mapping files** via `-tables-config <path>` / `FLOW_TABLES_CONFIG`.
    - Added `-print-ddl <dialect>` (`sqlserver`, `postgres`, `mysql`, `sqlite`, `oracle`) to output ready-to-run `CREATE SCHEMA` / `CREATE TABLE` / `CREATE INDEX` DDL matching the active schema and table names.
-   - Updated `docker/docker-entrypoint.sh` to initialize SQLite via `go-flowAPI -tables-config "$FLOW_TABLES_CONFIG" -print-ddl sqlite` when `FLOW_TABLES_CONFIG` is set.
+   - Updated `docker/docker-entrypoint.sh` to initialize SQLite via `FlowAPI -tables-config "$FLOW_TABLES_CONFIG" -print-ddl sqlite` when `FLOW_TABLES_CONFIG` is set.
    - Updated `packaging/scripts/common.sh`, `Build-Packages.ps1`, and `Build-Windows.ps1` to accept `FLOW_EXTRA_LDFLAGS` for baking custom build-time schema/table defaults directly into `.deb`, `.rpm`, `.pkg`, `.tgz`, `.zip`, and `.msi` packages.
 
 3. **OpenBSD Packaging & FreeBSD Active Directory Integration (`packaging/openbsd/`, `packaging/services/openbsd/`, `docs/FREEBSD_API_AD_INTEGRATION_GUIDE.md`)**:
    - Added full OpenBSD package support (`build-openbsd-pkg.sh`, `PLIST.tmpl`, `+DESC`, `+INSTALL`, `+DEINSTALL`, and `/etc/rc.d/go_flow_api` with `rcctl` integration).
    - Added `docs/FREEBSD_API_AD_INTEGRATION_GUIDE.md` covering MIT Kerberos (`kinit` / `klist` / `ktutil -f`), `go_flow_api` `rc.d` configuration, `/etc/cron.d` ticket renewal, `go_flow_api_env` `PATH` setup for `pwsh`/tools, and `-data-dir` usage (and bundled it in the FreeBSD `.pkg`).
-   - Updated `go-flow-api.env`, `Install-GoFlowAPIService.ps1`, and man pages (`go-flowAPI(1)`, `go-flow-api.env(5)`) for `-data-dir`, `-tables-config`, and `-print-ddl`.
+   - Updated `flow-api.env`, `Install-FlowAPIService.ps1`, and man pages (`FlowAPI(1)`, `flow-api.env(5)`) for `-data-dir`, `-tables-config`, and `-print-ddl`.
 
 4. **Shared Unix Kerberos SQL Server Auth (`db.go`)**:
-   - Delegated `configureUnixKerberosSQLServerAuth` and Kerberos config/SPN normalization helpers directly to `github.com/etl-madness/flow v1.4.5`, eliminating ~140 lines of duplicated code across `go-flowAPI` and `go-flow`.
+   - Delegated `configureUnixKerberosSQLServerAuth` and Kerberos config/SPN normalization helpers directly to `github.com/etl-madness/flow v1.4.5`, eliminating ~140 lines of duplicated code across `FlowAPI` and `go-flow`.
 
 ---
 
@@ -199,7 +199,7 @@ Version `1.3.2` hardens external `sql://` and `db://` artifact URI resolution ag
    - Rejects path-traversal segments (`..`), null/control characters, and non-local relative paths (`filepath.IsLocal`), confining local file fallback reads and XSLT output writes strictly to permitted working and temporary directories.
 
 3. **Container Image Scripting Support (`Dockerfile` / `docker/`)**:
-   - Added PowerShell (`pwsh`) and `.NET` `dotnet-script` runtime support inside the `go-flowAPI` container image so pipelines utilizing PowerShell or C# `<script>` nodes execute out-of-the-box in containerized deployments.
+   - Added PowerShell (`pwsh`) and `.NET` `dotnet-script` runtime support inside the `FlowAPI` container image so pipelines utilizing PowerShell or C# `<script>` nodes execute out-of-the-box in containerized deployments.
 
 4. **Code Quality, Duplication Reduction & Test Coverage (`acl.go`, `handlers_acl.go`, `handlers.go`, `swagger.go`, `api_test.go`)**:
    - Extracted shared group-membership SQL queries, HTTP parameter/CRUD helpers, and OpenAPI 3.0.3 schema/response builders to eliminate duplicated code blocks.

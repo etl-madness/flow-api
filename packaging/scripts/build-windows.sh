@@ -1,7 +1,7 @@
 #!/bin/sh
 # Cross-builds Windows WinGet-compatible packages (.zip portable archive and
 # optional machine and current-user .msi installers via WiX) and generates
-# WinGet 1.6.0 YAML manifests for ETLMadness.GoFlowAPI from Linux, macOS, or FreeBSD hosts.
+# WinGet 1.6.0 YAML manifests for ETLMadness.FlowAPI from Linux, macOS, or FreeBSD hosts.
 
 set -eu
 
@@ -12,7 +12,7 @@ SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 FLOW_VERSION=$(resolve_version)
 GOARCH_TARGET=$(normalize_goarch "${GOARCH:-${1:-amd64}}")
 WIN_FORMAT="${WIN_FORMAT:-all}"
-RELEASE_BASE_URL="${RELEASE_BASE_URL:-https://github.com/etl-madness/go-flowAPI/releases/download/v${FLOW_VERSION}}"
+RELEASE_BASE_URL="${RELEASE_BASE_URL:-https://github.com/etl-madness/FlowAPI/releases/download/v${FLOW_VERSION}}"
 RELEASE_BASE_URL="${RELEASE_BASE_URL%/}"
 UPGRADE_CODE="{4B9E2C71-8A54-4D39-B61E-9C20F5A4D831}"
 USER_UPGRADE_CODE="{6D9A5E64-7E3D-4C8A-8E0C-96C3498D9A16}"
@@ -50,7 +50,7 @@ sha256_upper() {
 deterministic_product_code() {
     scope_suffix=""
     [ "$1" != "user" ] || scope_suffix=":user"
-    seed_hex=$(printf 'ETLMadness.GoFlowAPI.MSI:%s:%s%s' "$FLOW_VERSION" "$GOARCH_TARGET" "$scope_suffix" | {
+    seed_hex=$(printf 'ETLMadness.FlowAPI.MSI:%s:%s%s' "$FLOW_VERSION" "$GOARCH_TARGET" "$scope_suffix" | {
         if command -v sha256sum >/dev/null 2>&1; then
             sha256sum | awk '{print toupper($1)}'
         elif command -v shasum >/dev/null 2>&1; then
@@ -80,11 +80,11 @@ mkdir -p \
     "${STAGE_DIR}/share/man/man5" \
     "$DIST_DIR"
 
-log_info "Cross-compiling go-flowAPI.exe for windows/${GOARCH_TARGET}..."
+log_info "Cross-compiling FlowAPI.exe for windows/${GOARCH_TARGET}..."
 (
     cd "$REPO_ROOT"
     CGO_ENABLED=0 GOOS="windows" GOARCH="$GOARCH_TARGET" \
-        go build -trimpath -ldflags="-s -w ${FLOW_EXTRA_LDFLAGS:-}" -o "${STAGE_DIR}/bin/go-flowAPI.exe" .
+        go build -trimpath -ldflags="-s -w ${FLOW_EXTRA_LDFLAGS:-}" -o "${STAGE_DIR}/bin/FlowAPI.exe" .
 )
 
 cp "${REPO_ROOT}/SCHEMA.md" "${STAGE_DIR}/docs/SCHEMA.md"
@@ -97,13 +97,13 @@ cp "${REPO_ROOT}/docker/init/sqlite-init.sql" "${STAGE_DIR}/share/sql/sqlite-ini
 cp "${REPO_ROOT}/docker/init/postgres-init.sql" "${STAGE_DIR}/share/sql/postgres-init.sql"
 cp "${REPO_ROOT}/docker/init/sqlserver-init.sql" "${STAGE_DIR}/share/sql/sqlserver-init.sql"
 
-cp "${PACKAGING_DIR}/services/windows/Install-GoFlowAPIService.ps1" "${STAGE_DIR}/share/services/windows/Install-GoFlowAPIService.ps1"
-cp "${PACKAGING_DIR}/services/windows/Uninstall-GoFlowAPIService.ps1" "${STAGE_DIR}/share/services/windows/Uninstall-GoFlowAPIService.ps1"
-sed 's|sqlite:///var/lib/go-flow-api/flow_api.db|sqlite://C:/ProgramData/ETL Madness/Flow API/data/flow_api.db|g' \
-    "${PACKAGING_DIR}/etc/go-flow-api/go-flow-api.env" > "${STAGE_DIR}/share/services/windows/go-flow-api.env.example"
+cp "${PACKAGING_DIR}/services/windows/Install-FlowAPIService.ps1" "${STAGE_DIR}/share/services/windows/Install-FlowAPIService.ps1"
+cp "${PACKAGING_DIR}/services/windows/Uninstall-FlowAPIService.ps1" "${STAGE_DIR}/share/services/windows/Uninstall-FlowAPIService.ps1"
+sed 's|sqlite:///var/lib/flow-api/flow_api.db|sqlite://C:/ProgramData/ETL Madness/Flow API/data/flow_api.db|g' \
+    "${PACKAGING_DIR}/etc/flow-api/flow-api.env" > "${STAGE_DIR}/share/services/windows/flow-api.env.example"
 
-cp "${PACKAGING_DIR}/man/man1/go-flowAPI.1" "${STAGE_DIR}/share/man/man1/go-flowAPI.1"
-cp "${PACKAGING_DIR}/man/man5/go-flow-api.env.5" "${STAGE_DIR}/share/man/man5/go-flow-api.env.5"
+cp "${PACKAGING_DIR}/man/man1/FlowAPI.1" "${STAGE_DIR}/share/man/man1/FlowAPI.1"
+cp "${PACKAGING_DIR}/man/man5/flow-api.env.5" "${STAGE_DIR}/share/man/man5/flow-api.env.5"
 cp "${REPO_ROOT}/LICENSE" "${STAGE_DIR}/LICENSE.txt"
 
 INSTALLERS_TMP="${WORK_DIR}/installers.yaml.part"
@@ -137,8 +137,8 @@ PY
     InstallerType: zip
     NestedInstallerType: portable
     NestedInstallerFiles:
-      - RelativeFilePath: bin\go-flowAPI.exe
-        PortableCommandAlias: go-flowAPI
+      - RelativeFilePath: bin\FlowAPI.exe
+        PortableCommandAlias: FlowAPI
     InstallerUrl: ${RELEASE_BASE_URL}/${ZIP_NAME}
     InstallerSha256: ${ZIP_SHA}
 EOF
@@ -162,7 +162,7 @@ if [ "$WIN_FORMAT" = "all" ] || [ "$WIN_FORMAT" = "msi" ]; then
             OUT_MSI="${DIST_DIR}/${MSI_NAME}"
             PRODUCT_CODE=$(deterministic_product_code "$scope")
             log_info "Building ${scope} Windows MSI with wix (${WIX_ARCH})..."
-            wix build "${PACKAGING_DIR}/windows/go-flow-api.wxs" \
+            wix build "${PACKAGING_DIR}/windows/flow-api.wxs" \
                 -arch "$WIX_ARCH" \
                 -d "StageDir=${STAGE_DIR}" \
                 -d "FlowMsiVersion=${MSI_VERSION}" \
@@ -197,40 +197,40 @@ EOF
     fi
 fi
 
-WINGET_DIR="${DIST_DIR}/winget/e/ETLMadness/GoFlowAPI/${FLOW_VERSION}"
+WINGET_DIR="${DIST_DIR}/winget/e/ETLMadness/FlowAPI/${FLOW_VERSION}"
 mkdir -p "$WINGET_DIR"
 
-cat > "${WINGET_DIR}/ETLMadness.GoFlowAPI.yaml" <<EOF
+cat > "${WINGET_DIR}/ETLMadness.FlowAPI.yaml" <<EOF
 # yaml-language-server: \$schema=https://aka.ms/winget-manifest.version.1.6.0.schema.json
 
-PackageIdentifier: ETLMadness.GoFlowAPI
+PackageIdentifier: ETLMadness.FlowAPI
 PackageVersion: ${FLOW_VERSION}
 DefaultLocale: en-US
 ManifestType: version
 ManifestVersion: 1.6.0
 EOF
 
-cat > "${WINGET_DIR}/ETLMadness.GoFlowAPI.locale.en-US.yaml" <<EOF
+cat > "${WINGET_DIR}/ETLMadness.FlowAPI.locale.en-US.yaml" <<EOF
 # yaml-language-server: \$schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
 
-PackageIdentifier: ETLMadness.GoFlowAPI
+PackageIdentifier: ETLMadness.FlowAPI
 PackageVersion: ${FLOW_VERSION}
 PackageLocale: en-US
 Publisher: ETL Madness
 PublisherUrl: https://github.com/etl-madness
-PublisherSupportUrl: https://github.com/etl-madness/go-flowAPI/issues
+PublisherSupportUrl: https://github.com/etl-madness/FlowAPI/issues
 PackageName: ETL Madness Flow API
-PackageUrl: https://github.com/etl-madness/go-flowAPI
+PackageUrl: https://github.com/etl-madness/FlowAPI
 License: MIT
-LicenseUrl: https://github.com/etl-madness/go-flowAPI/blob/main/LICENSE
-ShortDescription: Centralized REST API, artifact repository, SSE execution gateway, and telemetry daemon for Flow.
+LicenseUrl: https://github.com/etl-madness/FlowAPI/blob/main/LICENSE
+ShortDescription: Centralized REST API, artifact repository, SSE execution gateway, and telemetry daemon for flowcore.
 Description: >-
-  ETL Madness Flow API (go-flowAPI) is a pure-Go REST API and native Windows Service
+  ETL Madness Flow API (FlowAPI) is a pure-Go REST API and native Windows Service
   for managing Flow database artifacts (pipelines, options, configs), executing and
   validating pipelines with live Server-Sent Events (SSE) streaming, performing
   cryptographic operations, and recording audit and execution telemetry across SQL Server,
   PostgreSQL, MySQL/MariaDB, SQLite, and Oracle.
-Moniker: go-flow-api
+Moniker: flow-api
 Tags:
   - api
   - database
@@ -251,10 +251,10 @@ EOF
     cat <<EOF
 # yaml-language-server: \$schema=https://aka.ms/winget-manifest.installer.1.6.0.schema.json
 
-PackageIdentifier: ETLMadness.GoFlowAPI
+PackageIdentifier: ETLMadness.FlowAPI
 PackageVersion: ${FLOW_VERSION}
 Commands:
-  - go-flowAPI
+  - FlowAPI
 Installers:
 EOF
     cat "$INSTALLERS_TMP"
@@ -262,6 +262,6 @@ EOF
 ManifestType: installer
 ManifestVersion: 1.6.0
 EOF
-} > "${WINGET_DIR}/ETLMadness.GoFlowAPI.installer.yaml"
+} > "${WINGET_DIR}/ETLMadness.FlowAPI.installer.yaml"
 
 log_info "Generated WinGet manifests in: ${WINGET_DIR}"

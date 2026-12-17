@@ -1,6 +1,6 @@
-# Bootstrapping `go-flowAPI` & Adding an Initial Admin User (`all` Permissions)
+# Bootstrapping `FlowAPI` & Adding an Initial Admin User (`all` Permissions)
 
-Because every `/api/v1/*` endpoint in `go-flowAPI` is protected by HTTP Basic Authentication against [`TableAPIUsers`](./tables.go) (`dbo.flow_api_users`), you need at least one initial user with **`all` permissions** before you can manage users or administer the API over HTTP.
+Because every `/api/v1/*` endpoint in `FlowAPI` is protected by HTTP Basic Authentication against [`TableAPIUsers`](./tables.go) (`dbo.flow_api_users`), you need at least one initial user with **`all` permissions** before you can manage users or administer the API over HTTP.
 
 This guide covers all supported ways to provision that initial `all`-permission user across **SQL Server / Azure SQL**, **PostgreSQL**, **MySQL / MariaDB**, **SQLite**, and **Oracle**.
 
@@ -19,7 +19,7 @@ Before adding a user, make sure the required database tables from **[`SCHEMA.md`
 
 ## Method 1: Bootstrap via CLI Flags or Environment Variables (Recommended)
 
-`go-flowAPI` includes built-in startup flags (`-bootstrap-user`, `-bootstrap-pass`, `-bootstrap-perm`) that automatically **bcrypt-hash** the password and upsert the initial user into `TableAPIUsers` at server startup.
+`FlowAPI` includes built-in startup flags (`-bootstrap-user`, `-bootstrap-pass`, `-bootstrap-perm`) that automatically **bcrypt-hash** the password and upsert the initial user into `TableAPIUsers` at server startup.
 
 ### Option A: Command-Line Flags
 
@@ -57,22 +57,22 @@ go run . -addr :5180
 
 When the server starts, you will see:
 ```text
-[go-flowAPI] bootstrapped API user "admin" with permission="all" in dbo.flow_api_users
-[go-flowAPI] listening on :5180 (dialect=sqlserver, defaultSchema="dbo.", swagger=http://localhost:5180/swagger/)
+[FlowAPI] bootstrapped API user "admin" with permission="all" in dbo.flow_api_users
+[FlowAPI] listening on :5180 (dialect=sqlserver, defaultSchema="dbo.", swagger=http://localhost:5180/swagger/)
 ```
 
 ---
 
 ## Method 2: Bootstrap Directly via SQL (`INSERT` / `MERGE`)
 
-If your database administrator provisions users directly in SQL before starting `go-flowAPI`, you can insert a row into `flow_api_users` with `permission = 'all'` and `is_active = 1` (or `TRUE`).
+If your database administrator provisions users directly in SQL before starting `FlowAPI`, you can insert a row into `flow_api_users` with `permission = 'all'` and `is_active = 1` (or `TRUE`).
 
 ### Step 2a: Choose a Password Hash Format
 
 `VerifyPassword` in [`auth.go`](./auth.go) supports three formats in the `password_hash` column:
 
 1. **Bcrypt Hash (`$2a$...` or `$2b$...`) — Recommended for Production**
-   Generate a bcrypt hash directly using `go-flowAPI`:
+   Generate a bcrypt hash directly using `FlowAPI`:
    ```bash
    go run . -hash-password "ChangeMe!StrongAdminPass2026"
    # Output example:
@@ -91,7 +91,7 @@ If your database administrator provisions users directly in SQL before starting 
      "sha256:$hash"
      ```
 3. **Plaintext (Quick Dev/Test Bootstrap Only)**
-   If `password_hash` does not start with `$2a$`/`$2b$`/`$2y$` or `sha256:`, `go-flowAPI` compares it using a constant-time SHA-256 digest comparison. You can insert a plaintext password initially and immediately rotate it to bcrypt by calling `POST /api/v1/users`.
+   If `password_hash` does not start with `$2a$`/`$2b$`/`$2y$` or `sha256:`, `FlowAPI` compares it using a constant-time SHA-256 digest comparison. You can insert a plaintext password initially and immediately rotate it to bcrypt by calling `POST /api/v1/users`.
 
 ---
 
@@ -189,7 +189,7 @@ curl -u "admin:ChangeMe!StrongAdminPass2026" \
 Expected response:
 ```json
 {
-  "application_name": "go-flowAPI",
+  "application_name": "FlowAPI",
   "authenticated_as": "admin",
   "db_spid": 64,
   "db_user": "sa",

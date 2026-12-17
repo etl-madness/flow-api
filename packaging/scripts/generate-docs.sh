@@ -1,14 +1,14 @@
 #!/bin/sh
-# Regenerates packaging/info/go-flow-api.info from packaging/info/go-flow-api.texi
+# Regenerates packaging/info/flow-api.info from packaging/info/flow-api.texi
 # when GNU texinfo (makeinfo or texi2any) is installed; otherwise uses the bundled
-# packaging/info/go-flow-api.info.
+# packaging/info/flow-api.info.
 
 set -eu
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 PACKAGING_DIR=$(CDPATH= cd -- "${SCRIPT_DIR}/.." && pwd)
-TEXI_SRC="${PACKAGING_DIR}/info/go-flow-api.texi"
-INFO_OUT="${PACKAGING_DIR}/info/go-flow-api.info"
+TEXI_SRC="${PACKAGING_DIR}/info/flow-api.texi"
+INFO_OUT="${PACKAGING_DIR}/info/flow-api.info"
 
 if [ ! -f "$TEXI_SRC" ]; then
     printf '[ERROR] Missing Texinfo source: %s\n' "$TEXI_SRC" >&2

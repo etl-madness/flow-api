@@ -1,13 +1,13 @@
 ---
-title: go-flowAPI Documentation Hub & Complete Reference
-description: Complete reference for go-flowAPI including cross-platform compilation (Windows, Linux, FreeBSD, macOS), Docker deployment, and full REST API endpoint overview for the Flow Ecosystem.
+title: FlowAPI Documentation Hub & Complete Reference
+description: Complete reference for FlowAPI including cross-platform compilation (Windows, Linux, FreeBSD, macOS), Docker deployment, and full REST API endpoint overview for the Flow Ecosystem.
 ---
 
-# go-flowAPI — Enterprise Orchestration & Execution Service (`v1.3.2`)
+# FlowAPI — Enterprise Orchestration & Execution Service (`v1.3.2`)
 
 > **Version:** `1.3.2` | **Companion Studio UI:** `FlowUI v1.3.1`
 
-`go-flowAPI` is the centralized REST API, artifact repository, live Server-Sent Events (SSE) execution gateway, granular pipeline ACL engine, and multi-database telemetry hub for the **[Flow Ecosystem](https://etl-madness.github.io/flow-docs/)**. It wraps the `go-flow` ETL engine directly in-process via Go modules and provides a unified control plane for `FlowUI`, `FlowCanvas`, `py-flow-test`, CI/CD pipelines, and enterprise schedulers.
+`FlowAPI` is the centralized REST API, artifact repository, live Server-Sent Events (SSE) execution gateway, granular pipeline ACL engine, and multi-database telemetry hub for the **[Flow Ecosystem](https://etl-madness.github.io/flow-docs/)**. It wraps the `go-flow` ETL engine directly in-process via Go modules and provides a unified control plane for `FlowUI`, `FlowCanvas`, `py-flow-test`, CI/CD pipelines, and enterprise schedulers.
 
 ---
 
@@ -20,7 +20,7 @@ This documentation suite is organized for direct inclusion in the **[Flow Ecosys
 | **[`index.md`](index.md)** *(This Document)* | Unified overview of architecture, cross-platform builds, Docker deployment, and all REST API endpoints. |
 | **[`API_COMPILATION_AND_BUILD_GUIDE.md`](API_COMPILATION_AND_BUILD_GUIDE.md)** | Deep-dive cross-platform compilation options for **Windows**, **Linux**, **FreeBSD**, and **macOS** (`amd64` & `arm64`), compiler flags, static linking, air-gapped vendor builds, and release scripts. |
 | **[`API_DOCKER_DEPLOYMENT_GUIDE.md`](API_DOCKER_DEPLOYMENT_GUIDE.md)** | Detailed **Docker & Docker Compose** guide covering multi-stage BuildKit contexts, all 4 Compose topologies (SQLite, PostgreSQL 16, SQL Server 2022, Existing/Host DB), Windows SQL Server host networking, and standalone CLI usage. |
-| **[`AD_KERBEROS_SIDECAR_GUIDE.md`](AD_KERBEROS_SIDECAR_GUIDE.md)** | Complete guide to running `go-flowAPI` in a Linux container with an **Active Directory Kerberos (`klist`) sidecar**, shared `tmpfs` ticket cache, and nested AD group RBAC resolution. |
+| **[`AD_KERBEROS_SIDECAR_GUIDE.md`](AD_KERBEROS_SIDECAR_GUIDE.md)** | Complete guide to running `FlowAPI` in a Linux container with an **Active Directory Kerberos (`klist`) sidecar**, shared `tmpfs` ticket cache, and nested AD group RBAC resolution. |
 | **[`AD_KERBEROS_CONNECTION_FIX.md`](AD_KERBEROS_CONNECTION_FIX.md)** | Diagnosis, changes, and verification for the SQL Server Kerberos connection fix. |
 | **[`API_ENDPOINTS_REFERENCE.md`](API_ENDPOINTS_REFERENCE.md)** | Exhaustive **REST API Endpoint Reference** covering authentication, global RBAC & granular pipeline ACLs, request/response schemas, SSE live streaming, cryptographic utilities, telemetry queries, and per-node database session identity logging. |
 
@@ -37,7 +37,7 @@ flowchart TB
         Browser["Swagger UI (/swagger/)"]
     end
 
-    subgraph API["go-flowAPI Service (:8080)"]
+    subgraph API["FlowAPI Service (:8080)"]
         Auth["HTTP Basic Auth + RBAC Middleware\n(Public Bypass: /api/v1/health, /swagger/, /api/v1/openapi.json)"]
         Router["REST & SSE Router (/api/v1/*)"]
         Crypto["Crypto & Ed25519 Signing Engine\n(/api/v1/crypto/*)"]
@@ -69,13 +69,13 @@ flowchart TB
 
 > **Full Guide:** See **[Cross-Platform Compilation & Build Guide](API_COMPILATION_AND_BUILD_GUIDE.md)** for complete build scripts, air-gapped vendor packaging, and platform verification steps.
 
-Because `go-flowAPI` and `flow` use **100% pure-Go database drivers** (`modernc.org/sqlite`, `lib/pq`, `go-sql-driver/mysql`, `sijms/go-ora/v2`, and `microsoft/go-mssqldb`), `go-flowAPI` compiles into a **single zero-dependency static binary** (`CGO_ENABLED=0`) from any host OS targeting **Windows**, **Linux**, **FreeBSD**, and **macOS** across `amd64` and `arm64`.
+Because `FlowAPI` and `flow` use **100% pure-Go database drivers** (`modernc.org/sqlite`, `lib/pq`, `go-sql-driver/mysql`, `sijms/go-ora/v2`, and `microsoft/go-mssqldb`), `FlowAPI` compiles into a **single zero-dependency static binary** (`CGO_ENABLED=0`) from any host OS targeting **Windows**, **Linux**, **FreeBSD**, and **macOS** across `amd64` and `arm64`.
 
 ```mermaid
 flowchart LR
     subgraph Source["Module Dependencies"]
         FLOW["github.com/etl-madness/flow\n(Core Engine & flowcrypto)"]
-        API["./go-flowAPI\n(REST API Service)"]
+        API["./FlowAPI\n(REST API Service)"]
         FLOW --> API
     end
 
@@ -84,10 +84,10 @@ flowchart LR
     end
 
     subgraph Targets["Target Operating Systems & Architectures"]
-        Win["Windows (amd64 / arm64)\ngo-flowAPI.exe"]
-        Lin["Linux (amd64 / arm64)\ngo-flowAPI (Static ELF)"]
-        BSD["FreeBSD (amd64 / arm64)\ngo-flowAPI (Static ELF)"]
-        Mac["macOS (amd64 / arm64)\ngo-flowAPI (Mach-O)"]
+        Win["Windows (amd64 / arm64)\nFlowAPI.exe"]
+        Lin["Linux (amd64 / arm64)\nFlowAPI (Static ELF)"]
+        BSD["FreeBSD (amd64 / arm64)\nFlowAPI (Static ELF)"]
+        Mac["macOS (amd64 / arm64)\nFlowAPI (Mach-O)"]
     end
 
     API --> Build
@@ -98,41 +98,41 @@ flowchart LR
 
 | Operating System | `GOOS` | `GOARCH` Options | `CGO_ENABLED` | Output Binary Name |
 | :--- | :--- | :--- | :---: | :--- |
-| **Windows** | `windows` | `amd64`, `arm64` | `0` | `go-flowAPI-windows-<arch>.exe` |
-| **Linux** | `linux` | `amd64`, `arm64` | `0` | `go-flowAPI-linux-<arch>` |
-| **FreeBSD** | `freebsd` | `amd64`, `arm64` | `0` | `go-flowAPI-freebsd-<arch>` |
-| **macOS (Darwin)** | `darwin` | `amd64`, `arm64` | `0` | `go-flowAPI-darwin-<arch>` |
+| **Windows** | `windows` | `amd64`, `arm64` | `0` | `FlowAPI-windows-<arch>.exe` |
+| **Linux** | `linux` | `amd64`, `arm64` | `0` | `FlowAPI-linux-<arch>` |
+| **FreeBSD** | `freebsd` | `amd64`, `arm64` | `0` | `FlowAPI-freebsd-<arch>` |
+| **macOS (Darwin)** | `darwin` | `amd64`, `arm64` | `0` | `FlowAPI-darwin-<arch>` |
 
 ### Quick Build Commands (PowerShell — Windows Host)
 
 ```powershell
 # 1. Windows (amd64 & arm64)
 $env:CGO_ENABLED="0"; $env:GOOS="windows"; $env:GOARCH="amd64"
-go build -trimpath -ldflags="-s -w" -o dist/go-flowAPI-windows-amd64.exe .
+go build -trimpath -ldflags="-s -w" -o dist/FlowAPI-windows-amd64.exe .
 
 $env:CGO_ENABLED="0"; $env:GOOS="windows"; $env:GOARCH="arm64"
-go build -trimpath -ldflags="-s -w" -o dist/go-flowAPI-windows-arm64.exe .
+go build -trimpath -ldflags="-s -w" -o dist/FlowAPI-windows-arm64.exe .
 
 # 2. Linux (amd64 & arm64)
 $env:CGO_ENABLED="0"; $env:GOOS="linux"; $env:GOARCH="amd64"
-go build -trimpath -ldflags="-s -w" -o dist/go-flowAPI-linux-amd64 .
+go build -trimpath -ldflags="-s -w" -o dist/FlowAPI-linux-amd64 .
 
 $env:CGO_ENABLED="0"; $env:GOOS="linux"; $env:GOARCH="arm64"
-go build -trimpath -ldflags="-s -w" -o dist/go-flowAPI-linux-arm64 .
+go build -trimpath -ldflags="-s -w" -o dist/FlowAPI-linux-arm64 .
 
 # 3. FreeBSD (amd64 & arm64)
 $env:CGO_ENABLED="0"; $env:GOOS="freebsd"; $env:GOARCH="amd64"
-go build -trimpath -ldflags="-s -w" -o dist/go-flowAPI-freebsd-amd64 .
+go build -trimpath -ldflags="-s -w" -o dist/FlowAPI-freebsd-amd64 .
 
 $env:CGO_ENABLED="0"; $env:GOOS="freebsd"; $env:GOARCH="arm64"
-go build -trimpath -ldflags="-s -w" -o dist/go-flowAPI-freebsd-arm64 .
+go build -trimpath -ldflags="-s -w" -o dist/FlowAPI-freebsd-arm64 .
 
 # 4. macOS / Darwin (Intel amd64 & Apple Silicon arm64)
 $env:CGO_ENABLED="0"; $env:GOOS="darwin"; $env:GOARCH="amd64"
-go build -trimpath -ldflags="-s -w" -o dist/go-flowAPI-darwin-amd64 .
+go build -trimpath -ldflags="-s -w" -o dist/FlowAPI-darwin-amd64 .
 
 $env:CGO_ENABLED="0"; $env:GOOS="darwin"; $env:GOARCH="arm64"
-go build -trimpath -ldflags="-s -w" -o dist/go-flowAPI-darwin-arm64 .
+go build -trimpath -ldflags="-s -w" -o dist/FlowAPI-darwin-arm64 .
 
 # Reset environment variables
 Remove-Item Env:\CGO_ENABLED, Env:\GOOS, Env:\GOARCH -ErrorAction SilentlyContinue
@@ -144,20 +144,20 @@ Remove-Item Env:\CGO_ENABLED, Env:\GOOS, Env:\GOARCH -ErrorAction SilentlyContin
 mkdir -p dist
 
 # Windows
-CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/go-flowAPI-windows-amd64.exe .
-CGO_ENABLED=0 GOOS=windows GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o dist/go-flowAPI-windows-arm64.exe .
+CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/FlowAPI-windows-amd64.exe .
+CGO_ENABLED=0 GOOS=windows GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o dist/FlowAPI-windows-arm64.exe .
 
 # Linux
-CGO_ENABLED=0 GOOS=linux GOARCH=amd64   go build -trimpath -ldflags="-s -w" -o dist/go-flowAPI-linux-amd64 .
-CGO_ENABLED=0 GOOS=linux GOARCH=arm64   go build -trimpath -ldflags="-s -w" -o dist/go-flowAPI-linux-arm64 .
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64   go build -trimpath -ldflags="-s -w" -o dist/FlowAPI-linux-amd64 .
+CGO_ENABLED=0 GOOS=linux GOARCH=arm64   go build -trimpath -ldflags="-s -w" -o dist/FlowAPI-linux-arm64 .
 
 # FreeBSD
-CGO_ENABLED=0 GOOS=freebsd GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/go-flowAPI-freebsd-amd64 .
-CGO_ENABLED=0 GOOS=freebsd GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o dist/go-flowAPI-freebsd-arm64 .
+CGO_ENABLED=0 GOOS=freebsd GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/FlowAPI-freebsd-amd64 .
+CGO_ENABLED=0 GOOS=freebsd GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o dist/FlowAPI-freebsd-arm64 .
 
 # macOS (Intel & Apple Silicon)
-CGO_ENABLED=0 GOOS=darwin GOARCH=amd64  go build -trimpath -ldflags="-s -w" -o dist/go-flowAPI-darwin-amd64 .
-CGO_ENABLED=0 GOOS=darwin GOARCH=arm64  go build -trimpath -ldflags="-s -w" -o dist/go-flowAPI-darwin-arm64 .
+CGO_ENABLED=0 GOOS=darwin GOARCH=amd64  go build -trimpath -ldflags="-s -w" -o dist/FlowAPI-darwin-amd64 .
+CGO_ENABLED=0 GOOS=darwin GOARCH=arm64  go build -trimpath -ldflags="-s -w" -o dist/FlowAPI-darwin-arm64 .
 ```
 
 ---
@@ -168,13 +168,13 @@ CGO_ENABLED=0 GOOS=darwin GOARCH=arm64  go build -trimpath -ldflags="-s -w" -o d
 
 ### Multi-Stage Docker Build Architecture & Entrypoint Flow
 
-The [`Dockerfile`](../Dockerfile) uses a clean two-stage build to compile `go-flowAPI` inside a `golang:1.26-alpine` builder stage (`CGO_ENABLED=0`) and copy the static binary into a minimal `alpine:3.21` runtime image.
+The [`Dockerfile`](../Dockerfile) uses a clean two-stage build to compile `FlowAPI` inside a `golang:1.26-alpine` builder stage (`CGO_ENABLED=0`) and copy the static binary into a minimal `alpine:3.21` runtime image.
 
 ```mermaid
 flowchart TB
     subgraph Build["Stage 1: golang:1.26-alpine Builder"]
-        Ctx1["Primary Context (.)\ngo-flowAPI Source"]
-        Compile["Compile static binary:\n/out/go-flowAPI"]
+        Ctx1["Primary Context (.)\nFlowAPI Source"]
+        Compile["Compile static binary:\n/out/FlowAPI"]
         Ctx1 --> Compile
     end
 
@@ -182,8 +182,8 @@ flowchart TB
         Entry["docker-entrypoint.sh"]
         GenCfg["Generate /data/api_config.json\nfrom FLOWAPI_* env vars"]
         WaitDB["Wait for PostgreSQL / SQL Server\nreadiness (if configured)"]
-        Bootstrap["Idempotent Schema & Admin Bootstrap\n(/app/go-flowAPI -init -config ...)"]
-        Serve["exec /app/go-flowAPI -config ..."]
+        Bootstrap["Idempotent Schema & Admin Bootstrap\n(/app/FlowAPI -init -config ...)"]
+        Serve["exec /app/FlowAPI -config ..."]
         Entry --> GenCfg --> WaitDB --> Bootstrap --> Serve
     end
 
@@ -224,7 +224,7 @@ When building directly with `docker build` (outside Docker Compose):
 
 ```bash
 # Build image
-docker build -t go-flowapi:latest .
+docker build -t FlowAPI:latest .
 
 # Run with embedded SQLite
 docker run -d \
@@ -233,7 +233,7 @@ docker run -d \
   -v flow_data:/data \
   -e FLOWAPI_ADMIN_USER=admin \
   -e FLOWAPI_ADMIN_PASSWORD=changeme \
-  go-flowapi:latest
+  FlowAPI:latest
 ```
 
 ---
@@ -351,7 +351,7 @@ flowchart TD
 
 ### Per-Node Database Session Identity in Telemetry (`flow_Runtime_Events`)
 
-When `go-flowAPI` logs step-level events to `flow_Runtime_Events`, it dynamically resolves `db_user`, `client_net_address`, `Application_Name`, and `session_id` per pipeline node to match the CLI `go-flow` executable:
+When `FlowAPI` logs step-level events to `flow_Runtime_Events`, it dynamically resolves `db_user`, `client_net_address`, `Application_Name`, and `session_id` per pipeline node to match the CLI `go-flow` executable:
 
 ```mermaid
 flowchart TD

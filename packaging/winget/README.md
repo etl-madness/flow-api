@@ -1,15 +1,15 @@
-# WinGet Packaging (`ETLMadness.GoFlowAPI`)
+# WinGet Packaging (`ETLMadness.FlowAPI`)
 
 Running [`../scripts/Build-Windows.ps1`](../scripts/Build-Windows.ps1) (on Windows) or [`../scripts/build-windows.sh`](../scripts/build-windows.sh) (on Linux/macOS/FreeBSD) automatically builds Windows artifacts and generates a complete multi-file **WinGet 1.6.0** manifest directory under:
 
 ```text
-packaging/dist/winget/e/ETLMadness/GoFlowAPI/<version>/
-├── ETLMadness.GoFlowAPI.yaml
-├── ETLMadness.GoFlowAPI.installer.yaml
-└── ETLMadness.GoFlowAPI.locale.en-US.yaml
+packaging/dist/winget/e/ETLMadness/FlowAPI/<version>/
+├── ETLMadness.FlowAPI.yaml
+├── ETLMadness.FlowAPI.installer.yaml
+└── ETLMadness.FlowAPI.locale.en-US.yaml
 ```
 
-*(Notice the path `manifests/e/ETLMadness/GoFlowAPI/<version>/` matches the exact directory hierarchy required by [`microsoft/winget-pkgs`](https://github.com/microsoft/winget-pkgs).)*
+*(Notice the path `manifests/e/ETLMadness/FlowAPI/<version>/` matches the exact directory hierarchy required by [`microsoft/winget-pkgs`](https://github.com/microsoft/winget-pkgs).)*
 
 ---
 
@@ -17,7 +17,7 @@ packaging/dist/winget/e/ETLMadness/GoFlowAPI/<version>/
 
 1. **Portable `.zip` (`InstallerType: zip` + `NestedInstallerType: portable`)**
    - Always built with zero external dependencies (supports both user and machine WinGet scopes automatically).
-   - Extracts into `%LOCALAPPDATA%\Microsoft\WinGet\Packages\ETLMadness.GoFlowAPI_...` (or `%ProgramFiles%\WinGet\Packages\...` with `--scope machine`), exposes `go-flowAPI` via WinGet `Links` (at the end of `PATH`), and includes `share\services\windows\Install-GoFlowAPIService.ps1` + SQL initialization scripts (`share\sql\*.sql`).
+   - Extracts into `%LOCALAPPDATA%\Microsoft\WinGet\Packages\ETLMadness.FlowAPI_...` (or `%ProgramFiles%\WinGet\Packages\...` with `--scope machine`), exposes `FlowAPI` via WinGet `Links` (at the end of `PATH`), and includes `share\services\windows\Install-FlowAPIService.ps1` + SQL initialization scripts (`share\sql\*.sql`).
 
 2. **Windows Installer `.msi` (`InstallerType: wix`)**
    - Builds separate `Scope: machine` and `Scope: user` MSI installers for each architecture when WiX (`wix` or WiX v3 `candle/light`) is installed.
@@ -33,22 +33,22 @@ packaging/dist/winget/e/ETLMadness/GoFlowAPI/<version>/
 .\packaging\scripts\Build-Windows.ps1 -Format all -Arch amd64
 
 # 2. Validate WinGet manifest schema & rules
-winget validate --manifest .\packaging\dist\winget\e\ETLMadness\GoFlowAPI\1.3.2\
+winget validate --manifest .\packaging\dist\winget\e\ETLMadness\FlowAPI\1.3.2\
 
 # 3. Enable local manifest installs (one-time admin setting) & test install
 winget settings --enable LocalManifestFiles
-winget install --manifest .\packaging\dist\winget\e\ETLMadness\GoFlowAPI\1.3.2\ --scope user --installer-type wix
+winget install --manifest .\packaging\dist\winget\e\ETLMadness\FlowAPI\1.3.2\ --scope user --installer-type wix
 
 # Or select the machine MSI (requires an elevated shell)
-winget install --manifest .\packaging\dist\winget\e\ETLMadness\GoFlowAPI\1.3.2\ --scope machine --installer-type wix
+winget install --manifest .\packaging\dist\winget\e\ETLMadness\FlowAPI\1.3.2\ --scope machine --installer-type wix
 
-# 4. (Optional, Elevated PowerShell) Register & start the native Windows Service ('GoFlowAPI'):
-& "C:\Program Files\ETL Madness\Flow API\share\services\windows\Install-GoFlowAPIService.ps1" -Start
+# 4. (Optional, Elevated PowerShell) Register & start the native Windows Service ('FlowAPI'):
+& "C:\Program Files\ETL Madness\Flow API\share\services\windows\Install-FlowAPIService.ps1" -Start
 ```
 
 The service command above assumes a machine MSI. For a current-user install,
 replace its path with
-`$env:LOCALAPPDATA\Programs\ETL Madness\Flow API\share\services\windows\Install-GoFlowAPIService.ps1`.
+`$env:LOCALAPPDATA\Programs\ETL Madness\Flow API\share\services\windows\Install-FlowAPIService.ps1`.
 Registering the Windows service is a separate machine-level operation and still
 requires elevation, including when the API files were installed with the current-user MSI.
 

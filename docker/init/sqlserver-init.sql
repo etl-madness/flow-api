@@ -1,4 +1,4 @@
--- SQL Server Initialization Script for go-flowAPI
+-- SQL Server Initialization Script for FlowAPI
 IF DB_ID('EXAMPLE_DB') IS NULL
 BEGIN
     CREATE DATABASE [EXAMPLE_DB];

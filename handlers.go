@@ -15,7 +15,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/etl-madness/flow"
+	"github.com/etl-madness/flowcore"
 )
 
 // APIServer manages the HTTP router, database connection pool, authentication, CRUD store, and executor.
@@ -1161,7 +1161,7 @@ func (s *APIServer) executeStreamWithTarget(w http.ResponseWriter, r *http.Reque
 		}
 	}
 
-	resp, execErr := s.ExecutePipeline(r.Context(), req, func(evt flow.ExecutionEvent) {
+	resp, execErr := s.ExecutePipeline(r.Context(), req, func(evt flowcore.ExecutionEvent) {
 		sendSSE("node_event", map[string]any{
 			"type":          "node_event",
 			"timestamp":     evt.OccurredAt.UTC().Format(time.RFC3339Nano),

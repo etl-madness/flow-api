@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/etl-madness/flow/flowcrypto"
+	"github.com/etl-madness/flowcore/flowcrypto"
 )
 
 type cryptoKeygenRequest struct {
@@ -136,7 +136,7 @@ func (s *APIServer) handleCryptoKeygen(w http.ResponseWriter, r *http.Request) {
 		}
 		email := strings.TrimSpace(req.Email)
 		if email == "" {
-			email = "signer@flow.local"
+			email = "signer@flowcore.local"
 		}
 		priv, pub, err := flowcrypto.GenerateOpenPGPKeyPair(cn, "Flow Digital Signer", email)
 		if err != nil {

@@ -1,5 +1,5 @@
 #!/bin/sh
-# FreeBSD pre-deinstall script for go-flow-api.
+# FreeBSD pre-deinstall script for flow-api.
 
 if [ -x /usr/local/etc/rc.d/go_flow_api ]; then
     /usr/local/etc/rc.d/go_flow_api forcestop >/dev/null 2>&1 || true

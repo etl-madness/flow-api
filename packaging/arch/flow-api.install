@@ -1,0 +1,36 @@
+post_install() {
+    getent group flowapi >/dev/null 2>&1 || groupadd --system flowapi || true
+    getent passwd flowapi >/dev/null 2>&1 || useradd --system --gid flowapi --home-dir /var/lib/flow-api --no-create-home --shell /usr/bin/nologin flowapi || true
+
+    install -d -m 0750 /var/lib/flow-api /var/lib/flow-api/jobs /var/log/flow-api 2>/dev/null || true
+    chown flowapi:flowapi /var/lib/flow-api /var/lib/flow-api/jobs /var/log/flow-api 2>/dev/null || true
+    chown root:flowapi /etc/flow-api /etc/flow-api/flow-api.env 2>/dev/null || true
+    chmod 0640 /etc/flow-api/flow-api.env 2>/dev/null || true
+
+    if [ -d /run/systemd/system ] && command -v systemctl >/dev/null 2>&1; then
+        systemctl daemon-reload >/dev/null 2>&1 || true
+    fi
+    printf "==> Configure /etc/flow-api/flow-api.env, then run:\n"
+    printf "    sudo systemctl enable --now flow-api.service\n"
+}
+
+post_upgrade() {
+    post_install
+    if [ -d /run/systemd/system ] && command -v systemctl >/dev/null 2>&1; then
+        if systemctl is-active --quiet flow-api.service >/dev/null 2>&1; then
+            systemctl try-restart flow-api.service >/dev/null 2>&1 || true
+        fi
+    fi
+}
+
+pre_remove() {
+    if [ -d /run/systemd/system ] && command -v systemctl >/dev/null 2>&1; then
+        systemctl --no-reload disable --now flow-api.service >/dev/null 2>&1 || true
+    fi
+}
+
+post_remove() {
+    if [ -d /run/systemd/system ] && command -v systemctl >/dev/null 2>&1; then
+        systemctl daemon-reload >/dev/null 2>&1 || true
+    fi
+}

@@ -1,16 +1,16 @@
 ---
-title: go-flowAPI Cross-Platform Compilation & Build Guide
-description: Complete reference for building and cross-compiling go-flowAPI across Windows, Linux, FreeBSD, and macOS (x64 & ARM64)
+title: FlowAPI Cross-Platform Compilation & Build Guide
+description: Complete reference for building and cross-compiling FlowAPI across Windows, Linux, FreeBSD, and macOS (x64 & ARM64)
 ---
 
-# `go-flowAPI` — Cross-Platform Compilation & Build Options Guide
+# `FlowAPI` — Cross-Platform Compilation & Build Options Guide
 
-> **Complete Reference for Cloning, Building, Cross-Compiling, and Packaging `go-flowAPI`**  
-> **Target Binary:** `go-flowAPI` (`go-flowAPI.exe`)  
+> **Complete Reference for Cloning, Building, Cross-Compiling, and Packaging `FlowAPI`**  
+> **Target Binary:** `FlowAPI` (`FlowAPI.exe`)  
 > **Supported OS Targets:** Windows, Linux, FreeBSD, macOS (`amd64` & `arm64`)  
 > **Go Toolchain:** Go `1.26.5+` | **Pure-Go Static Compilation:** Supported (`CGO_ENABLED=0`)
 
-This guide provides step-by-step instructions for compiling **`go-flowAPI`** from source across **Windows**, **Linux**, **FreeBSD**, and **macOS**, configuring compiler and linker optimizations, managing module dependencies (`github.com/etl-madness/flow`), and automating multi-platform release builds.
+This guide provides step-by-step instructions for compiling **`FlowAPI`** from source across **Windows**, **Linux**, **FreeBSD**, and **macOS**, configuring compiler and linker optimizations, managing module dependencies (`github.com/etl-madness/flow`), and automating multi-platform release builds.
 
 ---
 
@@ -30,12 +30,12 @@ This guide provides step-by-step instructions for compiling **`go-flowAPI`** fro
 
 ## 1. Build Architecture & Pure-Go Driver Stack
 
-`go-flowAPI` embeds the core `flow` execution engine, the `flow/flowcrypto` cryptographic suite, and **100% pure-Go database drivers** for all five supported relational backends plus four Key-Value engines. Because no C bindings (`cgo`) are required, you can cross-compile static executables for any target OS from a single build machine.
+`FlowAPI` embeds the core `flow` execution engine, the `flow/flowcrypto` cryptographic suite, and **100% pure-Go database drivers** for all five supported relational backends plus four Key-Value engines. Because no C bindings (`cgo`) are required, you can cross-compile static executables for any target OS from a single build machine.
 
 ```mermaid
 flowchart LR
     subgraph Sources["Source Repositories"]
-        API["github.com/etl-madness/go-flowAPI<br/>(main, handlers, executor, store, auth, telemetry, swagger)"]
+        API["github.com/etl-madness/FlowAPI<br/>(main, handlers, executor, store, auth, telemetry, swagger)"]
         FLOW["github.com/etl-madness/flow<br/>(AST Parser, XSD Validator, Registry, Polyglot Executor,<br/>flowcrypto: AES-256-GCM, OpenSSL, PKCS#7, OpenPGP)"]
     end
 
@@ -45,10 +45,10 @@ flowchart LR
     end
 
     subgraph Targets["Cross-Compiled Static Binaries"]
-        WIN["Windows (amd64 / arm64)<br/>go-flowAPI.exe"]
-        LIN["Linux (amd64 / arm64)<br/>go-flowAPI"]
-        BSD["FreeBSD (amd64 / arm64)<br/>go-flowAPI"]
-        MAC["macOS / Darwin (amd64 / arm64)<br/>go-flowAPI"]
+        WIN["Windows (amd64 / arm64)<br/>FlowAPI.exe"]
+        LIN["Linux (amd64 / arm64)<br/>FlowAPI"]
+        BSD["FreeBSD (amd64 / arm64)<br/>FlowAPI"]
+        MAC["macOS / Darwin (amd64 / arm64)<br/>FlowAPI"]
     end
 
     FLOW --> API
@@ -66,12 +66,12 @@ flowchart LR
 3. **C Compiler**: **Not required** for standard or production builds (`CGO_ENABLED=0`). Only required if running tests or builds with `-race` (`CGO_ENABLED=1`).
 
 ### 2.2 Cloning & Module Setup
-`go-flowAPI` imports `github.com/etl-madness/flow` (including `github.com/etl-madness/flow/flowcrypto`) as a standard versioned Go module:
+`FlowAPI` imports `github.com/etl-madness/flow` (including `github.com/etl-madness/flowcore/flowcrypto`) as a standard versioned Go module:
 
 ```bash
-# Clone go-flowAPI
-git clone https://github.com/etl-madness/go-flowAPI.git
-cd go-flowAPI
+# Clone FlowAPI
+git clone https://github.com/etl-madness/FlowAPI.git
+cd FlowAPI
 
 # Download and verify Go module dependencies
 go mod download
@@ -85,29 +85,29 @@ go mod verify
 ### Windows (PowerShell / Command Prompt)
 ```powershell
 # Standard development build
-go build -o go-flowAPI.exe .
+go build -o FlowAPI.exe .
 
 # Production static build (stripped symbols & trimmed paths)
 $env:CGO_ENABLED = "0"
-go build -trimpath -ldflags="-s -w" -o go-flowAPI.exe .
+go build -trimpath -ldflags="-s -w" -o FlowAPI.exe .
 ```
 
 ### Linux, FreeBSD & macOS (Bash / Zsh / Sh)
 ```bash
 # Standard development build
-go build -o go-flowAPI .
+go build -o FlowAPI .
 
 # Production static build (stripped symbols & trimmed paths)
-CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o go-flowAPI .
+CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o FlowAPI .
 ```
 
 ---
 
 ## 4. Complete Reference of Supported `go build` Options
 
-| Option / Environment Variable | Category | Effect on `go-flowAPI` | Recommended Use Case |
+| Option / Environment Variable | Category | Effect on `FlowAPI` | Recommended Use Case |
 | :--- | :--- | :--- | :--- |
-| **`-o <path>`** | Output | Specifies the output binary name and directory (`go-flowAPI.exe`, `dist/go-flowAPI`). | All builds |
+| **`-o <path>`** | Output | Specifies the output binary name and directory (`FlowAPI.exe`, `dist/FlowAPI`). | All builds |
 | **`CGO_ENABLED=0`** | Portability / Static Link | Disables `cgo`, producing a **100% static binary** with zero `libc` or C library dependencies. | Production, Docker `alpine` / `scratch`, Cross-compilation |
 | **`-trimpath`** | Security / Reproducibility | Removes local workstation file paths from the compiled binary and stack traces. | Production releases & container images |
 | **`-ldflags="-s -w"`** | Size Optimization | Strips the symbol table (`-s`) and DWARF debug info (`-w`), reducing binary size by ~25–30%. | Production servers & containers |
@@ -124,30 +124,30 @@ CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o go-flowAPI .
 
 ## 5. Cross-Compilation Matrix (Windows, Linux, FreeBSD, macOS)
 
-Because `go-flowAPI` uses pure-Go drivers for SQLite (`modernc.org/sqlite`), SQL Server (`github.com/microsoft/go-mssqldb`), PostgreSQL (`github.com/lib/pq`), MySQL (`github.com/go-sql-driver/mysql`), and Oracle (`github.com/sijms/go-ora/v2`), you can cross-compile all target platforms from any OS with `CGO_ENABLED=0`.
+Because `FlowAPI` uses pure-Go drivers for SQLite (`modernc.org/sqlite`), SQL Server (`github.com/microsoft/go-mssqldb`), PostgreSQL (`github.com/lib/pq`), MySQL (`github.com/go-sql-driver/mysql`), and Oracle (`github.com/sijms/go-ora/v2`), you can cross-compile all target platforms from any OS with `CGO_ENABLED=0`.
 
 ```mermaid
 flowchart TD
     HOST["Single Build Workstation or CI Runner<br/>(Windows, Linux, FreeBSD, or macOS)<br/>CGO_ENABLED=0"]
 
     subgraph WinTargets["1. Windows Targets (GOOS=windows)"]
-        W_AMD["GOARCH=amd64<br/>dist/windows-amd64/go-flowAPI.exe<br/>(Windows Server 2019/2022/2025, Win 10/11 x64)"]
-        W_ARM["GOARCH=arm64<br/>dist/windows-arm64/go-flowAPI.exe<br/>(Windows 11 on ARM, Snapdragon / Cobalt)"]
+        W_AMD["GOARCH=amd64<br/>dist/windows-amd64/FlowAPI.exe<br/>(Windows Server 2019/2022/2025, Win 10/11 x64)"]
+        W_ARM["GOARCH=arm64<br/>dist/windows-arm64/FlowAPI.exe<br/>(Windows 11 on ARM, Snapdragon / Cobalt)"]
     end
 
     subgraph LinTargets["2. Linux Targets (GOOS=linux)"]
-        L_AMD["GOARCH=amd64<br/>dist/linux-amd64/go-flowAPI<br/>(Ubuntu, Debian, RHEL, Alpine, Docker x64)"]
-        L_ARM["GOARCH=arm64<br/>dist/linux-arm64/go-flowAPI<br/>(AWS Graviton, Kubernetes ARM64, Raspberry Pi)"]
+        L_AMD["GOARCH=amd64<br/>dist/linux-amd64/FlowAPI<br/>(Ubuntu, Debian, RHEL, Alpine, Docker x64)"]
+        L_ARM["GOARCH=arm64<br/>dist/linux-arm64/FlowAPI<br/>(AWS Graviton, Kubernetes ARM64, Raspberry Pi)"]
     end
 
     subgraph BsdTargets["3. FreeBSD Targets (GOOS=freebsd)"]
-        F_AMD["GOARCH=amd64<br/>dist/freebsd-amd64/go-flowAPI<br/>(FreeBSD 13/14/15 x64 Jails & Servers)"]
-        F_ARM["GOARCH=arm64<br/>dist/freebsd-arm64/go-flowAPI<br/>(FreeBSD ARM64 Appliances & Cloud VMs)"]
+        F_AMD["GOARCH=amd64<br/>dist/freebsd-amd64/FlowAPI<br/>(FreeBSD 13/14/15 x64 Jails & Servers)"]
+        F_ARM["GOARCH=arm64<br/>dist/freebsd-arm64/FlowAPI<br/>(FreeBSD ARM64 Appliances & Cloud VMs)"]
     end
 
     subgraph MacTargets["4. macOS Targets (GOOS=darwin)"]
-        M_ARM["GOARCH=arm64<br/>dist/darwin-arm64/go-flowAPI<br/>(Apple Silicon M1 / M2 / M3 / M4)"]
-        M_AMD["GOARCH=amd64<br/>dist/darwin-amd64/go-flowAPI<br/>(Intel Mac Pro / MacBook Pro)"]
+        M_ARM["GOARCH=arm64<br/>dist/darwin-arm64/FlowAPI<br/>(Apple Silicon M1 / M2 / M3 / M4)"]
+        M_AMD["GOARCH=amd64<br/>dist/darwin-amd64/FlowAPI<br/>(Intel Mac Pro / MacBook Pro)"]
     end
 
     HOST --> WinTargets & LinTargets & BsdTargets & MacTargets
@@ -157,14 +157,14 @@ flowchart TD
 
 | Target OS | `GOOS` | `GOARCH` | Output Binary | Typical Target Environment |
 | :--- | :--- | :--- | :--- | :--- |
-| **Windows (x64)** | `windows` | `amd64` | `go-flowAPI.exe` | Windows Server 2019/2022/2025, Windows 10/11 (x86_64) |
-| **Windows (ARM64)** | `windows` | `arm64` | `go-flowAPI.exe` | Windows on ARM, Azure Cobalt 100 Windows VMs |
-| **Linux (x64)** | `linux` | `amd64` | `go-flowAPI` | Ubuntu, Debian, RHEL, Rocky, Alpine, Docker `amd64` |
-| **Linux (ARM64)** | `linux` | `arm64` | `go-flowAPI` | AWS Graviton2/3/4, GCP Tau T2A, Docker `arm64` |
-| **FreeBSD (x64)** | `freebsd` | `amd64` | `go-flowAPI` | FreeBSD 13/14/15 `amd64` servers and FreeBSD Jails |
-| **FreeBSD (ARM64)** | `freebsd` | `arm64` | `go-flowAPI` | FreeBSD `arm64` cloud instances and edge appliances |
-| **macOS (Apple Silicon)** | `darwin` | `arm64` | `go-flowAPI` | Apple M1 / M2 / M3 / M4 workstations and build agents |
-| **macOS (Intel)** | `darwin` | `amd64` | `go-flowAPI` | Intel-based macOS systems |
+| **Windows (x64)** | `windows` | `amd64` | `FlowAPI.exe` | Windows Server 2019/2022/2025, Windows 10/11 (x86_64) |
+| **Windows (ARM64)** | `windows` | `arm64` | `FlowAPI.exe` | Windows on ARM, Azure Cobalt 100 Windows VMs |
+| **Linux (x64)** | `linux` | `amd64` | `FlowAPI` | Ubuntu, Debian, RHEL, Rocky, Alpine, Docker `amd64` |
+| **Linux (ARM64)** | `linux` | `arm64` | `FlowAPI` | AWS Graviton2/3/4, GCP Tau T2A, Docker `arm64` |
+| **FreeBSD (x64)** | `freebsd` | `amd64` | `FlowAPI` | FreeBSD 13/14/15 `amd64` servers and FreeBSD Jails |
+| **FreeBSD (ARM64)** | `freebsd` | `arm64` | `FlowAPI` | FreeBSD `arm64` cloud instances and edge appliances |
+| **macOS (Apple Silicon)** | `darwin` | `arm64` | `FlowAPI` | Apple M1 / M2 / M3 / M4 workstations and build agents |
+| **macOS (Intel)** | `darwin` | `amd64` | `FlowAPI` | Intel-based macOS systems |
 
 ---
 
@@ -176,31 +176,31 @@ $env:CGO_ENABLED = "0"
 
 # 1. Windows (x64 & ARM64)
 $env:GOOS = "windows"; $env:GOARCH = "amd64"
-go build -trimpath -ldflags="-s -w" -o dist/windows-amd64/go-flowAPI.exe .
+go build -trimpath -ldflags="-s -w" -o dist/windows-amd64/FlowAPI.exe .
 
 $env:GOOS = "windows"; $env:GOARCH = "arm64"
-go build -trimpath -ldflags="-s -w" -o dist/windows-arm64/go-flowAPI.exe .
+go build -trimpath -ldflags="-s -w" -o dist/windows-arm64/FlowAPI.exe .
 
 # 2. Linux (x64 & ARM64)
 $env:GOOS = "linux"; $env:GOARCH = "amd64"
-go build -trimpath -ldflags="-s -w" -o dist/linux-amd64/go-flowAPI .
+go build -trimpath -ldflags="-s -w" -o dist/linux-amd64/FlowAPI .
 
 $env:GOOS = "linux"; $env:GOARCH = "arm64"
-go build -trimpath -ldflags="-s -w" -o dist/linux-arm64/go-flowAPI .
+go build -trimpath -ldflags="-s -w" -o dist/linux-arm64/FlowAPI .
 
 # 3. FreeBSD (x64 & ARM64)
 $env:GOOS = "freebsd"; $env:GOARCH = "amd64"
-go build -trimpath -ldflags="-s -w" -o dist/freebsd-amd64/go-flowAPI .
+go build -trimpath -ldflags="-s -w" -o dist/freebsd-amd64/FlowAPI .
 
 $env:GOOS = "freebsd"; $env:GOARCH = "arm64"
-go build -trimpath -ldflags="-s -w" -o dist/freebsd-arm64/go-flowAPI .
+go build -trimpath -ldflags="-s -w" -o dist/freebsd-arm64/FlowAPI .
 
 # 4. macOS / Darwin (Apple Silicon ARM64 & Intel x64)
 $env:GOOS = "darwin"; $env:GOARCH = "arm64"
-go build -trimpath -ldflags="-s -w" -o dist/darwin-arm64/go-flowAPI .
+go build -trimpath -ldflags="-s -w" -o dist/darwin-arm64/FlowAPI .
 
 $env:GOOS = "darwin"; $env:GOARCH = "amd64"
-go build -trimpath -ldflags="-s -w" -o dist/darwin-amd64/go-flowAPI .
+go build -trimpath -ldflags="-s -w" -o dist/darwin-amd64/FlowAPI .
 
 # Restore environment variables to host defaults
 Remove-Item Env:GOOS, Env:GOARCH, Env:CGO_ENABLED -ErrorAction SilentlyContinue
@@ -212,27 +212,27 @@ Remove-Item Env:GOOS, Env:GOARCH, Env:CGO_ENABLED -ErrorAction SilentlyContinue
 
 ```bash
 # 1. Windows (x64 & ARM64)
-CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/windows-amd64/go-flowAPI.exe .
-CGO_ENABLED=0 GOOS=windows GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o dist/windows-arm64/go-flowAPI.exe .
+CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/windows-amd64/FlowAPI.exe .
+CGO_ENABLED=0 GOOS=windows GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o dist/windows-arm64/FlowAPI.exe .
 
 # 2. Linux (x64 & ARM64)
-CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/linux-amd64/go-flowAPI .
-CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o dist/linux-arm64/go-flowAPI .
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/linux-amd64/FlowAPI .
+CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o dist/linux-arm64/FlowAPI .
 
 # 3. FreeBSD (x64 & ARM64)
-CGO_ENABLED=0 GOOS=freebsd GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/freebsd-amd64/go-flowAPI .
-CGO_ENABLED=0 GOOS=freebsd GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o dist/freebsd-arm64/go-flowAPI .
+CGO_ENABLED=0 GOOS=freebsd GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/freebsd-amd64/FlowAPI .
+CGO_ENABLED=0 GOOS=freebsd GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o dist/freebsd-arm64/FlowAPI .
 
 # 4. macOS / Darwin (Apple Silicon ARM64 & Intel x64)
-CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o dist/darwin-arm64/go-flowAPI .
-CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/darwin-amd64/go-flowAPI .
+CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o dist/darwin-arm64/FlowAPI .
+CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/darwin-amd64/FlowAPI .
 ```
 
 ---
 
 ## 6. OS-Specific Build Tags (`win_groups_windows.go` vs. `win_groups_other.go`)
 
-`go-flowAPI` uses Go build constraints (`//go:build`) to handle platform-specific Windows Security Identifier (SID) resolution cleanly during cross-compilation:
+`FlowAPI` uses Go build constraints (`//go:build`) to handle platform-specific Windows Security Identifier (SID) resolution cleanly during cross-compilation:
 
 | Source File | Build Constraint | Behavior |
 | :--- | :--- | :--- |
@@ -245,17 +245,17 @@ The Go compiler automatically selects the matching file based on `GOOS`—no man
 
 ## 7. Air-Gapped & Offline Vendor Builds
 
-When compiling `go-flowAPI` on restricted build agents without internet access:
+When compiling `FlowAPI` on restricted build agents without internet access:
 
 ```bash
 # Step 1 (On an internet-connected machine): Vendor all dependencies
-cd go-flowAPI
+cd FlowAPI
 go mod tidy
 go mod verify
 go mod vendor
 
 # Step 2 (On the air-gapped server): Compile strictly from ./vendor
-CGO_ENABLED=0 GOPROXY=off go build -mod=vendor -trimpath -ldflags="-s -w" -o go-flowAPI .
+CGO_ENABLED=0 GOPROXY=off go build -mod=vendor -trimpath -ldflags="-s -w" -o FlowAPI .
 ```
 
 ---
@@ -285,7 +285,7 @@ foreach ($t in $targets) {
     $env:GOOS = $t.GOOS
     $env:GOARCH = $t.GOARCH
     $outDir = "dist/$($t.GOOS)-$($t.GOARCH)"
-    $binName = "go-flowAPI$($t.Ext)"
+    $binName = "FlowAPI$($t.Ext)"
     New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 
     Write-Host "Compiling $binName for $($t.GOOS)/$($t.GOARCH)..." -ForegroundColor Cyan
@@ -325,7 +325,7 @@ for entry in $TARGETS; do
     GOARCH=$(echo "$entry" | cut -d: -f2)
     EXT=$(echo "$entry" | cut -d: -f3)
     OUTDIR="dist/${GOOS}-${GOARCH}"
-    BIN="go-flowAPI${EXT}"
+    BIN="FlowAPI${EXT}"
 
     mkdir -p "$OUTDIR"
     echo "Compiling ${BIN} for ${GOOS}/${GOARCH}..."
@@ -345,19 +345,19 @@ echo "All 8 platform binaries compiled in ./dist/"
 go test -v ./...
 
 # 2. Verify CLI flags and help output
-./go-flowAPI -h
+./FlowAPI -h
 
 # 3. Verify bcrypt password hashing utility mode
-./go-flowAPI -hash-password "TestPassword123!"
+./FlowAPI -hash-password "TestPassword123!"
 
 # 4. Inspect embedded Go version and VCS metadata
-go version -m ./go-flowAPI
+go version -m ./FlowAPI
 ```
 
 ---
 
 ## Related Documentation
 
-- [**`go-flowAPI` Documentation Hub**](index.md)
+- [**`FlowAPI` Documentation Hub**](index.md)
 - [**Detailed Docker & Docker Compose Guide**](DOCKER_DEPLOYMENT_GUIDE.md)
 - [**Complete API Endpoints & RBAC Reference**](API_ENDPOINTS_REFERENCE.md)

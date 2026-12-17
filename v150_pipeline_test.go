@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/etl-madness/flow"
+	"github.com/etl-madness/flowcore"
 )
 
 func TestPipelineConditionExpressionsExecuteCorrectBranch(t *testing.T) {
@@ -57,16 +57,16 @@ func TestPipelineConditionExpressionsExecuteCorrectBranch(t *testing.T) {
 				t.Fatalf("write pipeline XML: %v", err)
 			}
 			if _, err := exec.LookPath("xmllint"); err == nil {
-				if err := flow.ValidateXSD(xmlPath, xsdPath); err != nil {
+				if err := flowcore.ValidateXSD(xmlPath, xsdPath); err != nil {
 					t.Fatalf("condition %q should satisfy pipeline.xsd: %v", tt.condition, err)
 				}
 			}
 
-			cfg, err := flow.ParseXMLConfig([]byte(pipelineXML))
+			cfg, err := flowcore.ParseXMLConfig([]byte(pipelineXML))
 			if err != nil {
 				t.Fatalf("ParseXMLConfig: %v", err)
 			}
-			if len(cfg.FlowNodes) != 1 || cfg.FlowNodes[0].Kind != flow.NodeIf {
+			if len(cfg.FlowNodes) != 1 || cfg.FlowNodes[0].Kind != flowcore.NodeIf {
 				t.Fatalf("expected one if flow node, got %#v", cfg.FlowNodes)
 			}
 			if cfg.FlowNodes[0].IfVar != tt.condition {
@@ -246,7 +246,7 @@ func TestOptionsXSD_AcceptsHttpAndHttpsXsiAndSchemaLocation(t *testing.T) {
 		if err := os.WriteFile(p, []byte(xmlDoc), 0600); err != nil {
 			t.Fatal(err)
 		}
-		if err := flow.ValidateXSD(p, absXSD); err != nil {
+		if err := flowcore.ValidateXSD(p, absXSD); err != nil {
 			t.Fatalf("variant %d failed options.xsd validation: %v", i, err)
 		}
 	}

@@ -15,7 +15,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/etl-madness/flow"
+	"github.com/etl-madness/flowcore"
 )
 
 const (
@@ -249,7 +249,7 @@ type finishedNodeEvent struct {
 	Sequence    uint64
 }
 
-// DatabaseSink implements flow.EventSink and writes pipeline execution telemetry
+// DatabaseSink implements flowcore.EventSink and writes pipeline execution telemetry
 // to TablePipelineEvents, matching go-flow's DatabaseSink capabilities.
 type DatabaseSink struct {
 	DB               *sql.DB
@@ -271,7 +271,7 @@ type DatabaseSink struct {
 	errorClass       string
 	errorMsg         string
 	debug            bool
-	registry         *flow.Registry
+	registry         *flowcore.Registry
 	nodeTargets      map[string]NodeDBTarget
 	cachedIdentities map[string]DatabaseSessionIdentity
 	finishedNodes    []finishedNodeEvent
@@ -457,8 +457,8 @@ func (s *DatabaseSink) SetSessionIdentity(spid int64, dbUser string, appName ...
 	}
 }
 
-// SetRegistry sets the flow.Registry used to look up active database connection pools.
-func (s *DatabaseSink) SetRegistry(reg *flow.Registry) {
+// SetRegistry sets the flowcore.Registry used to look up active database connection pools.
+func (s *DatabaseSink) SetRegistry(reg *flowcore.Registry) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.registry = reg
@@ -494,7 +494,7 @@ func (s *DatabaseSink) RegisterNodeTarget(nodeIDOrPath string, target NodeDBTarg
 }
 
 // RegisterNodes registers the AST nodes to map execution events to actual database connections.
-func (s *DatabaseSink) RegisterNodes(nodes []flow.PipelineNode) {
+func (s *DatabaseSink) RegisterNodes(nodes []flowcore.PipelineNode) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.nodeTargets == nil {
@@ -503,7 +503,7 @@ func (s *DatabaseSink) RegisterNodes(nodes []flow.PipelineNode) {
 	s.registerNodesRecursive(nodes, "")
 }
 
-func (s *DatabaseSink) registerNodesRecursive(nodes []flow.PipelineNode, parentPath string) {
+func (s *DatabaseSink) registerNodesRecursive(nodes []flowcore.PipelineNode, parentPath string) {
 	for index, node := range nodes {
 		kind, id := nodeIdentityFromAST(node)
 		path := fmt.Sprintf("%s[%d]", kind, index)
@@ -515,7 +515,7 @@ func (s *DatabaseSink) registerNodesRecursive(nodes []flow.PipelineNode, parentP
 		hasTarget := false
 
 		switch node.Kind {
-		case flow.NodeSQL:
+		case flowcore.NodeSQL:
 			if node.SQL != nil {
 				target = NodeDBTarget{
 					NodeKind: "sql",
@@ -523,7 +523,7 @@ func (s *DatabaseSink) registerNodesRecursive(nodes []flow.PipelineNode, parentP
 				}
 				hasTarget = true
 			}
-		case flow.NodeSQLBulk:
+		case flowcore.NodeSQLBulk:
 			if node.SQLBulk != nil {
 				targetDB := node.SQLBulk.TargetDB
 				if targetDB == "" {
@@ -536,7 +536,7 @@ func (s *DatabaseSink) registerNodesRecursive(nodes []flow.PipelineNode, parentP
 				}
 				hasTarget = true
 			}
-		case flow.NodeGroup:
+		case flowcore.NodeGroup:
 			if node.Transaction && node.DBName != "" {
 				target = NodeDBTarget{
 					NodeKind: "group",
@@ -544,7 +544,7 @@ func (s *DatabaseSink) registerNodesRecursive(nodes []flow.PipelineNode, parentP
 				}
 				hasTarget = true
 			}
-		case flow.NodeKV:
+		case flowcore.NodeKV:
 			if node.KV != nil && node.KV.DBName != "" {
 				target = NodeDBTarget{
 					NodeKind: "kv",
@@ -552,7 +552,7 @@ func (s *DatabaseSink) registerNodesRecursive(nodes []flow.PipelineNode, parentP
 				}
 				hasTarget = true
 			}
-		case flow.NodeKVBulk:
+		case flowcore.NodeKVBulk:
 			if node.KVBulk != nil && node.KVBulk.DBName != "" {
 				target = NodeDBTarget{
 					NodeKind: "kv_bulk",
@@ -560,7 +560,7 @@ func (s *DatabaseSink) registerNodesRecursive(nodes []flow.PipelineNode, parentP
 				}
 				hasTarget = true
 			}
-		case flow.NodeLock:
+		case flowcore.NodeLock:
 			if node.Lock != nil && node.Lock.DBName != "" {
 				target = NodeDBTarget{
 					NodeKind: "lock",
@@ -568,7 +568,7 @@ func (s *DatabaseSink) registerNodesRecursive(nodes []flow.PipelineNode, parentP
 				}
 				hasTarget = true
 			}
-		case flow.NodeHDFS:
+		case flowcore.NodeHDFS:
 			if node.HDFS != nil && node.HDFS.DBName != "" {
 				target = NodeDBTarget{
 					NodeKind: "hdfs",
@@ -576,7 +576,7 @@ func (s *DatabaseSink) registerNodesRecursive(nodes []flow.PipelineNode, parentP
 				}
 				hasTarget = true
 			}
-		case flow.NodeKafka:
+		case flowcore.NodeKafka:
 			if node.Kafka != nil && node.Kafka.DBName != "" {
 				target = NodeDBTarget{
 					NodeKind: "kafka",
@@ -596,7 +596,7 @@ func (s *DatabaseSink) registerNodesRecursive(nodes []flow.PipelineNode, parentP
 		if len(node.Children) > 0 {
 			s.registerNodesRecursive(node.Children, path)
 		}
-		if node.Kind == flow.NodeLock && node.Lock != nil && len(node.Lock.Children) > 0 && len(node.Children) == 0 {
+		if node.Kind == flowcore.NodeLock && node.Lock != nil && len(node.Lock.Children) > 0 && len(node.Children) == 0 {
 			s.registerNodesRecursive(node.Lock.Children, path)
 		}
 		if len(node.ElseNodes) > 0 {
@@ -605,114 +605,114 @@ func (s *DatabaseSink) registerNodesRecursive(nodes []flow.PipelineNode, parentP
 	}
 }
 
-func nodeIdentityFromAST(node flow.PipelineNode) (string, string) {
+func nodeIdentityFromAST(node flowcore.PipelineNode) (string, string) {
 	switch node.Kind {
-	case flow.NodeKV:
+	case flowcore.NodeKV:
 		if node.KV != nil {
 			return "kv", node.KV.ID
 		}
 		return "kv", ""
-	case flow.NodeKVBulk:
+	case flowcore.NodeKVBulk:
 		if node.KVBulk != nil {
 			return "kv_bulk", node.KVBulk.ID
 		}
 		return "kv_bulk", ""
-	case flow.NodeAssert:
+	case flowcore.NodeAssert:
 		if node.Assert != nil {
 			return "assert", node.Assert.ID
 		}
 		return "assert", ""
-	case flow.NodeSQL:
+	case flowcore.NodeSQL:
 		if node.SQL != nil {
 			return "sql", node.SQL.ID
 		}
 		return "sql", ""
-	case flow.NodeSQLBulk:
+	case flowcore.NodeSQLBulk:
 		if node.SQLBulk != nil {
 			return "sql_bulk", node.SQLBulk.ID
 		}
 		return "sql_bulk", ""
-	case flow.NodeScript:
+	case flowcore.NodeScript:
 		if node.Script != nil {
 			return "script", node.Script.ID
 		}
 		return "script", ""
-	case flow.NodeHTTPClient:
+	case flowcore.NodeHTTPClient:
 		if node.HTTPClient != nil {
 			return "http_client", node.HTTPClient.ID
 		}
 		return "http_client", ""
-	case flow.NodeTemplate:
+	case flowcore.NodeTemplate:
 		if node.Template != nil {
 			return "template", node.Template.ID
 		}
 		return "template", ""
-	case flow.NodeHtmlTemplate:
+	case flowcore.NodeHtmlTemplate:
 		if node.HtmlTemplate != nil {
 			return "template_html", node.HtmlTemplate.ID
 		}
 		return "template_html", ""
-	case flow.NodeFileSave:
+	case flowcore.NodeFileSave:
 		if node.FileSave != nil {
 			return "file_save", node.FileSave.ID
 		}
 		return "file_save", ""
-	case flow.NodeFileRead:
+	case flowcore.NodeFileRead:
 		if node.FileRead != nil {
 			return "file_read", node.FileRead.ID
 		}
 		return "file_read", ""
-	case flow.NodeExcelRead:
+	case flowcore.NodeExcelRead:
 		if node.ExcelRead != nil {
 			return "excel_read", node.ExcelRead.ID
 		}
 		return "excel_read", ""
-	case flow.NodeExcelWrite:
+	case flowcore.NodeExcelWrite:
 		if node.ExcelWrite != nil {
 			return "excel_write", node.ExcelWrite.ID
 		}
 		return "excel_write", ""
-	case flow.NodeXMLXPath:
+	case flowcore.NodeXMLXPath:
 		if node.XmlXPath != nil {
 			return "xml_xpath", node.XmlXPath.ID
 		}
 		return "xml_xpath", ""
-	case flow.NodeJSONPath:
+	case flowcore.NodeJSONPath:
 		if node.JsonPath != nil {
 			return "json_path", node.JsonPath.ID
 		}
 		return "json_path", ""
-	case flow.NodeYAMLPath:
+	case flowcore.NodeYAMLPath:
 		if node.YamlPath != nil {
 			return "yaml_path", node.YamlPath.ID
 		}
 		return "yaml_path", ""
-	case flow.NodeGroup:
+	case flowcore.NodeGroup:
 		return "group", node.GroupID
-	case flow.NodeParallel:
+	case flowcore.NodeParallel:
 		return "parallel", node.GroupID
-	case flow.NodeIf:
+	case flowcore.NodeIf:
 		return "if", node.GroupID
-	case flow.NodeForEach:
+	case flowcore.NodeForEach:
 		return "foreach", node.GroupID
-	case flow.NodeWhile:
+	case flowcore.NodeWhile:
 		return "while", node.GroupID
-	case flow.NodeLock:
+	case flowcore.NodeLock:
 		if node.Lock != nil {
 			return "lock", node.Lock.ID
 		}
 		return "lock", node.GroupID
-	case flow.NodeHDFS:
+	case flowcore.NodeHDFS:
 		if node.HDFS != nil {
 			return "hdfs", node.HDFS.ID
 		}
 		return "hdfs", ""
-	case flow.NodeHadoopJob:
+	case flowcore.NodeHadoopJob:
 		if node.HadoopJob != nil {
 			return "hadoop_job", node.HadoopJob.ID
 		}
 		return "hadoop_job", ""
-	case flow.NodeKafka:
+	case flowcore.NodeKafka:
 		if node.Kafka != nil {
 			return "kafka", node.Kafka.ID
 		}
@@ -812,7 +812,7 @@ func formatBulkServerPair(src, tgt string) string {
 	}
 }
 
-func (s *DatabaseSink) resolveEventIdentity(ctx context.Context, event flow.ExecutionEvent) (spid any, srcSPIDInt int64, appName string, dbUser string, dbServer string) {
+func (s *DatabaseSink) resolveEventIdentity(ctx context.Context, event flowcore.ExecutionEvent) (spid any, srcSPIDInt int64, appName string, dbUser string, dbServer string) {
 	s.mu.RLock()
 	defaultSPID := s.spid
 	defaultDBUser := s.dbUser
@@ -876,7 +876,7 @@ func (s *DatabaseSink) resolveEventIdentity(ctx context.Context, event flow.Exec
 	return defaultSPID, defaultSPID, defaultAppName, defaultDBUser, defaultDBServer
 }
 
-func (s *DatabaseSink) Emit(ctx context.Context, event flow.ExecutionEvent) error {
+func (s *DatabaseSink) Emit(ctx context.Context, event flowcore.ExecutionEvent) error {
 	s.mu.Lock()
 	if event.RunID != "" {
 		if s.runID != "" && s.runID != event.RunID {
@@ -884,12 +884,12 @@ func (s *DatabaseSink) Emit(ctx context.Context, event flow.ExecutionEvent) erro
 		}
 		s.runID = event.RunID
 	}
-	if event.Type == flow.EventRunFinished {
+	if event.Type == flowcore.EventRunFinished {
 		s.status = string(event.Status)
 		s.errorClass = string(event.ErrorClass)
 		s.errorMsg = event.ErrorMessage
 	}
-	if event.Type == flow.EventNodeFinished {
+	if event.Type == flowcore.EventNodeFinished {
 		s.finishedNodes = append(s.finishedNodes, finishedNodeEvent{
 			ExecutionID: event.ExecutionID,
 			NodeID:      event.NodeID,
@@ -999,7 +999,7 @@ func buildUpdateNodeFinishedOutputQuery(dialect, tableConst string) string {
 	}
 }
 
-func (s *DatabaseSink) RecordNodeOutputs(ctx context.Context, results []flow.ScriptResult) error {
+func (s *DatabaseSink) RecordNodeOutputs(ctx context.Context, results []flowcore.ScriptResult) error {
 	if s == nil || s.DB == nil || !s.logNodeOutput || len(results) == 0 {
 		return nil
 	}

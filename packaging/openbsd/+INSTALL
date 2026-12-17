@@ -1,7 +1,7 @@
 #!/bin/sh
-# OpenBSD post-install script for go-flow-api.
+# OpenBSD post-install script for flow-api.
 # Creates unprivileged flowapi user/group, state/log directories, and seeds
-# /etc/go-flow-api/go-flow-api.env without overwriting existing edits.
+# /etc/flow-api/flow-api.env without overwriting existing edits.
 
 ACTION="${2:-POST-INSTALL}"
 if [ "$ACTION" != "POST-INSTALL" ]; then
@@ -13,16 +13,16 @@ if ! groupinfo flowapi >/dev/null 2>&1; then
 fi
 
 if ! userinfo flowapi >/dev/null 2>&1; then
-    useradd -g flowapi -d /var/db/go-flow-api -s /sbin/nologin -c "ETL Madness go-flowAPI daemon" flowapi 2>/dev/null || true
+    useradd -g flowapi -d /var/db/flow-api -s /sbin/nologin -c "ETL Madness FlowAPI daemon" flowapi 2>/dev/null || true
 fi
 
-install -d -o flowapi -g flowapi -m 0750 /var/db/go-flow-api /var/db/go-flow-api/jobs /var/log/go-flow-api 2>/dev/null || true
-install -d -o root -g flowapi -m 0750 /etc/go-flow-api 2>/dev/null || true
+install -d -o flowapi -g flowapi -m 0750 /var/db/flow-api /var/db/flow-api/jobs /var/log/flow-api 2>/dev/null || true
+install -d -o root -g flowapi -m 0750 /etc/flow-api 2>/dev/null || true
 
-if [ ! -f /etc/go-flow-api/go-flow-api.env ] && [ -f /opt/flow-api/share/examples/go-flow-api/go-flow-api.env.sample ]; then
-    cp /opt/flow-api/share/examples/go-flow-api/go-flow-api.env.sample /etc/go-flow-api/go-flow-api.env
-    chown root:flowapi /etc/go-flow-api/go-flow-api.env 2>/dev/null || true
-    chmod 0640 /etc/go-flow-api/go-flow-api.env 2>/dev/null || true
+if [ ! -f /etc/flow-api/flow-api.env ] && [ -f /opt/flow-api/share/examples/flow-api/flow-api.env.sample ]; then
+    cp /opt/flow-api/share/examples/flow-api/flow-api.env.sample /etc/flow-api/flow-api.env
+    chown root:flowapi /etc/flow-api/flow-api.env 2>/dev/null || true
+    chmod 0640 /etc/flow-api/flow-api.env 2>/dev/null || true
 fi
 
 exit 0

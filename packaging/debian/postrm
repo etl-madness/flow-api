@@ -6,7 +6,7 @@ if [ -d /run/systemd/system ] && command -v systemctl >/dev/null 2>&1; then
 fi
 
 if [ "${1:-}" = "purge" ]; then
-    rm -rf /etc/go-flow-api
+    rm -rf /etc/flow-api
 fi
 
 exit 0
