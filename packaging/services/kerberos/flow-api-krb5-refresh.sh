@@ -67,7 +67,7 @@ RAW_CCACHE="${KRB5CCNAME:-${DEFAULT_STATE_DIR}/krb5cc}"
 CCACHE_PATH=$(printf '%s' "$RAW_CCACHE" | sed 's/^[Ff][Ii][Ll][Ee]://')
 export KRB5CCNAME="FILE:${CCACHE_PATH}"
 
-KEYTAB_PATH=$(printf '%s' "${KRB5_KTNAME:-/etc/flow-api/flowapi.keytab}" | sed 's/^[Ff][Ii][Ll][Ee]://')
+KEYTAB_PATH=$(printf '%s' "${KRB5_KTNAME:-/usr/local/etc/flow-api/flowapi.keytab}" | sed 's/^[Ff][Ii][Ll][Ee]://')
 GROUPS_FILE="${FLOW_WINDOWS_GROUPS_FILE:-$(dirname "$CCACHE_PATH")/ad-groups.txt}"
 PRINCIPAL="${AD_USER}@${AD_REALM}"
 MODE="${1:---once}"
