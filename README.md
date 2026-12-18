@@ -20,7 +20,7 @@
 - **Per-Job Sandboxed Workspace Isolation (`FLOW_API_DATA_DIR` / `--data-dir`)**: Mandatory per-job workspace root (default `/var/lib/flow-api/jobs`, overridden via `--data-dir`). Each pipeline execution creates an isolated `<data-dir>/<user_login>/<pid>-<run_id>` directory for the duration of the job, confines all script subprocesses (`cmd.Dir`, `TMPDIR`/`TEMP`/`TMP`/`FLOW_JOB_DIR`, and `.NET` `csx` caches), Flow file nodes (`<file_read>`, `<file_save>`, `<excel_*>`, `<template>`, `<xml_xpath>`, `<json_path>`, `<yaml_path>`), XSLT output, XSD temp files, and local file-backed stores (`sqlite`, `bbolt`, `badger`) strictly inside it, rejects `..` and external path escapes, and removes the directory automatically when the job completes.
 - **Configurable Database Schema & Table Names (`-tables-config`, `-print-ddl`, `-ldflags`)**: Override the default schema (`dbo`) and/or any of the 12 table names either at **build time** (`-ldflags="-X github.com/etl-madness/flowcore.DefaultSchema=etl_flow"` or `FLOW_EXTRA_LDFLAGS` in OS packaging scripts and Docker builds) or at **runtime** via a JSON/YAML mapping file (`-tables-config` / `FLOW_TABLES_CONFIG`). Generate matching `CREATE SCHEMA` / `CREATE TABLE` / `CREATE INDEX` SQL for any dialect with `-print-ddl <sqlserver|postgres|mysql|sqlite|oracle>`.
 - **Shared Unix Kerberos SQL Server Auth (`authenticator=krb5`)**: Powered by `github.com/etl-madness/flow v1.4.5`, automatically registers pure-Go Kerberos (`krb5`) auth on Linux, FreeBSD, OpenBSD, and macOS, strips `FILE:` prefixes from `KRB5CCNAME`/`KRB5_KTNAME`, qualifies `MSSQLSvc` SPNs, and cleanly falls back to standard SQL Server Authentication for bare `user:password` SQL logins.
-- **Native OpenBSD Packaging & FreeBSD AD Kerberos Guide**: Added full OpenBSD `.tgz` packaging (`packaging/scripts/build-openbsd-pkg.sh` + `/etc/rc.d/go_flow_api`) and [`docs/FREEBSD_API_AD_INTEGRATION_GUIDE.md`](./docs/FREEBSD_API_AD_INTEGRATION_GUIDE.md).
+- **Native OpenBSD Packaging & FreeBSD AD Kerberos Guide**: Added full OpenBSD `.tgz` packaging (`packaging/scripts/build-openbsd-pkg.sh` + `/etc/rc.d/flow_api`) and [`docs/FREEBSD_API_AD_INTEGRATION_GUIDE.md`](./docs/FREEBSD_API_AD_INTEGRATION_GUIDE.md).
 
 ---
 
@@ -153,8 +153,8 @@ All OS package scripts, service units, `man`/`info` manuals, and WinGet/MSI mani
 | **RHEL / Fedora / SUSE** | `.rpm` | `sh ./packaging/scripts/build-rpm.sh [amd64\|arm64]` | `systemd`, OpenRC, SysVinit |
 | **Arch Linux** | `.pkg.tar.zst` | `sh ./packaging/scripts/build-arch.sh [amd64\|arm64]` | `systemd` |
 | **macOS** | `.pkg` | `sh ./packaging/scripts/build-macos-pkg.sh [arm64\|amd64\|universal]` | `launchd` |
-| **FreeBSD** | `.pkg` | `FREEBSD_MAJOR=15 sh ./packaging/scripts/build-freebsd-pkg.sh [amd64\|arm64]` | `rc.d` (`/usr/local/etc/rc.d/go_flow_api` + `sysrc`) |
-| **OpenBSD** | `.tgz` | `sh ./packaging/scripts/build-openbsd-pkg.sh [amd64\|arm64]` | `rc.d` (`/etc/rc.d/go_flow_api` + `rcctl`) |
+| **FreeBSD** | `.pkg` | `FREEBSD_MAJOR=15 sh ./packaging/scripts/build-freebsd-pkg.sh [amd64\|arm64]` | `rc.d` (`/usr/local/etc/rc.d/flow_api` + `sysrc`) |
+| **OpenBSD** | `.tgz` | `sh ./packaging/scripts/build-openbsd-pkg.sh [amd64\|arm64]` | `rc.d` (`/etc/rc.d/flow_api` + `rcctl`) |
 | **Windows** | `.zip`, machine/user `.msi`, WinGet | `.\packaging\scripts\Build-Windows.ps1 -Format all` | Native Windows SCM (`Install-FlowAPIService.ps1`) |
 
 ```sh

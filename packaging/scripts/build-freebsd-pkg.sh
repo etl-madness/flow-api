@@ -2,7 +2,7 @@
 # Builds a FreeBSD (.pkg) package for ETL Madness FlowAPI.
 # Installs binary (FlowAPI), man pages, GNU Info manual, SQL schema DDL,
 # and reference guides under /opt/flow-api, plus FreeBSD rc.d service script
-# (/usr/local/etc/rc.d/go_flow_api), environment sample
+# (/usr/local/etc/rc.d/flow_api), environment sample
 # (/usr/local/etc/flow-api/flow-api.env.sample), and PATH/MANPATH drop-ins.
 
 set -eu
@@ -83,7 +83,7 @@ cp "${REPO_ROOT}/docs/FREEBSD_API_AD_INTEGRATION_GUIDE.md" "${STAGE_DIR}/opt/flo
 
 cp "${PACKAGING_DIR}/services/freebsd/flow_api" "${STAGE_DIR}/opt/flow-api/share/services/freebsd/flow_api"
 cp "${PACKAGING_DIR}/services/kerberos/flow-api-krb5-refresh.sh" "${STAGE_DIR}/opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh"
-cp "${PACKAGING_DIR}/services/freebsd/flow_api" "${STAGE_DIR}/usr/local/etc/rc.d/go_flow_api"
+cp "${PACKAGING_DIR}/services/freebsd/flow_api" "${STAGE_DIR}/usr/local/etc/rc.d/flow_api"
 sed 's|/var/lib/flow-api|/var/db/flow-api|g' \
     "${PACKAGING_DIR}/etc/flow-api/flow-api.env" > "${STAGE_DIR}/usr/local/etc/flow-api/flow-api.env.sample"
 
@@ -94,7 +94,7 @@ printf 'MANPATH /opt/flow-api/share/man\n' > "${STAGE_DIR}/usr/local/etc/man.d/f
 chmod 0755 \
     "${STAGE_DIR}/opt/flow-api/share/services/freebsd/flow_api" \
     "${STAGE_DIR}/opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh" \
-    "${STAGE_DIR}/usr/local/etc/rc.d/go_flow_api"
+    "${STAGE_DIR}/usr/local/etc/rc.d/flow_api"
 
 chmod 0640 "${STAGE_DIR}/usr/local/etc/flow-api/flow-api.env.sample"
 
@@ -140,7 +140,7 @@ cat > "$PLIST_FILE" <<'EOF'
 /opt/flow-api/share/services/freebsd/flow_api
 /opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh
 /opt/flow-api/share/licenses/LICENSE
-/usr/local/etc/rc.d/go_flow_api
+/usr/local/etc/rc.d/flow_api
 /usr/local/etc/flow-api/flow-api.env.sample
 @config /usr/local/etc/profile.d/flow-api.sh
 @config /usr/local/etc/man.d/flow-api.conf

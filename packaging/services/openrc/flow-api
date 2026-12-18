@@ -7,21 +7,21 @@
 name="FlowAPI"
 description="ETL Madness FlowAPI REST & Pipeline Execution Service"
 
-: "${GO_FLOW_API_USER:=flowapi}"
-: "${GO_FLOW_API_GROUP:=flowapi}"
-: "${GO_FLOW_API_ENV_FILE:=/etc/flow-api/flow-api.env}"
-: "${GO_FLOW_API_WORKDIR:=/var/lib/flow-api}"
-: "${GO_FLOW_API_LOGFILE:=/var/log/flow-api/flow-api.log}"
-: "${GO_FLOW_API_OPTS:=}"
+: "${flow_api_USER:=flowapi}"
+: "${flow_api_GROUP:=flowapi}"
+: "${flow_api_ENV_FILE:=/etc/flow-api/flow-api.env}"
+: "${flow_api_WORKDIR:=/var/lib/flow-api}"
+: "${flow_api_LOGFILE:=/var/log/flow-api/flow-api.log}"
+: "${flow_api_OPTS:=}"
 
 command="/opt/flow-api/bin/FlowAPI"
-command_args="-env-file ${GO_FLOW_API_ENV_FILE} ${GO_FLOW_API_OPTS}"
-command_user="${GO_FLOW_API_USER}:${GO_FLOW_API_GROUP}"
+command_args="-env-file ${flow_api_ENV_FILE} ${flow_api_OPTS}"
+command_user="${flow_api_USER}:${flow_api_GROUP}"
 command_background="yes"
-directory="${GO_FLOW_API_WORKDIR}"
+directory="${flow_api_WORKDIR}"
 pidfile="/run/${RC_SVCNAME}.pid"
-output_log="${GO_FLOW_API_LOGFILE}"
-error_log="${GO_FLOW_API_LOGFILE}"
+output_log="${flow_api_LOGFILE}"
+error_log="${flow_api_LOGFILE}"
 retry="TERM/15/KILL/5"
 
 depend() {
@@ -30,14 +30,14 @@ depend() {
 }
 
 start_pre() {
-    export HOME="${GO_FLOW_API_WORKDIR}"
-    export FLOW_API_DATA_DIR="${FLOW_API_DATA_DIR:-${GO_FLOW_API_WORKDIR}/jobs}"
+    export HOME="${flow_api_WORKDIR}"
+    export FLOW_API_DATA_DIR="${FLOW_API_DATA_DIR:-${flow_api_WORKDIR}/jobs}"
     export DOTNET_SKIP_FIRST_TIME_EXPERIENCE="${DOTNET_SKIP_FIRST_TIME_EXPERIENCE:-1}"
     export DOTNET_NOLOGO="${DOTNET_NOLOGO:-1}"
     export DOTNET_CLI_TELEMETRY_OPTOUT="${DOTNET_CLI_TELEMETRY_OPTOUT:-1}"
     export PATH="${PATH:-/usr/sbin:/usr/bin:/sbin:/bin}:/usr/local/bin:/opt/dotnet-tools:/opt/flow-api/bin"
-    checkpath --directory --owner "${GO_FLOW_API_USER}:${GO_FLOW_API_GROUP}" --mode 0750 "${GO_FLOW_API_WORKDIR}"
-    checkpath --directory --owner "${GO_FLOW_API_USER}:${GO_FLOW_API_GROUP}" --mode 0750 "${FLOW_API_DATA_DIR}"
-    checkpath --directory --owner "${GO_FLOW_API_USER}:${GO_FLOW_API_GROUP}" --mode 0750 "$(dirname "${GO_FLOW_API_LOGFILE}")"
-    checkpath --file --owner "${GO_FLOW_API_USER}:${GO_FLOW_API_GROUP}" --mode 0640 "${GO_FLOW_API_LOGFILE}"
+    checkpath --directory --owner "${flow_api_USER}:${flow_api_GROUP}" --mode 0750 "${flow_api_WORKDIR}"
+    checkpath --directory --owner "${flow_api_USER}:${flow_api_GROUP}" --mode 0750 "${FLOW_API_DATA_DIR}"
+    checkpath --directory --owner "${flow_api_USER}:${flow_api_GROUP}" --mode 0750 "$(dirname "${flow_api_LOGFILE}")"
+    checkpath --file --owner "${flow_api_USER}:${flow_api_GROUP}" --mode 0640 "${flow_api_LOGFILE}"
 }

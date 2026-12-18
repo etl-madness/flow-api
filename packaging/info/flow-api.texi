@@ -155,25 +155,25 @@ script to @file{/etc/init.d/flow-api} (@code{chmod 0755}) and enable via
 / @code{chkconfig --add flow-api} (SysVinit).
 
 @section FreeBSD (@code{rc.d})
-The FreeBSD @code{.pkg} installs @file{/usr/local/etc/rc.d/go_flow_api} and
+The FreeBSD @code{.pkg} installs @file{/usr/local/etc/rc.d/flow_api} and
 seeds @file{/usr/local/etc/flow-api/flow-api.env}:
 
 @example
 sudo vi /usr/local/etc/flow-api/flow-api.env
-sudo sysrc go_flow_api_enable="YES"
-sudo service go_flow_api start
-sudo service go_flow_api status
+sudo sysrc flow_api_enable="YES"
+sudo service flow_api start
+sudo service flow_api status
 @end example
 
 @section OpenBSD (@code{rc.d} / @command{rcctl})
-The OpenBSD @code{.tgz} installs @file{/etc/rc.d/go_flow_api}, creates the
+The OpenBSD @code{.tgz} installs @file{/etc/rc.d/flow_api}, creates the
 @code{flowapi} daemon user, and seeds @file{/etc/flow-api/flow-api.env}:
 
 @example
 doas vi /etc/flow-api/flow-api.env
-doas rcctl enable go_flow_api
-doas rcctl start go_flow_api
-doas rcctl check go_flow_api
+doas rcctl enable flow_api
+doas rcctl start flow_api
+doas rcctl check flow_api
 @end example
 
 @section macOS (@code{launchd})
