@@ -1,15 +1,15 @@
 #!/bin/ksh
 #
 # OpenBSD rc.d(8) daemon script for ETL Madness FlowAPI.
-# Installed at /etc/rc.d/go_flow_api
+# Installed at /etc/rc.d/flow_api
 #
 # Enable and start on OpenBSD using rcctl(8):
-#   doas rcctl enable go_flow_api
-#   doas rcctl start go_flow_api
-#   doas rcctl check go_flow_api
+#   doas rcctl enable flow_api
+#   doas rcctl start flow_api
+#   doas rcctl check flow_api
 #
 # Optional flags override via rcctl:
-#   doas rcctl set go_flow_api flags "-env-file /etc/flow-api/flow-api.env -log-file /var/log/flow-api/flow-api.log"
+#   doas rcctl set flow_api flags "-env-file /etc/flow-api/flow-api.env -log-file /var/log/flow-api/flow-api.log"
 
 daemon="/opt/flow-api/bin/FlowAPI"
 daemon_user="flowapi"

@@ -283,8 +283,8 @@ Edit
 and run:
 .RS
 .nf
-sudo sysrc go_flow_api_enable="YES"
-sudo service go_flow_api start
+sudo sysrc flow_api_enable="YES"
+sudo service flow_api start
 .fi
 .RE
 .TP
@@ -294,8 +294,8 @@ Edit
 and run:
 .RS
 .nf
-doas rcctl enable go_flow_api
-doas rcctl start go_flow_api
+doas rcctl enable flow_api
+doas rcctl start flow_api
 .fi
 .RE
 .TP
@@ -331,12 +331,12 @@ Default daemon environment configuration on Linux and OpenBSD.
 .I /usr/local/etc/flow-api/flow-api.env
 Default daemon environment configuration on FreeBSD.
 .TP
-.I /usr/local/etc/rc.d/go_flow_api
+.I /usr/local/etc/rc.d/flow_api
 FreeBSD
 .BR rc.d (8)
 service control script.
 .TP
-.I /etc/rc.d/go_flow_api
+.I /etc/rc.d/flow_api
 OpenBSD
 .BR rc.d (8)
 service control script.

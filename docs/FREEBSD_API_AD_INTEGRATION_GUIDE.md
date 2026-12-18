@@ -1,6 +1,6 @@
 # Running `FlowAPI` on FreeBSD with Kerberos (`kinit SVC_FLOW_API@EXAMPLE.COM`)
 
-This guide explains how to run **`FlowAPI`** natively on FreeBSD using an Active Directory Kerberos ticket (`kinit SVC_FLOW_API@EXAMPLE.COM`), both interactively in a shell and as the FreeBSD `rc.d` background service (`go_flow_api`).
+This guide explains how to run **`FlowAPI`** natively on FreeBSD using an Active Directory Kerberos ticket (`kinit SVC_FLOW_API@EXAMPLE.COM`), both interactively in a shell and as the FreeBSD `rc.d` background service (`flow_api`).
 
 Testing was performed on FreeBSD 15.x with MIT Kerberos and OpenLDAP GSSAPI client installed via `pkg`.
 
@@ -113,9 +113,9 @@ Create or update `/etc/krb5.conf` (matching `docker/private-krb5.conf`). Ensure 
 
 ---
 
-## 4. Option B: FreeBSD `rc.d` Background Service (`go_flow_api`)
+## 4. Option B: FreeBSD `rc.d` Background Service (`flow_api`)
 
-When installed via the FreeBSD package (`sudo pkg add ./packaging/dist/flow-api-*-freebsd-amd64.pkg`), the service script `/usr/local/etc/rc.d/go_flow_api` runs as the unprivileged `flowapi` user and reads `/usr/local/etc/flow-api/flow-api.env`.
+When installed via the FreeBSD package (`sudo pkg add ./packaging/dist/flow-api-*-freebsd-amd64.pkg`), the service script `/usr/local/etc/rc.d/flow_api` runs as the unprivileged `flowapi` user and reads `/usr/local/etc/flow-api/flow-api.env`.
 
 ### Step 1: Configure `/usr/local/etc/flow-api/flow-api.env`
 
@@ -171,7 +171,7 @@ sudo chmod 0640 /usr/local/etc/flow-api/flow-api.env
   sudo -u flowapi KRB5CCNAME="FILE:/var/db/flow-api/krb5cc" /usr/local/bin/kinit SVC_FLOW_API@EXAMPLE.COM
 
   # Sync nested AD groups:
-  sudo -u flowapi PATH="/usr/local/bin:$PATH" GO_FLOW_API_ENV_FILE=/usr/local/etc/flow-api/flow-api.env \
+  sudo -u flowapi PATH="/usr/local/bin:$PATH" flow_api_ENV_FILE=/usr/local/etc/flow-api/flow-api.env \
     /opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh --once
   ```
 
@@ -214,7 +214,7 @@ sudo chmod 0640 /usr/local/etc/flow-api/flow-api.env
   ```sh
   sudo -u flowapi PATH="/usr/local/bin:$PATH" \
     KRB5_KTNAME="/usr/local/etc/flow-api/flowapi.keytab" \
-    GO_FLOW_API_ENV_FILE=/usr/local/etc/flow-api/flow-api.env \
+    flow_api_ENV_FILE=/usr/local/etc/flow-api/flow-api.env \
     /opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh --once
   ```
 
@@ -227,30 +227,30 @@ FreeBSD `cron(8)` scans `/etc/cron.d` by default, while `/usr/local/etc/cron.d` 
 ```sh
 # Option 1: Use FreeBSD's base /etc/cron.d directory (exists out of the box)
 echo 'PATH=/usr/local/bin:/usr/bin:/bin
-0 */4 * * * flowapi GO_FLOW_API_ENV_FILE=/usr/local/etc/flow-api/flow-api.env /opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh --once >/var/log/flow-api/krb5-refresh.log 2>&1' \
+0 */4 * * * flowapi flow_api_ENV_FILE=/usr/local/etc/flow-api/flow-api.env /opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh --once >/var/log/flow-api/krb5-refresh.log 2>&1' \
   | sudo tee /etc/cron.d/flow-api-krb5 >/dev/null
 sudo chmod 0644 /etc/cron.d/flow-api-krb5
 ```
 
 *(Alternatively, if you prefer `/usr/local/etc/cron.d`, run `sudo mkdir -p /usr/local/etc/cron.d` first, or install a user crontab for `flowapi` via `sudo crontab -u flowapi -e`.)*
 
-### Step 4: Enable and Start `go_flow_api`
+### Step 4: Enable and Start `flow_api`
 
 ```sh
-sudo sysrc go_flow_api_enable="YES"
+sudo sysrc flow_api_enable="YES"
 
 # Ensure /usr/local/bin tools (pwsh, bash, kinit, dotnet, etc.) are on PATH for pipeline <script> nodes:
-sudo sysrc go_flow_api_env="PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+sudo sysrc flow_api_env="PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
 # Optional: override FLOW_API_DATA_DIR via --data-dir in rc.conf flags:
-# sudo sysrc go_flow_api_flags="--data-dir /var/db/flow-api/jobs"
+# sudo sysrc flow_api_flags="--data-dir /var/db/flow-api/jobs"
 
-sudo service go_flow_api start
-sudo service go_flow_api status
+sudo service flow_api start
+sudo service flow_api status
 ```
 
 > **Using `-data-dir` / `FLOW_API_DATA_DIR` with `pwsh` and Shell Scripts:**
-> - `-data-dir` does **not** restrict executable lookup (`pwsh` is still resolved from `PATH`, so setting `go_flow_api_env` above ensures `/usr/local/bin/pwsh` is found).
+> - `-data-dir` does **not** restrict executable lookup (`pwsh` is still resolved from `PATH`, so setting `flow_api_env` above ensures `/usr/local/bin/pwsh` is found).
 > - Each executed job creates `<data-dir>/<user_login>/<pid>-<run_id>`, sets `cmd.Dir` (`$PWD`), `TMPDIR`, `TEMP`, `TMP`, and `FLOW_JOB_DIR` to that job directory, confines all Flow file nodes (`<file_read>`, `<file_save>`, `<excel_*>`, `<template>`, `<xml_xpath>`, `<json_path>`, `<yaml_path>`, and local `sqlite`/`bbolt`/`badger` stores) strictly inside it, and removes the job directory automatically when the job completes.
 > - Inside `pwsh` or shell subprocesses, relative paths read/write inside the job directory, while explicit absolute paths are governed by the FreeBSD filesystem permissions of the `flowapi` user (whose home `/var/db/flow-api` is writable for `pwsh`'s `.config`/`.cache` directories).
 

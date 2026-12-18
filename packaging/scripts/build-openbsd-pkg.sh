@@ -2,7 +2,7 @@
 # Builds an OpenBSD (.tgz) package for ETL Madness FlowAPI.
 # Installs binary (FlowAPI), man pages, GNU Info manual, SQL schema DDL,
 # and reference guides under /opt/flow-api, plus OpenBSD rc.d service script
-# (/etc/rc.d/go_flow_api), environment sample
+# (/etc/rc.d/flow_api), environment sample
 # (/opt/flow-api/share/examples/flow-api/flow-api.env.sample -> /etc/flow-api/flow-api.env),
 # and @sample /etc/profile.d/flow-api.sh.
 
@@ -77,11 +77,11 @@ cp "${REPO_ROOT}/docs/API_ENDPOINTS_REFERENCE.md" "${STAGE_DIR}/opt/flow-api/sha
 cp "${REPO_ROOT}/docs/AD_KERBEROS_SIDECAR_GUIDE.md" "${STAGE_DIR}/opt/flow-api/share/doc/AD_KERBEROS_SIDECAR_GUIDE.md"
 cp "${REPO_ROOT}/docs/AUTHENTICATION_ARCHITECTURE.md" "${STAGE_DIR}/opt/flow-api/share/doc/AUTHENTICATION_ARCHITECTURE.md"
 
-cp "${PACKAGING_DIR}/services/openbsd/go_flow_api" "${STAGE_DIR}/opt/flow-api/share/services/openbsd/go_flow_api"
+cp "${PACKAGING_DIR}/services/openbsd/flow_api" "${STAGE_DIR}/opt/flow-api/share/services/openbsd/flow_api"
 cp "${PACKAGING_DIR}/openbsd/+INSTALL" "${STAGE_DIR}/opt/flow-api/share/services/openbsd/+INSTALL"
 cp "${PACKAGING_DIR}/openbsd/+DEINSTALL" "${STAGE_DIR}/opt/flow-api/share/services/openbsd/+DEINSTALL"
 cp "${PACKAGING_DIR}/services/kerberos/flow-api-krb5-refresh.sh" "${STAGE_DIR}/opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh"
-cp "${PACKAGING_DIR}/services/openbsd/go_flow_api" "${STAGE_DIR}/etc/rc.d/go_flow_api"
+cp "${PACKAGING_DIR}/services/openbsd/flow_api" "${STAGE_DIR}/etc/rc.d/flow_api"
 sed 's|/var/lib/flow-api|/var/db/flow-api|g' \
     "${PACKAGING_DIR}/etc/flow-api/flow-api.env" > "${STAGE_DIR}/opt/flow-api/share/examples/flow-api/flow-api.env.sample"
 cp "${PACKAGING_DIR}/etc/profile.d/flow-api.sh" "${STAGE_DIR}/opt/flow-api/share/examples/flow-api/flow-api.sh"
@@ -89,12 +89,12 @@ cp "${PACKAGING_DIR}/etc/profile.d/flow-api.sh" "${STAGE_DIR}/etc/profile.d/flow
 cp "${REPO_ROOT}/LICENSE" "${STAGE_DIR}/opt/flow-api/share/licenses/LICENSE"
 
 chmod 0755 \
-    "${STAGE_DIR}/opt/flow-api/share/services/openbsd/go_flow_api" \
+    "${STAGE_DIR}/opt/flow-api/share/services/openbsd/flow_api" \
     "${STAGE_DIR}/opt/flow-api/share/services/openbsd/+INSTALL" \
     "${STAGE_DIR}/opt/flow-api/share/services/openbsd/+DEINSTALL" \
     "${STAGE_DIR}/opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh"
 
-chmod 0555 "${STAGE_DIR}/etc/rc.d/go_flow_api"
+chmod 0555 "${STAGE_DIR}/etc/rc.d/flow_api"
 chmod 0640 "${STAGE_DIR}/opt/flow-api/share/examples/flow-api/flow-api.env.sample"
 
 chmod 0644 \

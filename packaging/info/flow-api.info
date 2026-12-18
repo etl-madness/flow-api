@@ -151,24 +151,24 @@ flow-api defaults' / 'chkconfig --add flow-api' (SysVinit).
 4.3 FreeBSD ('rc.d')
 ====================
 
-The FreeBSD '.pkg' installs '/usr/local/etc/rc.d/go_flow_api' and seeds
+The FreeBSD '.pkg' installs '/usr/local/etc/rc.d/flow_api' and seeds
 '/usr/local/etc/flow-api/flow-api.env':
 
      sudo vi /usr/local/etc/flow-api/flow-api.env
-     sudo sysrc go_flow_api_enable="YES"
-     sudo service go_flow_api start
-     sudo service go_flow_api status
+     sudo sysrc flow_api_enable="YES"
+     sudo service flow_api start
+     sudo service flow_api status
 
 4.4 OpenBSD ('rc.d' / 'rcctl')
 ==============================
 
-The OpenBSD '.tgz' installs '/etc/rc.d/go_flow_api', creates the
+The OpenBSD '.tgz' installs '/etc/rc.d/flow_api', creates the
 'flowapi' daemon user, and seeds '/etc/flow-api/flow-api.env':
 
      doas vi /etc/flow-api/flow-api.env
-     doas rcctl enable go_flow_api
-     doas rcctl start go_flow_api
-     doas rcctl check go_flow_api
+     doas rcctl enable flow_api
+     doas rcctl start flow_api
+     doas rcctl check flow_api
 
 4.5 macOS ('launchd')
 =====================

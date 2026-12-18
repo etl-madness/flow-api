@@ -1,6 +1,6 @@
 # Running `FlowAPI` on OpenBSD with Kerberos (`kinit SVC_FLOW_API@EXAMPLE.COM`)
 
-This guide explains how to run **`FlowAPI`** natively on OpenBSD using an Active Directory Kerberos ticket (`kinit SVC_FLOW_API@EXAMPLE.COM`), both interactively in a shell and as the OpenBSD `rc.d` background service (`go_flow_api`).
+This guide explains how to run **`FlowAPI`** natively on OpenBSD using an Active Directory Kerberos ticket (`kinit SVC_FLOW_API@EXAMPLE.COM`), both interactively in a shell and as the OpenBSD `rc.d` background service (`flow_api`).
 
 Testing was performed on OpenBSD 8.x with MIT Kerberos and OpenLDAP GSSAPI client installed via `pkg`.
 
@@ -112,9 +112,9 @@ Create or update `/etc/krb5.conf` (matching `docker/private-krb5.conf`). Ensure 
 
 ---
 
-## 4. Option B: OpenBSD `rc.d` Background Service (`go_flow_api`)
+## 4. Option B: OpenBSD `rc.d` Background Service (`flow_api`)
 
-When installed via the OpenBSD package (`sudo pkg add ./packaging/dist/flow-api-*-openbsd-amd64.pkg`), the service script `/etc/rc.d/go_flow_api` runs as the unprivileged `flowapi` user and reads `/etc/flow-api/flow-api.env`.
+When installed via the OpenBSD package (`sudo pkg add ./packaging/dist/flow-api-*-openbsd-amd64.pkg`), the service script `/etc/rc.d/flow_api` runs as the unprivileged `flowapi` user and reads `/etc/flow-api/flow-api.env`.
 
 ### Step 1: Configure `/etc/flow-api/flow-api.env`
 
@@ -168,7 +168,7 @@ sudo chmod 0640 /etc/flow-api/flow-api.env
 Sync nested AD groups:
 
 ```sh
-  sudo -u flowapi PATH="/usr/local/bin:$PATH" GO_FLOW_API_ENV_FILE=/etc/flow-api/flow-api.env \
+  sudo -u flowapi PATH="/usr/local/bin:$PATH" flow_api_ENV_FILE=/etc/flow-api/flow-api.env \
     /opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh --once
 ```
 
@@ -213,7 +213,7 @@ Add legacy RC4-HMAC key (optional, only if required by older AD/services)
   ```sh
   sudo -u flowapi PATH="/usr/local/heimdal/bin:$PATH" \
     KRB5_KTNAME="/etc/flow-api/flowapi.keytab" \
-    GO_FLOW_API_ENV_FILE=/etc/flow-api/flow-api.env \
+    flow_api_ENV_FILE=/etc/flow-api/flow-api.env \
     /opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh --once
   ```
 
@@ -226,19 +226,19 @@ FreeBSD `cron(8)` scans `/etc/cron.d` by default, while `/usr/local/etc/cron.d` 
 ```sh
 # Option 1: Use FreeBSD's base /etc/cron.d directory (exists out of the box)
 echo 'PATH=/usr/local/bin:/usr/bin:/bin
-0 */4 * * * flowapi GO_FLOW_API_ENV_FILE=/etc/flow-api/flow-api.env /opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh --once >/var/log/flow-api/krb5-refresh.log 2>&1' \
+0 */4 * * * flowapi flow_api_ENV_FILE=/etc/flow-api/flow-api.env /opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh --once >/var/log/flow-api/krb5-refresh.log 2>&1' \
   | sudo tee /etc/cron.d/flow-api-krb5 >/dev/null
 sudo chmod 0644 /etc/cron.d/flow-api-krb5
 ```
 
 *(Alternatively, if you prefer `/usr/local/etc/cron.d`, run `sudo mkdir -p /usr/local/etc/cron.d` first, or install a user crontab for `flowapi` via `sudo crontab -u flowapi -e`.)*
 
-### Step 4: Enable and Start `go_flow_api`
+### Step 4: Enable and Start `flow_api`
 
 ```sh
-sudo sysrc go_flow_api_enable="YES"
-sudo service go_flow_api start
-sudo service go_flow_api status
+sudo sysrc flow_api_enable="YES"
+sudo service flow_api start
+sudo service flow_api status
 ```
 
 ### Step 5: Verify Health & Kerberos SQL Server Identity

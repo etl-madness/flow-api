@@ -13,13 +13,13 @@ set -u
 
 NAME="flow-api"
 DAEMON="/opt/flow-api/bin/FlowAPI"
-DAEMON_USER="${GO_FLOW_API_USER:-flowapi}"
-ENV_FILE="${GO_FLOW_API_ENV_FILE:-/etc/flow-api/flow-api.env}"
-WORKDIR="${GO_FLOW_API_WORKDIR:-/var/lib/flow-api}"
+DAEMON_USER="${flow_api_USER:-flowapi}"
+ENV_FILE="${flow_api_ENV_FILE:-/etc/flow-api/flow-api.env}"
+WORKDIR="${flow_api_WORKDIR:-/var/lib/flow-api}"
 PIDFILE="/var/run/${NAME}.pid"
 LOGDIR="/var/log/${NAME}"
 LOGFILE="${LOGDIR}/${NAME}.log"
-EXTRA_OPTS="${GO_FLOW_API_OPTS:-}"
+EXTRA_OPTS="${flow_api_OPTS:-}"
 
 [ -x "$DAEMON" ] || exit 0
 

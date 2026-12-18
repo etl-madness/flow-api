@@ -16,7 +16,7 @@ All packages compile `FlowAPI` (`FlowAPI.exe` on Windows) as a 100% pure-Go stat
 | :--- | :--- | :--- | :--- | :--- |
 | **`FlowAPI` binary** | `/opt/flow-api/bin/FlowAPI` | `/opt/flow-api/bin/FlowAPI` | `/opt/flow-api/bin/FlowAPI` | `<Prefix>\bin\FlowAPI.exe` |
 | **Daemon Env Config** | `/etc/flow-api/flow-api.env` *(0640, preserved)* | `/opt/flow-api/etc/flow-api.env` *(0600, preserved)* | FreeBSD: `/usr/local/etc/flow-api/flow-api.env`<br>OpenBSD: `/etc/flow-api/flow-api.env` | `C:\ProgramData\ETL Madness\Flow API\flow-api.env` |
-| **Primary OS Service** | `/usr/lib/systemd/system/flow-api.service` | `/opt/flow-api/share/services/launchd/com.etlmadness.flow-api.plist` | FreeBSD: `/usr/local/etc/rc.d/go_flow_api`<br>OpenBSD: `/etc/rc.d/go_flow_api` | Native SCM in `FlowAPI.exe` + `<Prefix>\share\services\windows\*.ps1` |
+| **Primary OS Service** | `/usr/lib/systemd/system/flow-api.service` | `/opt/flow-api/share/services/launchd/com.etlmadness.flow-api.plist` | FreeBSD: `/usr/local/etc/rc.d/flow_api`<br>OpenBSD: `/etc/rc.d/flow_api` | Native SCM in `FlowAPI.exe` + `<Prefix>\share\services\windows\*.ps1` |
 | **Alternate `rc` & Kerberos Helpers** | `/opt/flow-api/share/services/{systemd,openrc,sysvinit,kerberos}/*` | `/opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh` | `/opt/flow-api/share/services/{freebsd,openbsd,kerberos}/*` | — |
 | **SQL Init DDL Scripts** | `/opt/flow-api/share/sql/{sqlite,postgres,sqlserver}-init.sql` | `/opt/flow-api/share/sql/*.sql` | `/opt/flow-api/share/sql/*.sql` | `<Prefix>\share\sql\*.sql` |
 | **Reference Docs** | `/opt/flow-api/share/doc/*.md` & `/opt/flow-api/share/{man,info}/*` | `/opt/flow-api/share/doc/*.md` & `/opt/flow-api/share/{man,info}/*` | `/opt/flow-api/share/doc/*.md` & `/opt/flow-api/share/{man,info}/*` | `<Prefix>\docs\*.md` & `<Prefix>\share\man\man{1,5}\*` |
@@ -44,9 +44,9 @@ packaging/
 │   ├── sysvinit/
 │   │   └── flow-api                      # LSB POSIX SysVinit /etc/init.d script
 │   ├── freebsd/
-│   │   └── go_flow_api                      # FreeBSD /etc/rc.subr service script
+│   │   └── flow_api                      # FreeBSD /etc/rc.subr service script
 │   ├── openbsd/
-│   │   └── go_flow_api                      # OpenBSD /etc/rc.d/rc.subr service script
+│   │   └── flow_api                      # OpenBSD /etc/rc.d/rc.subr service script
 │   ├── launchd/
 │   │   └── com.etlmadness.flow-api.plist # macOS LaunchDaemon plist
 │   ├── kerberos/
@@ -68,11 +68,11 @@ packaging/
 ├── freebsd/
 │   ├── +MANIFEST.tmpl                       # FreeBSD pkg manifest template
 │   ├── +POST_INSTALL                        # Creates flowapi user/dirs & seeds env config
-│   └── +PRE_DEINSTALL                       # Stops go_flow_api rc.d service before removal
+│   └── +PRE_DEINSTALL                       # Stops flow_api rc.d service before removal
 ├── openbsd/
 │   ├── +DESC                                # OpenBSD pkg_create description
 │   ├── +INSTALL                             # Creates flowapi user/dirs & seeds env config
-│   ├── +DEINSTALL                           # Stops go_flow_api rc.d service before removal
+│   ├── +DEINSTALL                           # Stops flow_api rc.d service before removal
 │   └── PLIST.tmpl                           # OpenBSD pkg_create packing list template
 ├── windows/
 │   ├── flow-api.wxs                      # WiX Toolset v4/v5/v6 MSI manifest
@@ -315,7 +315,7 @@ sudo pkg add ./packaging/dist/flow-api-1.3.2-freebsd-amd64.pkg
 FlowAPI -h
 man FlowAPI
 
-# Uninstall (automatically stops go_flow_api service before removal)
+# Uninstall (automatically stops flow_api service before removal)
 sudo pkg delete flow-api
 ```
 
@@ -335,9 +335,9 @@ FlowAPI -h
 man FlowAPI
 
 # Enable & start via rcctl(8)
-doas rcctl enable go_flow_api
-doas rcctl start go_flow_api
-doas rcctl check go_flow_api
+doas rcctl enable flow_api
+doas rcctl start flow_api
+doas rcctl check flow_api
 
 # Uninstall
 doas pkg_delete flow-api
@@ -513,19 +513,19 @@ For background OS services (`systemd`, OpenRC, SysVinit, FreeBSD `rc.d`, OpenBSD
      Seed the initial cache/groups **as `flowapi`** (so the `0600` ccache is owned by `flowapi`) and schedule periodic 4-hour renewal:
      ```sh
      # Linux / FreeBSD: initial ticket + nested AD group sync as 'flowapi'
-     sudo -u flowapi GO_FLOW_API_ENV_FILE=/etc/flow-api/flow-api.env \
+     sudo -u flowapi flow_api_ENV_FILE=/etc/flow-api/flow-api.env \
        /opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh --once
 
      # OpenBSD: initial ticket + nested AD group sync as 'flowapi' (0600 on /var/db/flow-api/krb5cc)
-     doas -u flowapi GO_FLOW_API_ENV_FILE=/etc/flow-api/flow-api.env \
+     doas -u flowapi flow_api_ENV_FILE=/etc/flow-api/flow-api.env \
        /opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh --once
 
      # Linux cron (/etc/cron.d/flow-api-krb5):
-     echo '0 */4 * * * flowapi GO_FLOW_API_ENV_FILE=/etc/flow-api/flow-api.env /opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh --once >/var/log/flow-api/krb5-refresh.log 2>&1' \
+     echo '0 */4 * * * flowapi flow_api_ENV_FILE=/etc/flow-api/flow-api.env /opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh --once >/var/log/flow-api/krb5-refresh.log 2>&1' \
        | sudo tee /etc/cron.d/flow-api-krb5 >/dev/null
 
      # OpenBSD flowapi crontab (OpenBSD cron does not use /etc/cron.d):
-     echo '0 */4 * * * GO_FLOW_API_ENV_FILE=/etc/flow-api/flow-api.env /opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh --once >/var/log/flow-api/krb5-refresh.log 2>&1' \
+     echo '0 */4 * * * flow_api_ENV_FILE=/etc/flow-api/flow-api.env /opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh --once >/var/log/flow-api/krb5-refresh.log 2>&1' \
        | doas crontab -u flowapi -
      ```
 
@@ -679,9 +679,9 @@ sudo tail -f /var/log/flow-api/flow-api.log
 
 ---
 
-### 4. FreeBSD — `rc.d` (`/usr/local/etc/rc.d/go_flow_api` & `/etc/rc.conf`)
+### 4. FreeBSD — `rc.d` (`/usr/local/etc/rc.d/flow_api` & `/etc/rc.conf`)
 
-The FreeBSD `.pkg` installs `/usr/local/etc/rc.d/go_flow_api` (supervised by FreeBSD `/usr/sbin/daemon` with automatic 5-second crash recovery), creates the `flowapi` user/group, and seeds `/usr/local/etc/flow-api/flow-api.env`.
+The FreeBSD `.pkg` installs `/usr/local/etc/rc.d/flow_api` (supervised by FreeBSD `/usr/sbin/daemon` with automatic 5-second crash recovery), creates the `flowapi` user/group, and seeds `/usr/local/etc/flow-api/flow-api.env`.
 
 ```sh
 # 1. Configure database DSN and settings (initialize SQLite first if using default SQLite path)
@@ -690,31 +690,31 @@ sudo vi /usr/local/etc/flow-api/flow-api.env
 sudo chmod 0640 /usr/local/etc/flow-api/flow-api.env
 
 # 2. Enable in /etc/rc.conf via sysrc
-sudo sysrc go_flow_api_enable="YES"
+sudo sysrc flow_api_enable="YES"
 
 # Optional rc.conf overrides (defaults shown):
-# sudo sysrc go_flow_api_user="flowapi"
-# sudo sysrc go_flow_api_group="flowapi"
-# sudo sysrc go_flow_api_env_file="/usr/local/etc/flow-api/flow-api.env"
-# sudo sysrc go_flow_api_logfile="/var/log/flow-api/flow-api.log"
-# sudo sysrc go_flow_api_flags="-data-dir /var/db/flow-api/jobs"
-# sudo sysrc go_flow_api_env="PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+# sudo sysrc flow_api_user="flowapi"
+# sudo sysrc flow_api_group="flowapi"
+# sudo sysrc flow_api_env_file="/usr/local/etc/flow-api/flow-api.env"
+# sudo sysrc flow_api_logfile="/var/log/flow-api/flow-api.log"
+# sudo sysrc flow_api_flags="-data-dir /var/db/flow-api/jobs"
+# sudo sysrc flow_api_env="PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
 # 3. Start, inspect status, and tail logs
-sudo service go_flow_api start
-sudo service go_flow_api status
+sudo service flow_api start
+sudo service flow_api status
 sudo tail -f /var/log/flow-api/flow-api.log
 
 # 4. Restart or stop
-sudo service go_flow_api restart
-sudo service go_flow_api stop
+sudo service flow_api restart
+sudo service flow_api stop
 ```
 
 ---
 
-### 4b. OpenBSD — `rc.d` (`/etc/rc.d/go_flow_api` & `rcctl`)
+### 4b. OpenBSD — `rc.d` (`/etc/rc.d/flow_api` & `rcctl`)
 
-The OpenBSD `.tgz` installs `/etc/rc.d/go_flow_api`, creates the unprivileged `flowapi` user/group, and seeds `/etc/flow-api/flow-api.env` (`0640`).
+The OpenBSD `.tgz` installs `/etc/rc.d/flow_api`, creates the unprivileged `flowapi` user/group, and seeds `/etc/flow-api/flow-api.env` (`0640`).
 
 ```sh
 # 1. Configure database DSN and settings (initialize SQLite first if using default SQLite path)
@@ -724,16 +724,16 @@ doas chown root:flowapi /etc/flow-api/flow-api.env
 doas chmod 0640 /etc/flow-api/flow-api.env
 
 # 2. Enable in /etc/rc.conf.local and start via rcctl(8)
-doas rcctl enable go_flow_api
-doas rcctl start go_flow_api
+doas rcctl enable flow_api
+doas rcctl start flow_api
 
 # 3. Inspect status & tail logs
-doas rcctl check go_flow_api
+doas rcctl check flow_api
 doas tail -f /var/log/flow-api/flow-api.log
 
 # 4. Restart or stop
-doas rcctl restart go_flow_api
-doas rcctl stop go_flow_api
+doas rcctl restart flow_api
+doas rcctl stop flow_api
 ```
 
 ---

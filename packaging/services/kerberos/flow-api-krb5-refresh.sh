@@ -30,8 +30,8 @@ for _dir in /usr/local/heimdal/bin /usr/local/bin; do
 done
 export PATH
 
-if [ -n "${GO_FLOW_API_ENV_FILE:-}" ]; then
-    ENV_FILE="$GO_FLOW_API_ENV_FILE"
+if [ -n "${flow_api_ENV_FILE:-}" ]; then
+    ENV_FILE="$flow_api_ENV_FILE"
 elif [ -f /etc/flow-api/flow-api.env ]; then
     ENV_FILE="/etc/flow-api/flow-api.env"
 elif [ -f /usr/local/etc/flow-api/flow-api.env ]; then

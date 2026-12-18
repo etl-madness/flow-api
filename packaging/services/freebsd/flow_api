@@ -1,60 +1,60 @@
 #!/bin/sh
 #
-# PROVIDE: go_flow_api
+# PROVIDE: flow_api
 # REQUIRE: LOGIN NETWORKING DAEMON
 # KEYWORD: shutdown
 #
-# Add the following lines to /etc/rc.conf (or run 'sysrc go_flow_api_enable="YES"')
+# Add the following lines to /etc/rc.conf (or run 'sysrc flow_api_enable="YES"')
 # to enable FlowAPI at boot on FreeBSD:
 #
-# go_flow_api_enable (bool):     Set to "YES" to enable FlowAPI (default: "NO").
-# go_flow_api_user (str):        Unprivileged account to run as (default: "flowapi").
-# go_flow_api_group (str):       Group to run as (default: "flowapi").
-# go_flow_api_env_file (path):   KEY=VALUE environment config (default: "/usr/local/etc/flow-api/flow-api.env").
-# go_flow_api_chdir (path):      Working directory (default: "/var/db/flow-api").
-# go_flow_api_logfile (path):    Daemon output log file (default: "/var/log/flow-api/flow-api.log").
-# go_flow_api_flags (str):       Additional CLI flags passed to FlowAPI (default: "").
+# flow_api_enable (bool):     Set to "YES" to enable FlowAPI (default: "NO").
+# flow_api_user (str):        Unprivileged account to run as (default: "flowapi").
+# flow_api_group (str):       Group to run as (default: "flowapi").
+# flow_api_env_file (path):   KEY=VALUE environment config (default: "/usr/local/etc/flow-api/flow-api.env").
+# flow_api_chdir (path):      Working directory (default: "/var/db/flow-api").
+# flow_api_logfile (path):    Daemon output log file (default: "/var/log/flow-api/flow-api.log").
+# flow_api_flags (str):       Additional CLI flags passed to FlowAPI (default: "").
 
 . /etc/rc.subr
 
-name="go_flow_api"
-rcvar="go_flow_api_enable"
+name="flow_api"
+rcvar="flow_api_enable"
 
 load_rc_config $name
 
-: "${go_flow_api_enable:=NO}"
-: "${go_flow_api_user:=flowapi}"
-: "${go_flow_api_group:=flowapi}"
-: "${go_flow_api_env_file:=/usr/local/etc/flow-api/flow-api.env}"
-: "${go_flow_api_chdir:=/var/db/flow-api}"
-: "${go_flow_api_logfile:=/var/log/flow-api/flow-api.log}"
-: "${go_flow_api_flags:=}"
+: "${flow_api_enable:=NO}"
+: "${flow_api_user:=flowapi}"
+: "${flow_api_group:=flowapi}"
+: "${flow_api_env_file:=/usr/local/etc/flow-api/flow-api.env}"
+: "${flow_api_chdir:=/var/db/flow-api}"
+: "${flow_api_logfile:=/var/log/flow-api/flow-api.log}"
+: "${flow_api_flags:=}"
 
-api_extra_flags="${go_flow_api_flags}"
-go_flow_api_flags=""
+api_extra_flags="${flow_api_flags}"
+flow_api_flags=""
 
 pidfile="/var/run/${name}/${name}.pid"
 child_pidfile="/var/run/${name}/${name}_child.pid"
 api_bin="/opt/flow-api/bin/FlowAPI"
 procname="/usr/sbin/daemon"
 command="/usr/sbin/daemon"
-command_args="-f -R 5 -P ${pidfile} -p ${child_pidfile} -t ${name} -o ${go_flow_api_logfile} ${api_bin} -env-file ${go_flow_api_env_file} ${api_extra_flags}"
+command_args="-f -R 5 -P ${pidfile} -p ${child_pidfile} -t ${name} -o ${flow_api_logfile} ${api_bin} -env-file ${flow_api_env_file} ${api_extra_flags}"
 start_precmd="${name}_prestart"
 
-go_flow_api_prestart()
+flow_api_prestart()
 {
-    export HOME="${go_flow_api_chdir}"
-    export FLOW_API_DATA_DIR="${FLOW_API_DATA_DIR:-${go_flow_api_chdir}/jobs}"
+    export HOME="${flow_api_chdir}"
+    export FLOW_API_DATA_DIR="${FLOW_API_DATA_DIR:-${flow_api_chdir}/jobs}"
     export DOTNET_SKIP_FIRST_TIME_EXPERIENCE="${DOTNET_SKIP_FIRST_TIME_EXPERIENCE:-1}"
     export DOTNET_NOLOGO="${DOTNET_NOLOGO:-1}"
     export DOTNET_CLI_TELEMETRY_OPTOUT="${DOTNET_CLI_TELEMETRY_OPTOUT:-1}"
     export PATH="${PATH:-/sbin:/bin:/usr/sbin:/usr/bin}:/usr/local/bin:/opt/dotnet-tools:/opt/flow-api/bin"
-    install -d -o "${go_flow_api_user}" -g "${go_flow_api_group}" -m 0750 "/var/run/${name}"
-    install -d -o "${go_flow_api_user}" -g "${go_flow_api_group}" -m 0750 "${go_flow_api_chdir}"
-    install -d -o "${go_flow_api_user}" -g "${go_flow_api_group}" -m 0750 "${FLOW_API_DATA_DIR}"
-    install -d -o "${go_flow_api_user}" -g "${go_flow_api_group}" -m 0750 "$(dirname "${go_flow_api_logfile}")"
-    if [ ! -f "${go_flow_api_logfile}" ]; then
-        install -o "${go_flow_api_user}" -g "${go_flow_api_group}" -m 0640 /dev/null "${go_flow_api_logfile}"
+    install -d -o "${flow_api_user}" -g "${flow_api_group}" -m 0750 "/var/run/${name}"
+    install -d -o "${flow_api_user}" -g "${flow_api_group}" -m 0750 "${flow_api_chdir}"
+    install -d -o "${flow_api_user}" -g "${flow_api_group}" -m 0750 "${FLOW_API_DATA_DIR}"
+    install -d -o "${flow_api_user}" -g "${flow_api_group}" -m 0750 "$(dirname "${flow_api_logfile}")"
+    if [ ! -f "${flow_api_logfile}" ]; then
+        install -o "${flow_api_user}" -g "${flow_api_group}" -m 0640 /dev/null "${flow_api_logfile}"
     fi
 }
 

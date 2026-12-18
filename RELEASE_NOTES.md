@@ -169,8 +169,8 @@ Version `1.3.7` upgrades `FlowAPI` to **`github.com/etl-madness/flow v1.4.5`** a
    - Updated `packaging/scripts/common.sh`, `Build-Packages.ps1`, and `Build-Windows.ps1` to accept `FLOW_EXTRA_LDFLAGS` for baking custom build-time schema/table defaults directly into `.deb`, `.rpm`, `.pkg`, `.tgz`, `.zip`, and `.msi` packages.
 
 3. **OpenBSD Packaging & FreeBSD Active Directory Integration (`packaging/openbsd/`, `packaging/services/openbsd/`, `docs/FREEBSD_API_AD_INTEGRATION_GUIDE.md`)**:
-   - Added full OpenBSD package support (`build-openbsd-pkg.sh`, `PLIST.tmpl`, `+DESC`, `+INSTALL`, `+DEINSTALL`, and `/etc/rc.d/go_flow_api` with `rcctl` integration).
-   - Added `docs/FREEBSD_API_AD_INTEGRATION_GUIDE.md` covering MIT Kerberos (`kinit` / `klist` / `ktutil -f`), `go_flow_api` `rc.d` configuration, `/etc/cron.d` ticket renewal, `go_flow_api_env` `PATH` setup for `pwsh`/tools, and `-data-dir` usage (and bundled it in the FreeBSD `.pkg`).
+   - Added full OpenBSD package support (`build-openbsd-pkg.sh`, `PLIST.tmpl`, `+DESC`, `+INSTALL`, `+DEINSTALL`, and `/etc/rc.d/flow_api` with `rcctl` integration).
+   - Added `docs/FREEBSD_API_AD_INTEGRATION_GUIDE.md` covering MIT Kerberos (`kinit` / `klist` / `ktutil -f`), `flow_api` `rc.d` configuration, `/etc/cron.d` ticket renewal, `flow_api_env` `PATH` setup for `pwsh`/tools, and `-data-dir` usage (and bundled it in the FreeBSD `.pkg`).
    - Updated `flow-api.env`, `Install-FlowAPIService.ps1`, and man pages (`FlowAPI(1)`, `flow-api.env(5)`) for `-data-dir`, `-tables-config`, and `-print-ddl`.
 
 4. **Shared Unix Kerberos SQL Server Auth (`db.go`)**:

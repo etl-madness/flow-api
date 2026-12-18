@@ -31,10 +31,10 @@ share/services/openbsd/
 @unexec-delete /bin/sh /opt/flow-api/share/services/openbsd/+DEINSTALL __FULLPKGNAME__ DEINSTALL
 share/services/openbsd/+DEINSTALL
 share/services/openbsd/+INSTALL
-share/services/openbsd/go_flow_api
+share/services/openbsd/flow_api
 @exec /bin/sh /opt/flow-api/share/services/openbsd/+INSTALL __FULLPKGNAME__ POST-INSTALL
 share/sql/
 share/sql/postgres-init.sql
 share/sql/sqlite-init.sql
 share/sql/sqlserver-init.sql
-@rcscript /etc/rc.d/go_flow_api
+@rcscript /etc/rc.d/flow_api
