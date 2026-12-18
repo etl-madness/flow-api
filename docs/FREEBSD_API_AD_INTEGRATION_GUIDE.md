@@ -226,10 +226,14 @@ FreeBSD `cron(8)` scans `/etc/cron.d` by default, while `/usr/local/etc/cron.d` 
 
 ```sh
 # Option 1: Use FreeBSD's base /etc/cron.d directory (exists out of the box)
-echo 'PATH=/usr/local/bin:/usr/bin:/bin
-0 */4 * * * flowapi flow_api_ENV_FILE=/usr/local/etc/flow-api/flow-api.env /opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh --once >/var/log/flow-api/krb5-refresh.log 2>&1' \
-  | sudo tee /etc/cron.d/flow-api-krb5 >/dev/null
+
+0 */4 * * * flowapi flow_api_ENV_FILE=/usr/local/etc/flow-api/flow-api.env /opt/flow-api/share/services/kerberos/flow-api-krb5-refresh.sh --once >/var/log/flow-api/krb5-refresh.log 2>&1 
+ 
+```
+
+```sh
 sudo chmod 0644 /etc/cron.d/flow-api-krb5
+
 ```
 
 *(Alternatively, if you prefer `/usr/local/etc/cron.d`, run `sudo mkdir -p /usr/local/etc/cron.d` first, or install a user crontab for `flowapi` via `sudo crontab -u flowapi -e`.)*
