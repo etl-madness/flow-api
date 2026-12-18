@@ -32,7 +32,7 @@ func (h *windowsServiceHandler) Execute(_ []string, r <-chan svc.ChangeRequest, 
 	select {
 	case err := <-errCh:
 		if err != nil {
-			log.Printf("[go-flowAPI] Windows service startup failed: %v", err)
+			log.Printf("[FlowAPI] Windows service startup failed: %v", err)
 			status <- svc.Status{State: svc.Stopped}
 			return true, 1
 		}
@@ -47,7 +47,7 @@ func (h *windowsServiceHandler) Execute(_ []string, r <-chan svc.ChangeRequest, 
 		case err := <-errCh:
 			status <- svc.Status{State: svc.Stopped}
 			if err != nil {
-				log.Printf("[go-flowAPI] Windows service stopped with error: %v", err)
+				log.Printf("[FlowAPI] Windows service stopped with error: %v", err)
 				return true, 1
 			}
 			return false, 0
@@ -61,7 +61,7 @@ func (h *windowsServiceHandler) Execute(_ []string, r <-chan svc.ChangeRequest, 
 				err := <-errCh
 				status <- svc.Status{State: svc.Stopped}
 				if err != nil {
-					log.Printf("[go-flowAPI] Windows service shutdown error: %v", err)
+					log.Printf("[FlowAPI] Windows service shutdown error: %v", err)
 					return true, 1
 				}
 				return false, 0
@@ -79,6 +79,6 @@ func maybeRunOSService(cfg *ServerConfig) (bool, error) {
 	if !isSvc {
 		return false, nil
 	}
-	log.Printf("[go-flowAPI] starting under Windows Service Control Manager (service=%q)", sanitizeLogString(cfg.ServiceName))
+	log.Printf("[FlowAPI] starting under Windows Service Control Manager (service=%q)", sanitizeLogString(cfg.ServiceName))
 	return true, svc.Run(cfg.ServiceName, &windowsServiceHandler{cfg: cfg})
 }

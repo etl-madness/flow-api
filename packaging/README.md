@@ -784,16 +784,16 @@ Service registration is machine-level and always requires an **elevated
 
 # Option B: Run as an Active Directory Domain Account for Windows Integrated SQL Server Auth
 # (Ensure the AD user has 'Log on as a service' rights on the Windows host)
-$cred = Get-Credential "RSYSLAB\svc_flowapi"
+$cred = Get-Credential "EXAMPLE\svc_flowapi"
 & "C:\Program Files\ETL Madness\Flow API\share\services\windows\Install-FlowAPIService.ps1" `
     -Credential $cred `
-    -Dsn "sqlserver://sqlhost.rsyslab.com:1433?database=FLOW_DB&trustServerCertificate=true" `
+    -Dsn "sqlserver://sqlhost.example.com:1433?database=FLOW_DB&trustServerCertificate=true" `
     -Start
 
 # Option C: Run as a Group Managed Service Account (gMSA)
 & "C:\Program Files\ETL Madness\Flow API\share\services\windows\Install-FlowAPIService.ps1" `
-    -GroupManagedServiceAccount "RSYSLAB\gmsa_flowapi$" `
-    -Dsn "sqlserver://sqlhost.rsyslab.com:1433?database=FLOW_DB&trustServerCertificate=true" `
+    -GroupManagedServiceAccount "EXAMPLE\gmsa_flowapi$" `
+    -Dsn "sqlserver://sqlhost.example.com:1433?database=FLOW_DB&trustServerCertificate=true" `
     -Start
 ```
 

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto"
 	"crypto/ecdsa"
 	"crypto/ed25519"
@@ -9,6 +10,7 @@ import (
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
 	"encoding/pem"
 	"errors"
 	"fmt"
@@ -22,9 +24,9 @@ import (
 )
 
 const (
-	TokenIssuerAPI       = "go-flowAPI"
+	TokenIssuerAPI       = "FlowAPI"
 	SSOAssertionIssuer   = "flowUI"
-	SSOAssertionAudience = "go-flowAPI"
+	SSOAssertionAudience = "FlowAPI"
 
 	AuthSourceAD    = "ad"
 	AuthSourceLocal = "local"
@@ -34,7 +36,7 @@ const (
 	maxTrackedReplayJTIs    = 16384
 )
 
-// SessionClaims represents the signed JWT claims issued by go-flowAPI for authenticated sessions.
+// SessionClaims represents the signed JWT claims issued by FlowAPI for authenticated sessions.
 type SessionClaims struct {
 	AuthSource string   `json:"auth_src"`
 	Groups     []string `json:"groups,omitempty"`
@@ -153,7 +155,7 @@ func (s *APIServer) IssueSessionToken(username, authSource string, groups []stri
 	return signed, exp, nil
 }
 
-// VerifySessionToken validates an HS256 Bearer JWT issued by go-flowAPI and checks token revocation.
+// VerifySessionToken validates an HS256 Bearer JWT issued by FlowAPI and checks token revocation.
 func (s *APIServer) VerifySessionToken(rawToken string) (*SessionClaims, error) {
 	rawToken = strings.TrimSpace(rawToken)
 	if rawToken == "" {
@@ -189,7 +191,7 @@ func (s *APIServer) VerifySessionToken(rawToken string) (*SessionClaims, error) 
 	return &claims, nil
 }
 
-// RevokeSessionToken records a token JTI as revoked until its expiration time.
+// RevokeSessionToken records a token JTI as revoked until its expiration time (persisted to DB when available).
 func (s *APIServer) RevokeSessionToken(jti string, expiresAt time.Time) {
 	jti = strings.TrimSpace(jti)
 	if jti == "" {
@@ -198,6 +200,12 @@ func (s *APIServer) RevokeSessionToken(jti string, expiresAt time.Time) {
 	now := time.Now().UTC()
 	if expiresAt.IsZero() {
 		expiresAt = now.Add(s.resolveTokenTTL())
+	}
+
+	if s.db != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		_ = s.recordTokenStateDB(ctx, jti, tokenKindJWTRevoke, expiresAt)
+		cancel()
 	}
 
 	s.tokenStateMu.Lock()
@@ -210,26 +218,53 @@ func (s *APIServer) RevokeSessionToken(jti string, expiresAt time.Time) {
 			delete(s.revokedTokens, k)
 		}
 	}
-	if len(s.revokedTokens) < maxTrackedReplayJTIs {
-		s.revokedTokens[jti] = expiresAt
+	if len(s.revokedTokens) >= maxTrackedReplayJTIs {
+		// Evict the entry closest to expiration so new logouts are never silently dropped (fail-closed)
+		var oldestKey string
+		var oldestExp time.Time
+		for k, exp := range s.revokedTokens {
+			if oldestKey == "" || exp.Before(oldestExp) {
+				oldestKey = k
+				oldestExp = exp
+			}
+		}
+		if oldestKey != "" {
+			delete(s.revokedTokens, oldestKey)
+		}
 	}
+	s.revokedTokens[jti] = expiresAt
 }
 
 func (s *APIServer) isTokenRevoked(jti string) bool {
+	now := time.Now().UTC()
 	s.tokenStateMu.Lock()
-	defer s.tokenStateMu.Unlock()
-	if len(s.revokedTokens) == 0 {
-		return false
+	if len(s.revokedTokens) > 0 {
+		if exp, ok := s.revokedTokens[jti]; ok {
+			if now.After(exp.Add(ssoClockSkewLeeway)) {
+				delete(s.revokedTokens, jti)
+			} else {
+				s.tokenStateMu.Unlock()
+				return true
+			}
+		}
 	}
-	exp, ok := s.revokedTokens[jti]
-	if !ok {
-		return false
+	s.tokenStateMu.Unlock()
+
+	if s.db != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		found, exp := s.isTokenStatePresentDB(ctx, jti, tokenKindJWTRevoke, now)
+		cancel()
+		if found {
+			s.tokenStateMu.Lock()
+			if s.revokedTokens == nil {
+				s.revokedTokens = make(map[string]time.Time)
+			}
+			s.revokedTokens[jti] = exp
+			s.tokenStateMu.Unlock()
+			return true
+		}
 	}
-	if time.Now().UTC().After(exp.Add(ssoClockSkewLeeway)) {
-		delete(s.revokedTokens, jti)
-		return false
-	}
-	return true
+	return false
 }
 
 func decodePEMOrBase64PEM(raw string) []byte {
@@ -250,7 +285,7 @@ func decodePEMOrBase64PEM(raw string) []byte {
 func parseSSOVerifierPublicKey(raw string) (crypto.PublicKey, []string, error) {
 	pemBytes := decodePEMOrBase64PEM(raw)
 	if len(pemBytes) == 0 {
-		return nil, nil, errors.New("FLOW_UI_SSO_PUBLIC_KEY is not configured on go-flowAPI")
+		return nil, nil, errors.New("FLOW_UI_SSO_PUBLIC_KEY is not configured on FlowAPI")
 	}
 
 	block, _ := pem.Decode(pemBytes)
@@ -292,30 +327,61 @@ func classifySSOPublicKey(pub any) (crypto.PublicKey, []string, error) {
 	}
 }
 
-func (s *APIServer) resolveSSOPublicKeyRaw() (string, error) {
-	if envKey := strings.TrimSpace(os.Getenv("FLOW_UI_SSO_PUBLIC_KEY")); envKey != "" {
-		return envKey, nil
+func (s *APIServer) resolveSSOPublicKeyRing() (string, map[string]string, error) {
+	keyRing := make(map[string]string)
+	rawKeys := strings.TrimSpace(os.Getenv("FLOW_UI_SSO_PUBLIC_KEYS"))
+	if rawKeys == "" {
+		if keysFile := strings.TrimSpace(os.Getenv("FLOW_UI_SSO_PUBLIC_KEYS_FILE")); keysFile != "" {
+			data, err := readOperatorFile(keysFile)
+			if err != nil {
+				return "", nil, fmt.Errorf("failed reading FLOW_UI_SSO_PUBLIC_KEYS_FILE: %w", err)
+			}
+			rawKeys = strings.TrimSpace(string(data))
+		}
 	}
-	if envFile := strings.TrimSpace(os.Getenv("FLOW_UI_SSO_PUBLIC_KEY_FILE")); envFile != "" {
+	if rawKeys != "" {
+		parsed := make(map[string]string)
+		if err := json.Unmarshal([]byte(rawKeys), &parsed); err != nil {
+			return "", nil, fmt.Errorf("invalid FLOW_UI_SSO_PUBLIC_KEYS JSON: %w", err)
+		}
+		for k, v := range parsed {
+			if tk, tv := strings.TrimSpace(k), strings.TrimSpace(v); tk != "" && tv != "" {
+				keyRing[tk] = tv
+			}
+		}
+	} else if s.cfg != nil && len(s.cfg.SSOPublicKeys) > 0 {
+		for k, v := range s.cfg.SSOPublicKeys {
+			if tk, tv := strings.TrimSpace(k), strings.TrimSpace(v); tk != "" && tv != "" {
+				keyRing[tk] = tv
+			}
+		}
+	}
+
+	singleKey := ""
+	if envKey := strings.TrimSpace(os.Getenv("FLOW_UI_SSO_PUBLIC_KEY")); envKey != "" {
+		singleKey = envKey
+	} else if envFile := strings.TrimSpace(os.Getenv("FLOW_UI_SSO_PUBLIC_KEY_FILE")); envFile != "" {
 		data, err := readOperatorFile(envFile)
 		if err != nil {
-			return "", fmt.Errorf("failed reading FLOW_UI_SSO_PUBLIC_KEY_FILE: %w", err)
+			return "", nil, fmt.Errorf("failed reading FLOW_UI_SSO_PUBLIC_KEY_FILE: %w", err)
 		}
-		return strings.TrimSpace(string(data)), nil
+		singleKey = strings.TrimSpace(string(data))
+	} else if s.cfg != nil && strings.TrimSpace(s.cfg.SSOPublicKey) != "" {
+		singleKey = strings.TrimSpace(s.cfg.SSOPublicKey)
 	}
-	if s.cfg != nil && strings.TrimSpace(s.cfg.SSOPublicKey) != "" {
-		return strings.TrimSpace(s.cfg.SSOPublicKey), nil
+
+	if singleKey == "" && len(keyRing) == 0 {
+		return "", nil, errors.New("SSO assertion exchange is disabled: FLOW_UI_SSO_PUBLIC_KEY is not configured")
 	}
-	return "", errors.New("SSO assertion exchange is disabled: FLOW_UI_SSO_PUBLIC_KEY is not configured")
+	return singleKey, keyRing, nil
 }
 
 // VerifySSOAssertion validates a short-lived asymmetric SSO assertion signed by FlowUI,
-// enforces mTLS client certificate presence when -tls-client-ca is configured, and blocks replay via JTI tracking.
+// enforces mTLS client certificate presence & allowlists when configured, supports multi-key kid lookup,
+// and blocks replay via JTI tracking.
 func (s *APIServer) VerifySSOAssertion(r *http.Request, rawAssertion string) (string, error) {
-	if s.cfg != nil && strings.TrimSpace(s.cfg.TLSClientCAPath) != "" {
-		if r == nil || r.TLS == nil || len(r.TLS.VerifiedChains) == 0 {
-			return "", errors.New("mTLS client certificate required for SSO assertion exchange")
-		}
+	if err := verifySSOClientCertificate(r, s.cfg); err != nil {
+		return "", err
 	}
 
 	rawAssertion = strings.TrimSpace(rawAssertion)
@@ -323,18 +389,18 @@ func (s *APIServer) VerifySSOAssertion(r *http.Request, rawAssertion string) (st
 		return "", errors.New("missing SSO assertion token")
 	}
 
-	rawPub, err := s.resolveSSOPublicKeyRaw()
-	if err != nil {
-		return "", err
-	}
-	pubKey, validAlgs, err := parseSSOVerifierPublicKey(rawPub)
+	singleKey, keyRing, err := s.resolveSSOPublicKeyRing()
 	if err != nil {
 		return "", err
 	}
 
 	var claims SSOAssertionClaims
 	parser := jwt.NewParser(
-		jwt.WithValidMethods(validAlgs),
+		jwt.WithValidMethods([]string{
+			jwt.SigningMethodES256.Alg(),
+			jwt.SigningMethodES384.Alg(),
+			jwt.SigningMethodEdDSA.Alg(),
+		}),
 		jwt.WithIssuer(SSOAssertionIssuer),
 		jwt.WithAudience(SSOAssertionAudience),
 		jwt.WithExpirationRequired(),
@@ -342,6 +408,46 @@ func (s *APIServer) VerifySSOAssertion(r *http.Request, rawAssertion string) (st
 		jwt.WithLeeway(ssoClockSkewLeeway),
 	)
 	tok, err := parser.ParseWithClaims(rawAssertion, &claims, func(t *jwt.Token) (any, error) {
+		var rawPub string
+		kid, _ := t.Header["kid"].(string)
+		kid = strings.TrimSpace(kid)
+
+		if len(keyRing) > 0 {
+			if kid != "" {
+				if k, ok := keyRing[kid]; ok {
+					rawPub = k
+				} else if singleKey != "" {
+					rawPub = singleKey
+				} else {
+					return nil, fmt.Errorf("unknown SSO signing key id %q", kid)
+				}
+			} else if singleKey != "" {
+				rawPub = singleKey
+			} else if len(keyRing) == 1 {
+				for _, v := range keyRing {
+					rawPub = v
+				}
+			} else {
+				return nil, errors.New("SSO assertion missing kid header required for multi-key verification")
+			}
+		} else {
+			rawPub = singleKey
+		}
+
+		pubKey, validAlgs, parseErr := parseSSOVerifierPublicKey(rawPub)
+		if parseErr != nil {
+			return nil, parseErr
+		}
+		algAllowed := false
+		for _, a := range validAlgs {
+			if t.Method.Alg() == a {
+				algAllowed = true
+				break
+			}
+		}
+		if !algAllowed {
+			return nil, fmt.Errorf("unexpected signing method %q for configured SSO public key", t.Method.Alg())
+		}
 		return pubKey, nil
 	})
 	if err != nil || tok == nil || !tok.Valid {
@@ -375,8 +481,6 @@ func (s *APIServer) VerifySSOAssertion(r *http.Request, rawAssertion string) (st
 func (s *APIServer) consumeSSOAssertionJTI(jti string, expiresAt time.Time) bool {
 	now := time.Now().UTC()
 	s.tokenStateMu.Lock()
-	defer s.tokenStateMu.Unlock()
-
 	if s.usedSSOJTIs == nil {
 		s.usedSSOJTIs = make(map[string]time.Time)
 	}
@@ -386,17 +490,34 @@ func (s *APIServer) consumeSSOAssertionJTI(jti string, expiresAt time.Time) bool
 		}
 	}
 	if _, exists := s.usedSSOJTIs[jti]; exists {
+		s.tokenStateMu.Unlock()
 		return false
 	}
 	if len(s.usedSSOJTIs) >= maxTrackedReplayJTIs {
+		s.tokenStateMu.Unlock()
 		return false
 	}
 	s.usedSSOJTIs[jti] = expiresAt
+	s.tokenStateMu.Unlock()
+
+	if s.db != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		err := s.recordTokenStateDB(ctx, jti, tokenKindSSOJTI, expiresAt)
+		cancel()
+		if errors.Is(err, errTokenStateDuplicate) {
+			return false
+		}
+	}
 	return true
 }
 
-// SignSSOAssertion creates a signed ES256 or EdDSA assertion for FlowUI -> go-flowAPI exchange (used by CLI/tests).
+// SignSSOAssertion creates a signed ES256 or EdDSA assertion for FlowUI -> FlowAPI exchange (used by CLI/tests).
 func SignSSOAssertion(privateKeyPEM, principal string, ttl time.Duration) (string, error) {
+	return SignSSOAssertionWithKeyID(privateKeyPEM, "", principal, ttl)
+}
+
+// SignSSOAssertionWithKeyID creates a signed ES256 or EdDSA assertion with an optional JWS kid header.
+func SignSSOAssertionWithKeyID(privateKeyPEM, keyID, principal string, ttl time.Duration) (string, error) {
 	pemBytes := decodePEMOrBase64PEM(privateKeyPEM)
 	block, _ := pem.Decode(pemBytes)
 	if block == nil {
@@ -448,5 +569,9 @@ func SignSSOAssertion(privateKeyPEM, principal string, ttl time.Duration) (strin
 		return "", fmt.Errorf("unsupported private key type %T", privKey)
 	}
 
-	return jwt.NewWithClaims(method, claims).SignedString(privKey)
+	tok := jwt.NewWithClaims(method, claims)
+	if kid := strings.TrimSpace(keyID); kid != "" {
+		tok.Header["kid"] = kid
+	}
+	return tok.SignedString(privKey)
 }

@@ -47,7 +47,7 @@ const swaggerUIHTML = `<!DOCTYPE html>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>go-flowAPI — Swagger UI</title>
+  <title>FlowAPI — Swagger UI</title>
   <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5.18.2/swagger-ui.css" />
   <style>
     html { box-sizing: border-box; overflow-y: scroll; }
@@ -74,7 +74,7 @@ const swaggerUIHTML = `<!DOCTYPE html>
 <body>
   <div class="topbar-Note">
     <div>
-      <strong>go-flowAPI</strong> — Unified Artifact CRUD, File Upload, Pipeline Execution &amp; Telemetry API
+      <strong>FlowAPI</strong> — Unified Artifact CRUD, File Upload, Pipeline Execution &amp; Telemetry API
     </div>
     <div>
       Authenticate via <strong>Authorize</strong> using BasicAuth credentials from <code>{{TABLE_API_USERS}}</code>
@@ -340,7 +340,7 @@ func buildArtifactItemPathItem(paramRef, idSuffix, targetDesc, delKey string, de
 	}
 }
 
-// BuildOpenAPISpec constructs the OpenAPI 3.0.3 specification for go-flowAPI.
+// BuildOpenAPISpec constructs the OpenAPI 3.0.3 specification for FlowAPI.
 func (s *APIServer) BuildOpenAPISpec(r *http.Request) map[string]any {
 	serverURL := "http://localhost:8080"
 	if r != nil && strings.TrimSpace(r.Host) != "" {
@@ -418,7 +418,7 @@ func (s *APIServer) BuildOpenAPISpec(r *http.Request) map[string]any {
 			),
 		},
 		"servers": []map[string]any{
-			{"url": serverURL, "description": "Active go-flowAPI Server"},
+			{"url": serverURL, "description": "Active FlowAPI Server"},
 		},
 		"security": []map[string]any{
 			{"bearerAuth": []string{}},
@@ -875,7 +875,7 @@ func buildOpenAPIComponents() map[string]any {
 					"groups":           map[string]any{"type": "array", "items": oaiProp("string", "", "finance_ops")},
 					"db_spid":          oaiProp("integer", "", 64),
 					"db_user":          oaiProp("string", "", "sa"),
-					"application_name": oaiProp("string", "", "go-flowAPI"),
+					"application_name": oaiProp("string", "", "FlowAPI"),
 					"tables":           map[string]any{"type": "object", "additionalProperties": oaiProp("string", "", nil)},
 				},
 			},
@@ -1098,7 +1098,7 @@ func buildOpenAPIComponents() map[string]any {
 					"spid":             oaiProp("integer", "", 55),
 					"db_user":          oaiProp("string", "", "sa"),
 					"db_server":        oaiProp("string", "", "T15P/PROTO"),
-					"application_name": oaiProp("string", "", "go-flowAPI"),
+					"application_name": oaiProp("string", "", "FlowAPI"),
 				},
 			},
 			"TemplateRecord": map[string]any{

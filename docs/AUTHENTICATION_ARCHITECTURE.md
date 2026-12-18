@@ -82,7 +82,7 @@ Both `flowUI` and `FlowAPI` can be deployed in any combination of **Windows Serv
 
 ### Live Permission & Revocation Semantics
 When a client presents `Authorization: Bearer <jwt>`, `FlowAPI`:
-1. Verifies the `HS256` signature (`FLOW_API_JWT_SECRET`), expiration (`exp`), and server `jti` revocation denylist.
+1. Verifies the `HS256` signature (`FLOW_API_JWT_SECRET`), expiration (`exp`), and server `jti` revocation denylist (persisted to `flow_api_token_state` when available so logouts and SSO `jti` replay blocks survive restarts and synchronize across multi-replica `FlowAPI` nodes).
 2. Refreshes AD user status and nested AD groups whenever the in-memory AD cache (`FLOW_AD_CACHE_TTL`, default `2m`) expires — immediately rejecting tokens if the AD account was disabled or deleted.
 3. Re-evaluates `dbo.flow_api_users` and `dbo.flow_pipeline_acl` on every request so disabling a user/group or revoking a pipeline ACL takes effect immediately without waiting for JWT expiration.
 
@@ -176,10 +176,19 @@ VALUES ('group', 'CORP\Finance_Analysts', 'pipeline_group', 'finance_etl', 'read
 | `FLOW_API_TLS_KEY` / `-tls-key` | `FlowAPI` | *(unset)* | Server TLS private key PEM path. |
 | `FLOW_API_TLS_CLIENT_CA` / `-tls-client-ca` | `FlowAPI` | *(unset)* | Client CA PEM bundle for mTLS verification (enforced on `/api/v1/auth/sso-exchange`). |
 | `FLOW_API_TLS_REQUIRE_CLIENT_CERT` / `-tls-require-client-cert` | `FlowAPI` | `false` | Require verified mTLS client certificates on **all** API routes. |
+| `FLOW_API_TLS_MIN_VERSION` | `FlowAPI` | `1.2` | Minimum TLS version (`1.2` or `1.3`). HSTS (`Strict-Transport-Security`) is emitted automatically on TLS responses. |
+| `FLOW_API_TLS_SSO_ALLOWED_CNS` | `FlowAPI` | *(unset)* | Comma-separated leaf CNs / DNS SANs authorized to call `/api/v1/auth/sso-exchange` (e.g. `ui1.example.com,ui2.example.com`). |
+| `FLOW_API_TLS_SSO_ALLOWED_THUMBPRINTS` | `FlowAPI` | *(unset)* | Comma-separated SHA-256 leaf cert thumbprints pinned for `/api/v1/auth/sso-exchange`. |
+| `FLOW_API_TLS_ALLOWED_CLIENT_CNS` | `FlowAPI` | *(unset)* | Comma-separated leaf CNs / DNS SANs allowed for all mTLS client certs. |
+| `FLOW_API_TLS_CRL_PATH` / `FLOW_API_TLS_REVOKED_SERIALS` | `FlowAPI` | *(unset)* | X.509 CRL file path (auto-reloaded on mtime change) and/or comma-separated revoked hex serials enforced during TLS handshakes. |
+| `FLOW_API_LOGIN_RATE_LIMIT` / `FLOW_API_LOGIN_RATE_WINDOW` | `FlowAPI` | `10` / `1m` | Per-IP and per-username rate limit on `/api/v1/auth/login` and `/api/v1/auth/sso-exchange` (`429` + `Retry-After`). |
+| `FLOW_API_DISABLE_SWAGGER` / `-disable-swagger` | `FlowAPI` | `false` | Disables unauthenticated `/swagger`, `/docs`, and `/api/v1/openapi.json` routes in production (`404`). |
 | `FLOW_API_JWT_SECRET` | `FlowAPI` | *(ephemeral CSPRNG)* | Secret key for signing `HS256` session Bearer JWTs (set explicitly for multi-replica or restart persistence). |
 | `FLOW_API_TOKEN_TTL` | `FlowAPI` | `1h` | Lifetime of issued session Bearer JWTs (e.g., `30m`, `1h`, `8h`). |
 | `FLOW_AD_CACHE_TTL` | `FlowAPI` | `2m` | TTL for cached AD user active status and nested group memberships (`0` disables caching). |
 | `FLOW_UI_SSO_PUBLIC_KEY` / `FLOW_UI_SSO_PUBLIC_KEY_FILE` | `FlowAPI` | *(unset)* | `ECDSA P-256` (`ES256`) or `Ed25519` public key PEM (or Base64 PEM) verifying `flowUI` SSO assertions. |
+| `FLOW_UI_SSO_PUBLIC_KEYS` / `FLOW_UI_SSO_PUBLIC_KEYS_FILE` | `FlowAPI` | *(unset)* | JSON map `{"<kid>":"<pem-or-b64>", ...}` enabling zero-downtime key rotation and per-UI-node SSO keypairs. |
+| `FLOW_UI_SSO_KEY_ID` | `flowUI` | *(unset)* | Optional JWS `kid` header emitted by `flowUI` when signing 30s SSO assertions (`aud = "FlowAPI"`). |
 | `FLOW_UI_SSO_PRIVATE_KEY` / `FLOW_UI_SSO_PRIVATE_KEY_FILE` | `flowUI` | *(unset)* | Matching `ECDSA P-256` PKCS#8 private key PEM (or Base64 PEM) used to sign 30s Browser SSO assertions. |
 | `FLOW_UI_AUTH_MODE` | `flowUI` | `ApiBasic` | Default login provider: `ApiBasic`, `Windows` (Browser SSO + AD fallback), or `WindowsCredentials` (AD user + password). |
 | `FLOW_UI_NEGOTIATE_SSO` | `flowUI` | `true` | Enables `/auth/negotiate` SPNEGO endpoint and the **Browser Windows SSO** button. |
@@ -189,3 +198,68 @@ VALUES ('group', 'CORP\Finance_Analysts', 'pipeline_group', 'finance_etl', 'read
 | `FLOW_API_CLIENT_CERT_PASSWORD` | `flowUI` | *(unset)* | Optional password for `.pfx` or encrypted PEM client key. |
 | `AD_DOMAIN` / `AD_REALM` / `AD_DC_HOST` / `AD_LDAP_BASE_DN` | Both | *(domain-specific)* | Active Directory NetBIOS domain, uppercase Kerberos realm, Domain Controller FQDN, and LDAP base DN. |
 | `KRB5_CONFIG` / `KRB5_KTNAME` / `KRB5CCNAME` | Both (Unix) | *(system default)* | Kerberos configuration, SPN/service keytab, and `kinit` ticket cache on Linux, Docker, and FreeBSD. |
+
+---
+
+## 7. Recommended Settings Checklist by Threat Model
+
+Choose the profile that matches your deployment environment—avoid enabling operational overhead (such as manual CRL sync or browser `.pfx` distribution) unless your threat model requires it.
+
+### Quick Comparison Matrix
+
+| Setting | 1. Dev / Lab | 2. Internal Enterprise *(Recommended Baseline)* | 3. High-Security / Zero-Trust Backend | 4. Multi-Node / HA (`ui1`+`ui2`, `api1`+`api2`) |
+| :--- | :--- | :--- | :--- | :--- |
+| **Native HTTPS (`FLOW_API_TLS_CERT` / `KEY`)** | Optional | **Required** | **Required** | **Required** |
+| **`FLOW_API_TLS_MIN_VERSION`** | `1.2` | `1.2` (or `1.3`) | **`1.3`** | `1.2` or `1.3` |
+| **`FLOW_API_TLS_CLIENT_CA`** | Optional | **Required** *(for SSO mTLS)* | **Required** | **Required** |
+| **`FLOW_API_TLS_REQUIRE_CLIENT_CERT`** | `false` | `false` *(allows Swagger/CLI)* | **`true`** *(blocks all non-mTLS hosts)* | `false` or `true` |
+| **`FLOW_API_TLS_SSO_ALLOWED_CNS`** | Unset | **Set** (`ui1.example.com`) | **Set** (+ optional `THUMBPRINTS`) | **Set** (`ui1.example.com,ui2.example.com`) |
+| **`FLOW_API_TLS_CRL_PATH`** | Unset | Optional *(only if CRL sync is automated)* | **Recommended** *(automated CA CRL sync)* | **Recommended** *(shared/synced CRL)* |
+| **`FLOW_API_DISABLE_SWAGGER`** | `false` | `false` *(behind firewall)* or `true` | **`true`** | **`true`** |
+| **`FLOW_API_LOGIN_RATE_LIMIT` / `WINDOW`** | Default (`10`/`1m`) | `10` / `1m` | **`5` / `1m`** | `10` / `1m` *(or edge LB limit)* |
+| **`FLOW_API_JWT_SECRET`** | Ephemeral | **Static 32+ byte random** | **Static 32+ byte random** | **Shared static secret** across API nodes |
+| **`FLOW_API_TOKEN_TTL` / `FLOW_AD_CACHE_TTL`** | `1h` / `2m` | `1h` / `2m` | **`15m`–`30m` / `1m`** | `30m`–`1h` / `1m`–`2m` |
+| **`flow_api_token_state` DB table** | Optional | **Provisioned** *(persists logouts)* | **Provisioned** | **Required** *(cross-node logout & replay sync)* |
+| **SSO Signing Keys** | Single `FLOW_UI_SSO_PUBLIC_KEY` | `FLOW_UI_SSO_PUBLIC_KEY_FILE` | `FLOW_UI_SSO_PUBLIC_KEYS_FILE` + `FLOW_UI_SSO_KEY_ID` | **Required:** `FLOW_UI_SSO_PUBLIC_KEYS_FILE` + per-node `FLOW_UI_SSO_KEY_ID` |
+| **`FLOW_API_STRICT_ACL`** | `true` | **`true`** | **`true`** | **`true`** |
+
+---
+
+### Profile Checklists
+
+#### Profile 1: Local Dev / Isolated Lab
+- [ ] Run `FlowAPI` bound to `127.0.0.1:8080` (or loopback HTTPS).
+- [ ] Keep `FLOW_API_DISABLE_SWAGGER="false"` and `FLOW_API_TLS_REQUIRE_CLIENT_CERT="false"` for easy local testing.
+- [ ] Use ephemeral `FLOW_API_JWT_SECRET` and single-key `FLOW_UI_SSO_PUBLIC_KEY` if testing Browser SSO.
+
+#### Profile 2: Internal Enterprise *(Trusted LAN + Direct Browser/CLI Access)*
+Best when operators use browsers (`/swagger/`) or scripts against `FlowAPI` directly, while `flowUI` handles Browser Windows SSO.
+- [ ] Enable native HTTPS (`FLOW_API_TLS_CERT` / `FLOW_API_TLS_KEY`) signed by your Enterprise CA.
+- [ ] Set `FLOW_API_TLS_CLIENT_CA` and `FLOW_API_TLS_REQUIRE_CLIENT_CERT="false"` so `/swagger/` works without distributing browser `.pfx` certs, while `/api/v1/auth/sso-exchange` still enforces mTLS.
+- [ ] Set `FLOW_API_TLS_SSO_ALLOWED_CNS="ui1.example.com"` so arbitrary domain workstation certs cannot satisfy the SSO mTLS check.
+- [ ] Provision `flow_api_token_state` (`FlowAPI -print-ddl <dialect>`) and set a static 32-byte `FLOW_API_JWT_SECRET`.
+- [ ] Keep default `FLOW_API_LOGIN_RATE_LIMIT="10"` / `FLOW_API_LOGIN_RATE_WINDOW="1m"` and `FLOW_API_STRICT_ACL="true"`.
+- [ ] Restrict the `FlowAPI` TCP port at the host firewall (`pf` / `nftables` / Windows Firewall) to `ui1.example.com` and approved admin subnets.
+
+#### Profile 3: High-Security / Zero-Trust Backend *(Strict mTLS)*
+Best when `FlowAPI` should never accept unauthenticated TLS handshakes and stolen JWTs/passwords must be unusable from non-enrolled hosts.
+- [ ] Set `FLOW_API_TLS_REQUIRE_CLIENT_CERT="true"` and `FLOW_API_TLS_MIN_VERSION="1.3"`.
+- [ ] Set `FLOW_API_TLS_SSO_ALLOWED_CNS` (and optionally `FLOW_API_TLS_SSO_ALLOWED_THUMBPRINTS`) plus `FLOW_API_TLS_ALLOWED_CLIENT_CNS` for enrolled automation hosts.
+- [ ] Automate Enterprise CA CRL export to `FLOW_API_TLS_CRL_PATH` (or enforce short-lived client certs + `FLOW_API_TLS_REVOKED_SERIALS` for emergency revocation).
+- [ ] Set `FLOW_API_DISABLE_SWAGGER="true"` and tighten `FLOW_API_LOGIN_RATE_LIMIT="5"`, `FLOW_API_TOKEN_TTL="30m"`, and `FLOW_AD_CACHE_TTL="1m"`.
+- [ ] Issue non-exportable client certificates (CNG/TPM) for any domain-joined admin workstations that require direct API access.
+
+#### Profile 4: Multi-Node / High-Availability (`ui1` + `ui2`, `api1` + `api2`)
+- [ ] Provision `flow_api_token_state` in the shared metadata DB so JWT logouts (`jwt_revoke`) and SSO JTI replay blocks (`sso_jti`) synchronize across all `FlowAPI` replicas.
+- [ ] Configure the **same** `FLOW_API_JWT_SECRET` across all `FlowAPI` replicas.
+- [ ] Generate a unique ES256 keypair per `flowUI` host (`FLOW_UI_SSO_KEY_ID="ui1-2026"`, `"ui2-2026"`) and load all active public keys via `FLOW_UI_SSO_PUBLIC_KEYS_FILE` on every `FlowAPI` node for zero-downtime key rotation.
+- [ ] Give each `flowUI` host its own Kerberos SPN/keytab (`HTTP/ui1.example.com`, `HTTP/ui2.example.com`) and its own mTLS client cert, and list all of them in `FLOW_API_TLS_SSO_ALLOWED_CNS`.
+
+---
+
+### Universal Production Operational Hygiene
+- [ ] **Run as unprivileged OS users:** Run `FlowAPI` (`flowapi`) and `flowUI` (`flowui`) under dedicated non-root / least-privilege service accounts.
+- [ ] **Protect secret files:** Prefer `FLOW_UI_SSO_PRIVATE_KEY_FILE` / `FLOW_UI_SSO_PUBLIC_KEYS_FILE` over inline env vars, and lock `.env`, `.key`, `.keytab`, and `.pem` files to `chmod 600` (or restricted Windows NTFS ACLs).
+- [ ] **Least-privilege DB & AD account:** Ensure `svc_flowapi` has only the minimum SQL permissions required for pipeline execution and metadata tables—never Domain Admin.
+- [ ] **Automate renewals:** Schedule `KRB5CCNAME` TGT refresh (`flow-api-krb5-refresh.sh --loop` or cron) on Unix hosts and monitor TLS certificate expiration dates before renewal deadlines.
+

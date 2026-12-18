@@ -1,6 +1,6 @@
 # Database Schema Reference (`FlowAPI v1.5.0`)
 
-`FlowAPI` (`v1.5.0`) does **not** auto-migrate tables at startup. Provision the **14 tables** (9 core artifact/template/lock/telemetry/user tables + 5 granular group & pipeline ACL tables) in your target database using the DDL scripts below (or generate dialect-specific DDL with `FlowAPI -print-ddl <dialect>`) before starting the API.
+`FlowAPI` (`v1.5.0`) does **not** auto-migrate tables at startup. Provision the **15 tables** (10 core artifact/template/lock/telemetry/user/token-state tables + 5 granular group & pipeline ACL tables) in your target database using the DDL scripts below (or generate dialect-specific DDL with `FlowAPI -print-ddl <dialect>`) before starting the API.
 
 ## Adjustable Schema & Table Variables (`tables.go`)
 
@@ -23,6 +23,7 @@ All table and schema paths are controlled via `flowcore.TableConfig` and variabl
 | `TablePipelineGroupMembers` | `DefaultSchema + "flow_pipeline_group_members"` | Many-to-many mapping of pipelines to pipeline groups (`group_name`, `pipeline_name`) |
 | `TablePipelineACL` | `DefaultSchema + "flow_pipeline_acl"` | Granular user/group allow/deny ACL rules (`create`, `read`, `update`, `delete`, `execute`, `all`) per pipeline, pipeline group, or `*` |
 | `TableLocks` | `DefaultSchema + "flow_locks"` | Distributed lease locks (`lock_key`, `owner_id`, `acquired_at`, `expires_at`) for `<lock>` pipeline blocks (`flow v1.4.8+`) |
+| `TableTokenState` | `DefaultSchema + "flow_api_token_state"` | Persistent JWT revocation (`jwt_revoke`) and SSO JTI replay (`sso_jti`) state across restarts and multi-replica API nodes (`jti`, `token_kind`, `expires_at`, `created_at`; generated via `FlowAPI -print-ddl <dialect>`) |
 
 ---
 
@@ -229,6 +230,18 @@ CREATE TABLE dbo.flow_template_content (
 );
 CREATE NONCLUSTERED INDEX IX_flow_template_content_owner
     ON dbo.flow_template_content (CreatedBy, Type);
+
+-- 15. Persistent JWT Revocation & SSO JTI Replay State Table
+IF OBJECT_ID('dbo.flow_api_token_state', 'U') IS NULL
+CREATE TABLE dbo.flow_api_token_state (
+    jti        NVARCHAR(128) NOT NULL,
+    token_kind NVARCHAR(32)  NOT NULL,
+    expires_at DATETIME2     NOT NULL,
+    created_at DATETIME2     NOT NULL DEFAULT SYSUTCDATETIME(),
+    CONSTRAINT PK_flow_api_token_state PRIMARY KEY (jti, token_kind)
+);
+CREATE NONCLUSTERED INDEX IX_flow_api_token_state_exp
+    ON dbo.flow_api_token_state (expires_at);
 ```
 
 ---
@@ -404,6 +417,15 @@ CREATE TABLE IF NOT EXISTS dbo.flow_template_content (
     UNIQUE (Type, Name, CreatedBy)
 );
 CREATE INDEX IF NOT EXISTS ix_flow_template_content_owner ON dbo.flow_template_content (CreatedBy, Type);
+
+CREATE TABLE IF NOT EXISTS dbo.flow_api_token_state (
+    jti        VARCHAR(128) NOT NULL,
+    token_kind VARCHAR(32)  NOT NULL,
+    expires_at TIMESTAMPTZ  NOT NULL,
+    created_at TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (jti, token_kind)
+);
+CREATE INDEX IF NOT EXISTS ix_flow_api_token_state_exp ON dbo.flow_api_token_state (expires_at);
 ```
 
 ---
@@ -578,6 +600,15 @@ CREATE TABLE IF NOT EXISTS flow_template_content (
     UpdatedAt   DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     UNIQUE KEY uq_flow_template_type_name_owner (Type, Name, CreatedBy),
     KEY ix_flow_template_content_owner (CreatedBy, Type)
+);
+
+CREATE TABLE IF NOT EXISTS flow_api_token_state (
+    jti        VARCHAR(128) NOT NULL,
+    token_kind VARCHAR(32)  NOT NULL,
+    expires_at DATETIME(6)  NOT NULL,
+    created_at DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (jti, token_kind),
+    KEY ix_flow_api_token_state_exp (expires_at)
 );
 ```
 
@@ -754,6 +785,15 @@ CREATE TABLE IF NOT EXISTS flow_template_content (
     UNIQUE (Type, Name, CreatedBy)
 );
 CREATE INDEX IF NOT EXISTS ix_flow_template_content_owner ON flow_template_content (CreatedBy, Type);
+
+CREATE TABLE IF NOT EXISTS flow_api_token_state (
+    jti        TEXT     NOT NULL,
+    token_kind TEXT     NOT NULL,
+    expires_at DATETIME NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (jti, token_kind)
+);
+CREATE INDEX IF NOT EXISTS ix_flow_api_token_state_exp ON flow_api_token_state (expires_at);
 ```
 
 ---
@@ -927,6 +967,15 @@ CREATE TABLE flow_template_content (
     CONSTRAINT UQ_FLOW_TEMPLATE_OWNER UNIQUE (Type, Name, CreatedBy)
 );
 CREATE INDEX IX_FLOW_TEMPLATE_OWNER ON flow_template_content (CreatedBy, Type);
+
+CREATE TABLE flow_api_token_state (
+    jti        VARCHAR2(128) NOT NULL,
+    token_kind VARCHAR2(32)  NOT NULL,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT SYSTIMESTAMP NOT NULL,
+    CONSTRAINT PK_FLOW_API_TOKEN_STATE PRIMARY KEY (jti, token_kind)
+);
+CREATE INDEX IX_FLOW_API_TOKEN_STATE_EXP ON flow_api_token_state (expires_at);
 ```
 
 ---

@@ -27,6 +27,8 @@ type APIServer struct {
 	jwtSecret     []byte
 	revokedTokens map[string]time.Time
 	usedSSOJTIs   map[string]time.Time
+	tokenTableErr sync.Once
+	authLimiter   authRateLimiter
 	adCacheMu     sync.RWMutex
 	adCache       map[string]adCacheEntry
 	adProvider    ADIdentityProvider
@@ -50,12 +52,14 @@ func (s *APIServer) Router() http.Handler {
 func (s *APIServer) Handler() http.Handler {
 	mux := http.NewServeMux()
 
-	// Swagger UI & OpenAPI 3.0 Spec (publicly accessible so users can authorize via BasicAuth in the UI)
-	mux.HandleFunc("/swagger", s.handleSwaggerUI)
-	mux.HandleFunc("/swagger/", s.handleSwaggerUI)
-	mux.HandleFunc("/docs", s.handleSwaggerUI)
-	mux.HandleFunc("/docs/", s.handleSwaggerUI)
-	mux.HandleFunc("/api/v1/openapi.json", s.handleOpenAPISpec)
+	// Swagger UI & OpenAPI 3.0 Spec (publicly accessible unless FLOW_API_DISABLE_SWAGGER=true)
+	if s.cfg == nil || !s.cfg.DisableSwagger {
+		mux.HandleFunc("/swagger", s.handleSwaggerUI)
+		mux.HandleFunc("/swagger/", s.handleSwaggerUI)
+		mux.HandleFunc("/docs", s.handleSwaggerUI)
+		mux.HandleFunc("/docs/", s.handleSwaggerUI)
+		mux.HandleFunc("/api/v1/openapi.json", s.handleOpenAPISpec)
+	}
 
 	// Health check (publicly accessible; does not require BasicAuth)
 	mux.HandleFunc("/api/v1/health", s.handleHealth)
@@ -111,6 +115,9 @@ func (s *APIServer) Handler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("X-Frame-Options", "DENY")
+		if r.TLS != nil {
+			w.Header().Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+		}
 		mux.ServeHTTP(w, r)
 	})
 }
@@ -698,7 +705,7 @@ func (s *APIServer) handleArtifactUpload(w http.ResponseWriter, r *http.Request,
 		name = strings.TrimSpace(r.URL.Query().Get("name"))
 		desc = strings.TrimSpace(r.URL.Query().Get("description"))
 		if desc == "" {
-			desc = "Uploaded via go-flowAPI"
+			desc = "Uploaded via FlowAPI"
 		}
 		secureKey = strings.TrimSpace(r.URL.Query().Get("secure_key"))
 		if secureKey == "" {
@@ -726,7 +733,7 @@ func (s *APIServer) handleArtifactUpload(w http.ResponseWriter, r *http.Request,
 	}
 
 	if desc == "" {
-		desc = "Uploaded via go-flowAPI"
+		desc = "Uploaded via FlowAPI"
 	}
 	decodedContent := DecodeUploadedBytes(rawData)
 

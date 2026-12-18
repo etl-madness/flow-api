@@ -117,6 +117,25 @@ CREATE TABLE dbo.flow_api_events (
 );
 GO
 
+-- 6b. Persistent JWT Revocation & SSO JTI Replay State Table
+IF OBJECT_ID('dbo.flow_api_token_state', 'U') IS NULL
+CREATE TABLE dbo.flow_api_token_state (
+    jti        NVARCHAR(128) NOT NULL,
+    token_kind NVARCHAR(32)  NOT NULL,
+    expires_at DATETIME2     NOT NULL,
+    created_at DATETIME2     NOT NULL DEFAULT SYSUTCDATETIME(),
+    CONSTRAINT PK_flow_api_token_state PRIMARY KEY CLUSTERED (jti, token_kind)
+);
+GO
+IF NOT EXISTS (
+    SELECT 1 FROM sys.indexes
+    WHERE name = 'IX_flow_api_token_state_exp'
+      AND object_id = OBJECT_ID('dbo.flow_api_token_state')
+)
+CREATE NONCLUSTERED INDEX IX_flow_api_token_state_exp
+    ON dbo.flow_api_token_state (expires_at);
+GO
+
 -- 7. API BasicAuth Users & Permissions Table
 IF OBJECT_ID('dbo.flow_api_users', 'U') IS NULL
 CREATE TABLE dbo.flow_api_users (
