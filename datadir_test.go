@@ -71,8 +71,8 @@ func TestLoadStartupConfigDataDir(t *testing.T) {
 
 func TestSanitizeUserDirName(t *testing.T) {
 	cases := map[string]string{
-		`RSYSLAB\SVC_FLOW_API`: "rsyslab_svc_flow_api",
-		"U00001@RSYSLAB.COM":   "u00001_rsyslab_com",
+		`EXAMPLE\SVC_FLOW_API`: "example_svc_flow_api",
+		"USER1@EXAMPLE.COM":    "user1_example_com",
 		"../../etc/passwd":     "etc_passwd",
 		"   ":                  "anonymous",
 		"admin":                "admin",
@@ -115,7 +115,7 @@ func TestExecutePipelineDataDirIsolationAndCleanup(t *testing.T) {
 </flow>`
 
 	ctx := context.WithValue(context.Background(), authUserContextKey, &APIUser{
-		Username:   `RSYSLAB\SVC_FLOW_API`,
+		Username:   `EXAMPLE\SVC_FLOW_API`,
 		Permission: PermAll,
 		IsActive:   true,
 	})
@@ -130,8 +130,8 @@ func TestExecutePipelineDataDirIsolationAndCleanup(t *testing.T) {
 		t.Fatalf("unexpected status: %s (err=%s, results=%+v)", resp.Status, resp.ErrorMessage, resp.Results)
 	}
 
-	// Verify shell ran inside <data-dir>/rsyslab_svc_flow_api/<pid>-...
-	expectedUserDir := filepath.Join(dataDir, "rsyslab_svc_flow_api")
+	// Verify shell ran inside <data-dir>/example_svc_flow_api/<pid>-...
+	expectedUserDir := filepath.Join(dataDir, "example_svc_flow_api")
 	expectedPrefix := filepath.Join(expectedUserDir, fmt.Sprintf("%d-", os.Getpid()))
 	var shCWD string
 	for _, r := range resp.Results {
@@ -199,7 +199,7 @@ func TestExecutePipelineDataDirConcurrentSameUser(t *testing.T) {
   <file_read id="r" file="sub/val.txt" output_variable="out"/>
 </flow>`, idx)
 			ctx := context.WithValue(context.Background(), authUserContextKey, &APIUser{
-				Username:   "U00001@RSYSLAB.COM",
+				Username:   "USER1@EXAMPLE.COM",
 				Permission: PermAll,
 				IsActive:   true,
 			})
@@ -222,8 +222,8 @@ func TestExecutePipelineDataDirConcurrentSameUser(t *testing.T) {
 		t.Fatalf("concurrent ExecutePipeline failed: %v", err)
 	}
 
-	// All per-job directories under <data-dir>/u00001_rsyslab_com must be cleaned up
-	entries, err := os.ReadDir(filepath.Join(dataDir, "u00001_rsyslab_com"))
+	// All per-job directories under <data-dir>/user1_example_com must be cleaned up
+	entries, err := os.ReadDir(filepath.Join(dataDir, "user1_example_com"))
 	if err != nil {
 		t.Fatalf("ReadDir user dir: %v", err)
 	}

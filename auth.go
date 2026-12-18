@@ -914,9 +914,9 @@ func writeAuthChallengeHeaders(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	w.Header().Add("WWW-Authenticate", `Bearer realm="go-flowAPI"`)
+	w.Header().Add("WWW-Authenticate", `Bearer realm="FlowAPI"`)
 	w.Header().Add("WWW-Authenticate", "Negotiate")
-	w.Header().Add("WWW-Authenticate", `Basic realm="go-flowAPI"`)
+	w.Header().Add("WWW-Authenticate", `Basic realm="FlowAPI"`)
 }
 
 // authenticateOrWrite401 authenticates the HTTP request and writes a 401 response + audit event on failure.

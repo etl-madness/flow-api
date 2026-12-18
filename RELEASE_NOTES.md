@@ -1,4 +1,31 @@
-# Release Notes — `FlowAPI` (`v1.5.7`)
+# Release Notes — `FlowAPI` (`v1.6.0`)
+
+## Release Notes (`v1.6.0`) — `flowcore` Rebrand, Zero-Trust AD/mTLS Architecture & Security Hardening
+
+### Added & Updated
+- **`FlowAPI` & `flowcore` Rebrand (`go.mod`, `product_version.json`, packaging)**:
+  - Rebranded from `go-flowAPI` (`github.com/etl-madness/flow`) to **`FlowAPI`** built on `github.com/etl-madness/flowcore v1.6.1`, aligning binaries, service configs, man pages, and `aud="FlowAPI"` SSO assertion tokens.
+- **Zero-Trust Active Directory, Signed `ES256`/`Ed25519` SSO & Multi-Key (`kid`) Rotation (`auth_tokens.go`, `ad_auth.go`, `config.go`, `main.go`)**:
+  - Strictly rejects unverified Windows identity headers (`X-Flow-Windows-User`, `X-Flow-Windows-Groups`, and `Basic <user>:__WINDOWS_INTEGRATED__`) even over loopback.
+  - Added `/api/v1/auth/login`, `/api/v1/auth/sso-exchange`, `/api/v1/auth/me`, and `/api/v1/auth/logout` with short-lived `HS256` Bearer JWTs and authoritative API-side AD credential + nested group resolution (`gokrb5/v8` Kerberos `AS-REQ` + GSSAPI `ldapsearch` on Unix, Win32 SSPI/Authz on Windows).
+  - Added multi-key `kid` SSO public key ring support (`FLOW_UI_SSO_PUBLIC_KEYS` / `FLOW_UI_SSO_PUBLIC_KEYS_FILE`) alongside single-key `FLOW_UI_SSO_PUBLIC_KEY` for zero-downtime key rotation and per-`FlowUI`-node signing keys, and updated `FlowAPI -gen-sso-keys` to emit a suggested `FLOW_UI_SSO_KEY_ID`.
+- **Mutual TLS (`mTLS`) Hardening, Revocation & Audit Metadata (`tls_security.go`, `main.go`, `ad_auth.go`)**:
+  - Added native HTTPS & mTLS (`FLOW_API_TLS_CERT`, `FLOW_API_TLS_KEY`, `FLOW_API_TLS_CLIENT_CA`, `FLOW_API_TLS_REQUIRE_CLIENT_CERT`, `FLOW_API_TLS_MIN_VERSION`).
+  - Added mTLS client certificate allowlisting (`FLOW_API_TLS_SSO_ALLOWED_CNS`, `FLOW_API_TLS_SSO_ALLOWED_THUMBPRINTS`, `FLOW_API_TLS_ALLOWED_CLIENT_CNS`) and certificate revocation enforcement via auto-reloading X.509 CRLs (`FLOW_API_TLS_CRL_PATH`) and static hex serial denylists (`FLOW_API_TLS_REVOKED_SERIALS`).
+  - Recorded verified mTLS client leaf certificate metadata (`client_cert_cn`, `client_cert_subject`, `client_cert_serial`, `client_cert_sha256`) in `flow_api_events.details_json`.
+- **Auth Rate Limiting, HSTS & Swagger Production Toggle (`ratelimit.go`, `handlers.go`, `config.go`)**:
+  - Added per-IP and per-username sliding-window rate limiting on `/api/v1/auth/login` and `/api/v1/auth/sso-exchange` (`FLOW_API_LOGIN_RATE_LIMIT`, `FLOW_API_LOGIN_RATE_WINDOW`, default `10/1m`), returning `429 Too Many Requests` + `Retry-After` and auditing `auth.rate_limited`.
+  - Emitted `Strict-Transport-Security: max-age=31536000; includeSubDomains` automatically on TLS responses.
+  - Added `FLOW_API_DISABLE_SWAGGER` / `-disable-swagger` to disable unauthenticated `/swagger`, `/docs`, and `/api/v1/openapi.json` routes in production (`404`).
+- **Persistent JWT Revocation & SSO JTI Replay State (`token_store.go`, `tables.go`, `SCHEMA.md`, `docker/init/*`)**:
+  - Added the 15th metadata table `flow_api_token_state` (`TableTokenState`, generated via `FlowAPI -print-ddl <dialect>`) across SQL Server, PostgreSQL, MySQL, SQLite, and Oracle so JWT logouts and SSO `jti` replay blocks persist across restarts and synchronize across multi-replica `FlowAPI` instances, with fail-closed in-memory eviction.
+- **Documentation, Packaging & Tests**:
+  - Added threat-model checklists in `docs/AUTHENTICATION_ARCHITECTURE.md`, FreeBSD `ui1`/`api1` mTLS & Kerberos guide (`docs/freebsd_flowui_go_flowapi_authentication_setup.md`), Windows Enterprise CA certificate & browser mTLS tutorial (`docs/windows_ca_ssl_certificates_for_freebsd_tutorial.md`), updated `SCHEMA.md`, `flow-api.env`, `flow-api.env(5)`, and `Install-FlowAPIService.ps1`, and added `security_hardening_test.go`.
+
+### Fixed
+- Fixed `TestMultipartUploadAndEncryptionCRUD` multipart filename after the `flowcore` package rename (`uploaded_flow.xml`), and sanitized unit tests and documentation to use generic `EXAMPLE` / `example.com` hosts.
+
+---
 
 ## Release Notes (`v1.5.6`) — Windows Proxy Source Allowlisting
 
@@ -160,7 +187,7 @@ Version `1.3.7` upgrades `FlowAPI` to **`github.com/etl-madness/flow v1.4.5`** a
 
 1. **Per-Job Sandboxed Workspace Isolation (`-data-dir` / `FLOW_API_DATA_DIR`, `config.go`, `executor.go`, `datadir_test.go`)**:
    - Added `-data-dir` CLI flag and `FLOW_API_DATA_DIR` environment variable.
-   - When configured, every pipeline execution creates an isolated `<data-dir>/<user_login>/<pid>-<run_id>` directory for the duration of the job (using sanitized usernames such as `RSYSLAB\SVC_FLOW_API` → `rsyslab_svc_flow_api`), confines all script subprocesses (`cmd.Dir`, `TMPDIR`/`TEMP`/`TMP`/`FLOW_JOB_DIR`), Flow file nodes (`<file_read>`, `<file_save>`, `<excel_*>`, `<template>`, `<xml_xpath>`, `<json_path>`, `<yaml_path>`), XSLT output, XSD temp files, and local file-backed stores (`sqlite`, `bbolt`, `badger`) strictly inside the job directory, and deletes the directory automatically when the job finishes.
+   - When configured, every pipeline execution creates an isolated `<data-dir>/<user_login>/<pid>-<run_id>` directory for the duration of the job (using sanitized usernames such as `EXAMPLE\SVC_FLOW_API` → `example_svc_flow_api`), confines all script subprocesses (`cmd.Dir`, `TMPDIR`/`TEMP`/`TMP`/`FLOW_JOB_DIR`), Flow file nodes (`<file_read>`, `<file_save>`, `<excel_*>`, `<template>`, `<xml_xpath>`, `<json_path>`, `<yaml_path>`), XSLT output, XSD temp files, and local file-backed stores (`sqlite`, `bbolt`, `badger`) strictly inside the job directory, and deletes the directory automatically when the job finishes.
 
 2. **Configurable Database Schema & Table Names + Dynamic DDL (`-tables-config`, `-print-ddl`, `tables.go`, `config.go`, `main.go`, `tables_test.go`)**:
    - Replaced compile-time constants in `tables.go` with `flowcore.TableConfig`-backed variables supporting both **build-time overrides** (`-ldflags "-X github.com/etl-madness/flowcore.DefaultSchema=..."`) and **runtime JSON/YAML mapping files** via `-tables-config <path>` / `FLOW_TABLES_CONFIG`.

@@ -123,7 +123,7 @@ func (s *APIServer) putCachedADUser(keys []string, entry adCacheEntry) {
 }
 
 // AuthenticateADCredentials verifies an AD principal + password via the platform AD provider,
-// caches the authoritative nested AD groups, and evaluates RBAC/ACLs in go-flowAPI.
+// caches the authoritative nested AD groups, and evaluates RBAC/ACLs in FlowAPI.
 func (s *APIServer) AuthenticateADCredentials(ctx context.Context, principal, password string) (*APIUser, string, error) {
 	principal = strings.TrimSpace(principal)
 	if principal == "" || password == "" {
@@ -155,7 +155,7 @@ func (s *APIServer) AuthenticateADCredentials(ctx context.Context, principal, pa
 }
 
 // ResolveAndAuthorizeADUser authoritatively verifies that an AD user exists and is enabled,
-// resolves their nested AD security groups, and validates RBAC/ACLs in go-flowAPI.
+// resolves their nested AD security groups, and validates RBAC/ACLs in FlowAPI.
 func (s *APIServer) ResolveAndAuthorizeADUser(ctx context.Context, principal string) (*APIUser, string, []string, error) {
 	principal = strings.TrimSpace(principal)
 	if principal == "" {
@@ -299,6 +299,26 @@ func (s *APIServer) handleAuthLogin(w http.ResponseWriter, r *http.Request) {
 		providerMode = "auto"
 	}
 
+	certAudit := extractClientCertAuditFields(r)
+	if allowed, retrySec := s.checkAuthRateLimit(r, "login", username); !allowed {
+		w.Header().Set("Retry-After", strconv.Itoa(retrySec))
+		s.logAPIEvent(r.Context(), APIAuditEvent{
+			OccurredAt:   start,
+			EventType:    "auth.rate_limited",
+			HTTPMethod:   r.Method,
+			Path:         r.URL.Path,
+			AuthUser:     username,
+			RemoteAddr:   r.RemoteAddr,
+			StatusCode:   http.StatusTooManyRequests,
+			Status:       "RATE_LIMITED",
+			DurationMs:   time.Since(start).Milliseconds(),
+			ErrorMessage: "too many authentication attempts",
+			DetailsJSON:  mergeAuditDetails(fmt.Sprintf(`{"retry_after_sec":%d}`, retrySec), certAudit),
+		})
+		writeJSONError(w, http.StatusTooManyRequests, "too many authentication attempts; please try again later")
+		return
+	}
+
 	if username == "" || password == "" {
 		s.logAPIEvent(r.Context(), APIAuditEvent{
 			OccurredAt:   start,
@@ -381,7 +401,7 @@ func (s *APIServer) handleAuthLogin(w http.ResponseWriter, r *http.Request) {
 		StatusCode:  http.StatusOK,
 		Status:      auditStatusSuccess,
 		DurationMs:  time.Since(start).Milliseconds(),
-		DetailsJSON: fmt.Sprintf(`{"auth_source":%q,"permission":%q}`, authSource, authedUser.Permission),
+		DetailsJSON: mergeAuditDetails(fmt.Sprintf(`{"auth_source":%q,"permission":%q}`, authSource, authedUser.Permission), certAudit),
 	})
 
 	writeJSON(w, http.StatusOK, authTokenResponse{
@@ -400,6 +420,25 @@ func (s *APIServer) handleAuthSSOExchange(w http.ResponseWriter, r *http.Request
 	start := time.Now().UTC()
 	if r.Method != http.MethodPost {
 		writeJSONError(w, http.StatusMethodNotAllowed, errMsgMethodNotAllowed)
+		return
+	}
+
+	certAudit := extractClientCertAuditFields(r)
+	if allowed, retrySec := s.checkAuthRateLimit(r, "sso_exchange", ""); !allowed {
+		w.Header().Set("Retry-After", strconv.Itoa(retrySec))
+		s.logAPIEvent(r.Context(), APIAuditEvent{
+			OccurredAt:   start,
+			EventType:    "auth.rate_limited",
+			HTTPMethod:   r.Method,
+			Path:         r.URL.Path,
+			RemoteAddr:   r.RemoteAddr,
+			StatusCode:   http.StatusTooManyRequests,
+			Status:       "RATE_LIMITED",
+			DurationMs:   time.Since(start).Milliseconds(),
+			ErrorMessage: "too many SSO exchange attempts",
+			DetailsJSON:  mergeAuditDetails(fmt.Sprintf(`{"retry_after_sec":%d}`, retrySec), certAudit),
+		})
+		writeJSONError(w, http.StatusTooManyRequests, "too many SSO exchange attempts; please try again later")
 		return
 	}
 
@@ -427,6 +466,7 @@ func (s *APIServer) handleAuthSSOExchange(w http.ResponseWriter, r *http.Request
 			Status:       "UNAUTHORIZED",
 			DurationMs:   time.Since(start).Milliseconds(),
 			ErrorMessage: verifyErr.Error(),
+			DetailsJSON:  mergeAuditDetails("", certAudit),
 		})
 		writeJSONError(w, http.StatusUnauthorized, verifyErr.Error())
 		return
@@ -473,7 +513,7 @@ func (s *APIServer) handleAuthSSOExchange(w http.ResponseWriter, r *http.Request
 		StatusCode:  http.StatusOK,
 		Status:      auditStatusSuccess,
 		DurationMs:  time.Since(start).Milliseconds(),
-		DetailsJSON: fmt.Sprintf(`{"permission":%q,"group_count":%d}`, authedUser.Permission, len(authedUser.Groups)),
+		DetailsJSON: mergeAuditDetails(fmt.Sprintf(`{"permission":%q,"group_count":%d}`, authedUser.Permission, len(authedUser.Groups)), certAudit),
 	})
 
 	writeJSON(w, http.StatusOK, authTokenResponse{

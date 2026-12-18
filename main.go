@@ -21,13 +21,13 @@ import (
 func main() {
 	cfg, err := LoadStartupConfig(os.Args[1:])
 	if err != nil {
-		log.Fatalf("[go-flowAPI] configuration error: %v", err)
+		log.Fatalf("[FlowAPI] configuration error: %v", err)
 	}
 
 	if cfg.HashPassword != "" {
 		hash, err := HashPasswordBcrypt(cfg.HashPassword)
 		if err != nil {
-			log.Fatalf("[go-flowAPI] failed hashing password: %v", err)
+			log.Fatalf("[FlowAPI] failed hashing password: %v", err)
 		}
 		fmt.Println(hash)
 		return
@@ -36,13 +36,14 @@ func main() {
 	if cfg.GenSSOKeys {
 		privPEM, pubPEM, err := GenerateSSOKeyPairPEM()
 		if err != nil {
-			log.Fatalf("[go-flowAPI] failed generating SSO keypair: %v", err)
+			log.Fatalf("[FlowAPI] failed generating SSO keypair: %v", err)
 		}
 		privB64 := base64.StdEncoding.EncodeToString([]byte(privPEM))
 		pubB64 := base64.StdEncoding.EncodeToString([]byte(pubPEM))
-		fmt.Printf("# FlowUI <-> go-flowAPI Asymmetric SSO Assertion Keypair (ECDSA P-256 / ES256)\n\n")
-		fmt.Printf("# 1. Configure on FlowUI:\nFLOW_UI_SSO_PRIVATE_KEY=%s\n\n", privB64)
-		fmt.Printf("# 2. Configure on go-flowAPI:\nFLOW_UI_SSO_PUBLIC_KEY=%s\n\n", pubB64)
+		suggestedKID := fmt.Sprintf("flowui-%s", time.Now().UTC().Format("20060102"))
+		fmt.Printf("# FlowUI <-> FlowAPI Asymmetric SSO Assertion Keypair (ECDSA P-256 / ES256)\n\n")
+		fmt.Printf("# 1. Configure on FlowUI:\nFLOW_UI_SSO_KEY_ID=%s\nFLOW_UI_SSO_PRIVATE_KEY=%s\n\n", suggestedKID, privB64)
+		fmt.Printf("# 2. Configure on FlowAPI (single-key or multi-key rotation JSON):\nFLOW_UI_SSO_PUBLIC_KEY=%s\n# Or for zero-downtime key rotation / per-UI-node keys:\n# FLOW_UI_SSO_PUBLIC_KEYS='{\"%s\":\"%s\"}'\n\n", pubB64, suggestedKID, pubB64)
 		fmt.Printf("# --- Raw PEM Files (if using FLOW_UI_SSO_PRIVATE_KEY_FILE / FLOW_UI_SSO_PUBLIC_KEY_FILE) ---\n%s\n%s", privPEM, pubPEM)
 		return
 	}
@@ -50,20 +51,25 @@ func main() {
 	if cfg.PrintDDLDialect != "" {
 		ddl, err := ActiveTableConfig.RenderDDL(cfg.PrintDDLDialect)
 		if err != nil {
-			log.Fatalf("[go-flowAPI] failed generating DDL for %q: %v", cfg.PrintDDLDialect, err)
+			log.Fatalf("[FlowAPI] failed generating DDL for %q: %v", cfg.PrintDDLDialect, err)
 		}
 		tmplDDL, err := RenderTemplateDDL(cfg.PrintDDLDialect)
 		if err != nil {
-			log.Fatalf("[go-flowAPI] failed generating template DDL for %q: %v", cfg.PrintDDLDialect, err)
+			log.Fatalf("[FlowAPI] failed generating template DDL for %q: %v", cfg.PrintDDLDialect, err)
+		}
+		tokDDL, err := RenderTokenStateDDL(cfg.PrintDDLDialect)
+		if err != nil {
+			log.Fatalf("[FlowAPI] failed generating token state DDL for %q: %v", cfg.PrintDDLDialect, err)
 		}
 		fmt.Print(ddl)
 		fmt.Print(tmplDDL)
+		fmt.Print(tokDDL)
 		return
 	}
 
 	logFile, err := configureLogOutput(cfg.LogFilePath)
 	if err != nil {
-		log.Fatalf("[go-flowAPI] failed opening log file %q: %v", sanitizeLogString(cfg.LogFilePath), err)
+		log.Fatalf("[FlowAPI] failed opening log file %q: %v", sanitizeLogString(cfg.LogFilePath), err)
 	}
 	if logFile != nil {
 		defer logFile.Close()
@@ -71,7 +77,7 @@ func main() {
 
 	handled, err := maybeRunOSService(cfg)
 	if err != nil {
-		log.Fatalf("[go-flowAPI] OS service error: %v", err)
+		log.Fatalf("[FlowAPI] OS service error: %v", err)
 	}
 	if handled {
 		return
@@ -81,7 +87,7 @@ func main() {
 	defer stop()
 
 	if err := runAPIServer(ctx, cfg, nil); err != nil {
-		log.Fatalf("[go-flowAPI] %v", err)
+		log.Fatalf("[FlowAPI] %v", err)
 	}
 }
 
@@ -163,7 +169,7 @@ func runAPIServer(ctx context.Context, cfg *ServerConfig, onReady func()) error 
 		if err != nil {
 			return fmt.Errorf("failed bootstrapping initial user %q: %w", cfg.BootstrapUser, err)
 		}
-		log.Printf("[go-flowAPI] bootstrapped API user %q with permission=%q in %s", u.Username, u.Permission, resolveTableName(dialect, TableAPIUsers))
+		log.Printf("[FlowAPI] bootstrapped API user %q with permission=%q in %s", u.Username, u.Permission, resolveTableName(dialect, TableAPIUsers))
 		srv.logAPIEvent(ctx, APIAuditEvent{
 			EventType:    "user.bootstrap",
 			HTTPMethod:   "SYSTEM",
@@ -212,7 +218,7 @@ func runAPIServer(ctx context.Context, cfg *ServerConfig, onReady func()) error 
 	serveErrCh := make(chan error, 1)
 	go func() {
 		safeListenAddr := sanitizeLogString(cfg.ListenAddr)
-		log.Printf("[go-flowAPI] listening on %s (%s, dialect=%s, defaultSchema=%q, swagger=%s://localhost%s/swagger/)", safeListenAddr, scheme, dialect, DefaultSchema, scheme, safeListenAddr)
+		log.Printf("[FlowAPI] listening on %s (%s, dialect=%s, defaultSchema=%q, swagger=%s://localhost%s/swagger/)", safeListenAddr, scheme, dialect, DefaultSchema, scheme, safeListenAddr)
 		if err := httpServer.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			serveErrCh <- fmt.Errorf("HTTP server error: %w", err)
 			return
@@ -230,7 +236,7 @@ func runAPIServer(ctx context.Context, cfg *ServerConfig, onReady func()) error 
 	case <-ctx.Done():
 	}
 
-	log.Printf("[go-flowAPI] shutting down...")
+	log.Printf("[FlowAPI] shutting down...")
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
@@ -245,7 +251,7 @@ func runAPIServer(ctx context.Context, cfg *ServerConfig, onReady func()) error 
 	})
 
 	if err := httpServer.Shutdown(shutdownCtx); err != nil {
-		log.Printf("[go-flowAPI] graceful shutdown error: %v", err)
+		log.Printf("[FlowAPI] graceful shutdown error: %v", err)
 	}
 	return <-serveErrCh
 }
@@ -267,9 +273,13 @@ func buildServerTLSConfig(cfg *ServerConfig) (*tls.Config, error) {
 		return nil, fmt.Errorf("invalid TLS certificate/key pair: %w", err)
 	}
 
+	minVer := cfg.TLSMinVersion
+	if minVer == 0 {
+		minVer = tls.VersionTLS12
+	}
 	tlsCfg := &tls.Config{
 		Certificates: []tls.Certificate{keyPair},
-		MinVersion:   tls.VersionTLS12,
+		MinVersion:   minVer,
 	}
 
 	if strings.TrimSpace(cfg.TLSClientCAPath) != "" {
@@ -286,6 +296,13 @@ func buildServerTLSConfig(cfg *ServerConfig) (*tls.Config, error) {
 			tlsCfg.ClientAuth = tls.RequireAndVerifyClientCert
 		} else {
 			tlsCfg.ClientAuth = tls.VerifyClientCertIfGiven
+		}
+		verifier, err := buildClientCertVerifier(cfg)
+		if err != nil {
+			return nil, err
+		}
+		if verifier != nil {
+			tlsCfg.VerifyPeerCertificate = verifier
 		}
 	}
 	return tlsCfg, nil

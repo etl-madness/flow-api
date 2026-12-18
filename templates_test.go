@@ -237,14 +237,14 @@ func TestWindowsIdentityPreservesTemplatePermissions(t *testing.T) {
 	ctx := context.Background()
 
 	// Seed a Windows AD user with "\twrite,template-viewer" and a standalone template-admin AD group
-	if _, err := srv.UpsertAPIUser(ctx, `RSYSLAB\FUSER1`, WindowsIntegratedAuthMarker, "\twrite,template-viewer", "AD user", true); err != nil {
+	if _, err := srv.UpsertAPIUser(ctx, `EXAMPLE\FUSER1`, WindowsIntegratedAuthMarker, "\twrite,template-viewer", "AD user", true); err != nil {
 		t.Fatalf("UpsertAPIUser FUSER1: %v", err)
 	}
-	if _, err := srv.UpsertAPIUser(ctx, `RSYSLAB\Template_Admins`, WindowsIntegratedAuthMarker, "template-admin", "AD group", true); err != nil {
+	if _, err := srv.UpsertAPIUser(ctx, `EXAMPLE\Template_Admins`, WindowsIntegratedAuthMarker, "template-admin", "AD group", true); err != nil {
 		t.Fatalf("UpsertAPIUser Template_Admins: %v", err)
 	}
 
-	u1, err := srv.AuthenticateWindowsIdentity(ctx, `RSYSLAB\FUSER1`, nil)
+	u1, err := srv.AuthenticateWindowsIdentity(ctx, `EXAMPLE\FUSER1`, nil)
 	if err != nil {
 		t.Fatalf("AuthenticateWindowsIdentity FUSER1: %v", err)
 	}
@@ -253,7 +253,7 @@ func TestWindowsIdentityPreservesTemplatePermissions(t *testing.T) {
 			u1.Permission, u1.CanWriteOwnTemplates(), u1.CanViewAllTemplates(), u1.CanManageAllTemplates())
 	}
 
-	u2, err := srv.AuthenticateWindowsIdentity(ctx, `RSYSLAB\FUSER2`, []string{`RSYSLAB\Template_Admins`})
+	u2, err := srv.AuthenticateWindowsIdentity(ctx, `EXAMPLE\FUSER2`, []string{`EXAMPLE\Template_Admins`})
 	if err != nil {
 		t.Fatalf("AuthenticateWindowsIdentity FUSER2 via group: %v", err)
 	}

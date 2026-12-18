@@ -1,13 +1,20 @@
-# `FlowAPI` — Orchestration, Artifact CRUD, Execution & Telemetry REST API (`v1.5.4`)
+# `FlowAPI` — Orchestration, Artifact CRUD, Execution & Telemetry REST API (`v1.6.0`)
 
-> **Version:** `1.5.4` | **Core Engine:** `github.com/etl-madness/flow v1.5.4` | **OpenAPI 3.0.3:** `/api/v1/openapi.json` | **Swagger UI:** `/swagger/`  
-> **Companion Studio UI:** `FlowUI` | **Release Notes:** [`RELEASE_NOTES.md`](./RELEASE_NOTES.md) | **Online Docs:** [etl-madness.github.io/flow-docs](https://etl-madness.github.io/flow-docs/)
+> **Version:** `1.6.0` | **Core Engine:** `github.com/etl-madness/flowcore v1.6.1` | **OpenAPI 3.0.3:** `/api/v1/openapi.json` | **Swagger UI:** `/swagger/`  
+> **Companion Studio UI:** `FlowUI` | **Release Notes:** [`RELEASE_NOTES.md`](./RELEASE_NOTES.md) | **Auth Architecture:** [`docs/AUTHENTICATION_ARCHITECTURE.md`](./docs/AUTHENTICATION_ARCHITECTURE.md) | **Online Docs:** [etl-madness.github.io/flow-docs](https://etl-madness.github.io/flow-docs/)
 
-**`FlowAPI`** is the centralized REST and Server-Sent Events (SSE) API gateway for the **ETL Madness Flow Ecosystem**. It provides database-backed artifact CRUD and file upload (`pipelines`, `options`, `configs`), reusable non-runnable templates, synchronous and live-streaming pipeline execution with per-job sandboxed workspaces, granular user/group pipeline ACLs, cryptographic utilities, Active Directory Kerberos integration, and full audit/telemetry logging across **SQL Server, PostgreSQL, MySQL/MariaDB, SQLite, and Oracle**.
+**`FlowAPI`** is the centralized REST and Server-Sent Events (SSE) API gateway for the **ETL Madness Flow Ecosystem**. It provides database-backed artifact CRUD and file upload (`pipelines`, `options`, `configs`), reusable non-runnable templates, synchronous and live-streaming pipeline execution with per-job sandboxed workspaces, granular user/group pipeline ACLs, cryptographic utilities, zero-trust Active Directory Kerberos/mTLS authentication, and full audit/telemetry logging across **SQL Server, PostgreSQL, MySQL/MariaDB, SQLite, and Oracle**.
 
 ---
 
-## What's New in `v1.5.4`
+## What's New in `v1.6.0`
+
+- **`FlowAPI` & `flowcore` Rebrand**: Rebranded from `go-flowAPI` (`github.com/etl-madness/flow`) to **`FlowAPI`** built on `github.com/etl-madness/flowcore v1.6.1`, aligning binaries, service configs, man pages, and `aud="FlowAPI"` SSO assertion tokens.
+- **Zero-Trust Active Directory, Signed `ES256`/`Ed25519` SSO & Multi-Key (`kid`) Rotation**: Never trusts raw identity headers (`X-Flow-Windows-User` / `X-Flow-Windows-Groups`), even over loopback. Authenticates via `/api/v1/auth/login`, `/api/v1/auth/sso-exchange`, `/api/v1/auth/me`, and `/api/v1/auth/logout` with short-lived `HS256` Bearer JWTs, authoritative API-side AD verification + nested group resolution, and multi-key `kid` rotation (`FLOW_UI_SSO_PUBLIC_KEYS` / `FLOW_UI_SSO_PUBLIC_KEYS_FILE`).
+- **Mutual TLS (`mTLS`) Hardening, Revocation & Audit Metadata**: Supports native HTTPS/mTLS (`FLOW_API_TLS_CERT`, `FLOW_API_TLS_KEY`, `FLOW_API_TLS_CLIENT_CA`, `FLOW_API_TLS_REQUIRE_CLIENT_CERT`, `FLOW_API_TLS_MIN_VERSION`), client certificate allowlisting (`FLOW_API_TLS_SSO_ALLOWED_CNS`, `FLOW_API_TLS_SSO_ALLOWED_THUMBPRINTS`, `FLOW_API_TLS_ALLOWED_CLIENT_CNS`), auto-reloading X.509 CRL & serial denylists (`FLOW_API_TLS_CRL_PATH`, `FLOW_API_TLS_REVOKED_SERIALS`), and client cert metadata logging in `flow_api_events`.
+- **Auth Rate Limiting, HSTS, Swagger Production Toggle & Persistent Token State**: Added per-IP/per-username rate limiting (`FLOW_API_LOGIN_RATE_LIMIT` / `FLOW_API_LOGIN_RATE_WINDOW`), automatic `Strict-Transport-Security` (HSTS) on TLS responses, `FLOW_API_DISABLE_SWAGGER` (`-disable-swagger`), and the 15th metadata table `flow_api_token_state` (`TableTokenState`) for restart- and multi-replica-safe JWT revocation and SSO `jti` replay protection. See [`docs/AUTHENTICATION_ARCHITECTURE.md`](./docs/AUTHENTICATION_ARCHITECTURE.md) for Threat-Model Checklists.
+
+### Previous Highlights (`v1.5.4`)
 
 - **Mandatory Per-Job Workspace Isolation (`FLOW_API_DATA_DIR` / `--data-dir`) & Per-Run C# (`csx`) `.NET` Isolation (`flow v1.5.4`)**: `FLOW_API_DATA_DIR` is mandatory and defaults to `/var/lib/flow-api/jobs` (overridden on the CLI via `--data-dir`). `<script language="csx">` isolates `DOTNET_CLI_HOME`, `HOME`, and `NUGET_PACKAGES` inside each job's temporary workspace (with optional `NUGET_PACKAGES` override in `flow-api.env`), `Dockerfile` installs `dotnet-script` system-wide in `/opt/dotnet-tools`, and bundled `xsd/pipeline.xsd` & `xsd/options.xsd` accept both `http://` and `https://` `XMLSchema-instance` URIs.
 - **Apache Kafka Read-Without-Commit & Idle Timeouts (`<kafka>` via `github.com/etl-madness/flow v1.5.3`+)**: Supports bounded `<kafka operation="read|write">` steps across `/api/v1/validate`, `/api/v1/execute`, and `/api/v1/execute/stream`, including non-committing reads (`commit_offsets="false"`, both consumer-group peeks and groupless direct partition reads), clean empty-poll timeouts (`idle_timeout` returning `0` messages after broker/group readiness without masking dead brokers), JSON message envelope variables, database-backed reads (`target_table` with deferred offset commits after `<group transaction="true">` SQL commits) and `SELECT` outbox writes, TLS/mTLS & SASL (`PLAIN`, `SCRAM-SHA-256`, `SCRAM-SHA-512`), per-job `-data-dir` TLS certificate path confinement, bundled `xsd/pipeline.xsd` `KafkaType` validation, and `kafka` node telemetry in `pipeline_events`.
@@ -28,10 +35,10 @@
 
 1. **5 Pure-Go Database Backends (`CGO_ENABLED=0`)**:
    - Microsoft SQL Server / Azure SQL (`sqlserver://` / `mssql://`), PostgreSQL (`postgres://`), MySQL / MariaDB (`mysql://`), SQLite (`sqlite://`), and Oracle (`oracle://`).
-2. **Customizable Schema & 12-Table Layout (`tables.go`)**:
-   - Backed by shared `flowcore.TableConfig` across `FlowAPI`, `go-flow`, `builder`, and `db_importer`, with strict SQL identifier validation and `-print-ddl <dialect>` SQL generation.
-3. **Database-Backed BasicAuth, Windows/AD Groups & Default-Strict Pipeline ACLs (`auth.go`, `acl.go`)**:
-   - Authenticates against `TableAPIUsers` (`dbo.flow_api_users`) and Active Directory / Windows user & group identities (`X-Flow-Windows-User`, `X-Flow-Windows-Groups`).
+2. **Customizable Schema & 15-Table Layout (`tables.go`)**:
+   - Backed by shared `flowcore.TableConfig` across `FlowAPI`, `flow`, `builder`, and `db_importer`, with strict SQL identifier validation, `flow_template_content`, `flow_api_token_state`, and `-print-ddl <dialect>` SQL generation.
+3. **Zero-Trust Auth (Bearer JWT, Kerberos/AD, Signed SSO + mTLS) & Default-Strict Pipeline ACLs (`auth.go`, `auth_tokens.go`, `acl.go`)**:
+   - Authenticates via `HS256` Bearer JWTs (`/api/v1/auth/login`, `/api/v1/auth/sso-exchange` with `ES256`/`Ed25519` assertions + mTLS), Kerberos `Negotiate`, or BasicAuth against `TableAPIUsers` (`dbo.flow_api_users`) and authoritative Active Directory user/nested-group resolution.
    - **Default-strict ACLs (`-strict-acl=true`)**: Non-admin (`non-"all"`) accounts have zero access to pipelines unless explicitly granted via `allow` rules in `TablePipelineACL` (`dbo.flow_pipeline_acl`, with explicit `deny` overriding `allow`):
      - `scoped`: Zero global rights — strictly governed by per-pipeline and per-pipeline-group ACL rules.
      - `execution-only`: Non-pipeline read/crypto/telemetry access plus pipeline execution/validation granted via ACLs.

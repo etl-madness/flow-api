@@ -707,7 +707,7 @@ func TestKafkaEndToEndVariableDatabaseAndWorkspaceExecution(t *testing.T) {
 	t.Run("variable_roundtrip_artifact_sse_and_telemetry", func(t *testing.T) {
 		outFile := filepath.ToSlash(filepath.Join(t.TempDir(), "received_kafka.json"))
 		keyB64 := base64.StdEncoding.EncodeToString([]byte("order-42"))
-		valB64 := base64.StdEncoding.EncodeToString([]byte("hello from go-flowAPI"))
+		valB64 := base64.StdEncoding.EncodeToString([]byte("hello from FlowAPI"))
 		hdrB64 := base64.StdEncoding.EncodeToString([]byte("flowapi-test"))
 		inputEnvelope := fmt.Sprintf(
 			`[{"key":%q,"value":%q,"headers":[{"key":"source","value":%q}]},{"key":null,"value":null}]`,

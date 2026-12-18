@@ -12,6 +12,11 @@ import (
 //	-ldflags="-X main.DefaultTableTemplateContent=my_templates"
 var DefaultTableTemplateContent = "flow_template_content"
 
+// DefaultTableTokenState can be overridden at build time via:
+//
+//	-ldflags="-X main.DefaultTableTokenState=my_token_state"
+var DefaultTableTokenState = "flow_api_token_state"
+
 // Package-level schema and table name variables initialized from flowcore.DefaultTableConfig().
 // They can be overridden at build time via Go linker flags on github.com/etl-madness/flow
 // (e.g. -ldflags="-X github.com/etl-madness/flowcore.DefaultSchema=etl_flow") or at runtime
@@ -46,6 +51,9 @@ var (
 
 	// Distributed Pipeline Execution Locks Table (flow v1.4.8+)
 	TableLocks = ActiveTableConfig.Qualify(ActiveTableConfig.Locks)
+
+	// Persistent JWT Revocation & SSO JTI Replay State Table
+	TableTokenState = ActiveTableConfig.Qualify(DefaultTableTokenState)
 )
 
 // ApplyTableConfig updates ActiveTableConfig and all package-level Table* variables.
@@ -69,6 +77,7 @@ func ApplyTableConfig(cfg flowcore.TableConfig) error {
 	TablePipelineGroupMembers = cfg.Qualify(cfg.PipelineGroupMembers)
 	TablePipelineACL = cfg.Qualify(cfg.PipelineACL)
 	TableLocks = cfg.Qualify(cfg.Locks)
+	TableTokenState = cfg.Qualify(DefaultTableTokenState)
 	return nil
 }
 
@@ -188,6 +197,79 @@ CREATE TABLE %s (
     CONSTRAINT UQ_FLOW_TEMPLATE_OWNER UNIQUE (Type, Name, CreatedBy)
 );
 CREATE INDEX IX_FLOW_TEMPLATE_OWNER ON %s (CreatedBy, Type);
+`, tbl, tbl), nil
+	default:
+		return "", fmt.Errorf("unsupported DDL dialect %q", dialect)
+	}
+}
+
+// RenderTokenStateDDL renders the DDL for TableTokenState (persistent JWT revocations & SSO JTI replay tracking).
+func RenderTokenStateDDL(dialect string) (string, error) {
+	tbl := resolveTableName(dialect, TableTokenState)
+	switch strings.ToLower(strings.TrimSpace(dialect)) {
+	case "sqlite", "sqlite3":
+		return fmt.Sprintf(`
+CREATE TABLE IF NOT EXISTS %s (
+    jti        TEXT     NOT NULL,
+    token_kind TEXT     NOT NULL,
+    expires_at DATETIME NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (jti, token_kind)
+);
+CREATE INDEX IF NOT EXISTS ix_flow_api_token_state_exp ON %s (expires_at);
+`, tbl, tbl), nil
+	case "postgres", "postgresql", "pgx":
+		return fmt.Sprintf(`
+CREATE TABLE IF NOT EXISTS %s (
+    jti        VARCHAR(128) NOT NULL,
+    token_kind VARCHAR(32)  NOT NULL,
+    expires_at TIMESTAMPTZ  NOT NULL,
+    created_at TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (jti, token_kind)
+);
+CREATE INDEX IF NOT EXISTS ix_flow_api_token_state_exp ON %s (expires_at);
+`, tbl, tbl), nil
+	case "sqlserver", "mssql", "azuresql":
+		return fmt.Sprintf(`
+IF OBJECT_ID('%s', 'U') IS NULL
+CREATE TABLE %s (
+    jti        NVARCHAR(128) NOT NULL,
+    token_kind NVARCHAR(32)  NOT NULL,
+    expires_at DATETIME2     NOT NULL,
+    created_at DATETIME2     NOT NULL DEFAULT SYSUTCDATETIME(),
+    CONSTRAINT PK_flow_api_token_state PRIMARY KEY (jti, token_kind)
+);
+GO
+IF NOT EXISTS (
+    SELECT 1 FROM sys.indexes
+    WHERE name = 'IX_flow_api_token_state_exp'
+      AND object_id = OBJECT_ID('%s')
+)
+CREATE NONCLUSTERED INDEX IX_flow_api_token_state_exp
+    ON %s (expires_at);
+GO
+`, tbl, tbl, tbl, tbl), nil
+	case "mysql", "mariadb":
+		return fmt.Sprintf(`
+CREATE TABLE IF NOT EXISTS %s (
+    jti        VARCHAR(128) NOT NULL,
+    token_kind VARCHAR(32)  NOT NULL,
+    expires_at DATETIME     NOT NULL,
+    created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (jti, token_kind),
+    KEY ix_flow_api_token_state_exp (expires_at)
+);
+`, tbl), nil
+	case "oracle", "ora", "godror":
+		return fmt.Sprintf(`
+CREATE TABLE %s (
+    jti        VARCHAR2(128) NOT NULL,
+    token_kind VARCHAR2(32)  NOT NULL,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT SYSTIMESTAMP NOT NULL,
+    CONSTRAINT PK_FLOW_API_TOKEN_STATE PRIMARY KEY (jti, token_kind)
+);
+CREATE INDEX IX_FLOW_API_TOKEN_STATE_EXP ON %s (expires_at);
 `, tbl, tbl), nil
 	default:
 		return "", fmt.Errorf("unsupported DDL dialect %q", dialect)

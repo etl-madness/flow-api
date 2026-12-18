@@ -231,13 +231,13 @@ func BuildInsertQuery(dialect, tableConst string, columns []string) string {
 func defaultApplicationName() string {
 	exe, err := os.Executable()
 	if err != nil || strings.TrimSpace(exe) == "" {
-		return "go-flowAPI"
+		return "FlowAPI"
 	}
 	base := filepath.Base(exe)
 	ext := filepath.Ext(base)
 	name := strings.TrimSuffix(base, ext)
 	if name == "" {
-		return "go-flowAPI"
+		return "FlowAPI"
 	}
 	return name
 }

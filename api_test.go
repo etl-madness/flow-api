@@ -130,6 +130,13 @@ func setupTestServer(t *testing.T) (*APIServer, *httptest.Server, *sql.DB) {
 			error_message TEXT,
 			details_json  TEXT
 		)`,
+		`CREATE TABLE IF NOT EXISTS flow_api_token_state (
+			jti        TEXT     NOT NULL,
+			token_kind TEXT     NOT NULL,
+			expires_at DATETIME NOT NULL,
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			PRIMARY KEY (jti, token_kind)
+		)`,
 		`CREATE TABLE IF NOT EXISTS flow_api_users (
 			username      TEXT PRIMARY KEY,
 			password_hash TEXT NOT NULL,
@@ -1305,9 +1312,9 @@ func TestAuthAndWindowsIdentityComprehensive(t *testing.T) {
 	}
 
 	t.Setenv("FLOW_WINDOWS_USER", `CORP\env_win_user`)
-	t.Setenv("FLOW_WINDOWS_GROUPS", `RSYSLAB\Domain Users,RSYSLAB\ETL_Operators`)
+	t.Setenv("FLOW_WINDOWS_GROUPS", `EXAMPLE\Domain Users,EXAMPLE\ETL_Operators`)
 	groupsFile := filepath.Join(t.TempDir(), "ad-groups.txt")
-	_ = os.WriteFile(groupsFile, []byte("RSYSLAB\\AD_Sidecar_Admins\nRSYSLAB\\Data_Engineers\n"), 0600)
+	_ = os.WriteFile(groupsFile, []byte("EXAMPLE\\AD_Sidecar_Admins\nEXAMPLE\\Data_Engineers\n"), 0600)
 	t.Setenv("FLOW_WINDOWS_GROUPS_FILE", groupsFile)
 	// When allowAutoHost=false, container/auto markers must NOT resolve to host OS env user
 	if deniedU, _ := resolveWindowsUserAndGroups(WindowsAutoHostUserMarker, nil, false); deniedU != "" {
@@ -2070,7 +2077,7 @@ func TestEnvFileLogFileAndRunAPIServer(t *testing.T) {
 		"# Sample environment configuration",
 		"export FLOW_API_DSN=\"" + dbPath + "\"",
 		"FLOW_API_ADDR='127.0.0.1:0'",
-		"FLOW_WINDOWS_USER=\"RSYSLAB\\U00001\"",
+		"FLOW_WINDOWS_USER=\"EXAMPLE\\user1\"",
 		"FLOW_API_DEBUG=true # inline comment",
 		"",
 	}, "\r\n")
@@ -2091,7 +2098,7 @@ func TestEnvFileLogFileAndRunAPIServer(t *testing.T) {
 	if cfg.ConnectionString != dbPath || cfg.ListenAddr != "127.0.0.1:0" || !cfg.Debug || cfg.LogFilePath != logPath || cfg.ServiceName != "FlowAPITest" {
 		t.Fatalf("unexpected parsed ServerConfig: %+v", cfg)
 	}
-	if gotWinUser := os.Getenv("FLOW_WINDOWS_USER"); gotWinUser != `RSYSLAB\U00001` {
+	if gotWinUser := os.Getenv("FLOW_WINDOWS_USER"); gotWinUser != `EXAMPLE\user1` {
 		t.Fatalf("expected literal backslash in FLOW_WINDOWS_USER, got %q", gotWinUser)
 	}
 
@@ -2122,13 +2129,13 @@ func TestEnvFileLogFileAndRunAPIServer(t *testing.T) {
 	// Verify normalizeKrb5Config resolves keytab principal user & realm from AD_REALM / FLOW_WINDOWS_USER
 	// and isContainerOrAutoUser recognizes the 'flowapi' daemon service account
 	t.Setenv("KRB5_KTNAME", "FILE:/etc/flow-api/flowapi.keytab")
-	t.Setenv("AD_REALM", "RSYSLAB.COM")
-	t.Setenv("FLOW_WINDOWS_USER", `RSYSLAB\svc_goflow`)
+	t.Setenv("AD_REALM", "EXAMPLE.COM")
+	t.Setenv("FLOW_WINDOWS_USER", `EXAMPLE\svc_flowapi`)
 	var ktCfg msdsn.Config
 	normalizeKrb5Config(&ktCfg)
 	if ktCfg.Parameters["krb5-keytabfile"] != "/etc/flow-api/flowapi.keytab" ||
-		ktCfg.Parameters["krb5-realm"] != "RSYSLAB.COM" ||
-		ktCfg.User != "svc_goflow" {
+		ktCfg.Parameters["krb5-realm"] != "EXAMPLE.COM" ||
+		ktCfg.User != "svc_flowapi" {
 		t.Fatalf("unexpected keytab normalized config: user=%q params=%+v", ktCfg.User, ktCfg.Parameters)
 	}
 	if !isContainerOrAutoUser("flowapi") || !isContainerOrAutoUser(`HOST\flowapi`) {
@@ -2792,36 +2799,36 @@ func TestGranularACLCompleteEndpointsKerberosAndHelpers(t *testing.T) {
 	// 1. Unit test Kerberos SPN / krb5.conf / AD DSN helpers in db.go
 	tmpDir := t.TempDir()
 	krb5ConfPath := filepath.Join(tmpDir, "krb5.conf")
-	krb5Content := "# comment\n; semicolon comment\n[libdefaults]\n  default_realm = RSYSLAB.COM\n"
+	krb5Content := "# comment\n; semicolon comment\n[libdefaults]\n  default_realm = EXAMPLE.COM\n"
 	if err := os.WriteFile(krb5ConfPath, []byte(krb5Content), 0600); err != nil {
 		t.Fatalf("write krb5.conf: %v", err)
 	}
-	if got := defaultRealmFromKrb5Conf(krb5ConfPath); got != "RSYSLAB.COM" {
-		t.Fatalf("expected RSYSLAB.COM from explicit krb5.conf, got %q", got)
+	if got := defaultRealmFromKrb5Conf(krb5ConfPath); got != "EXAMPLE.COM" {
+		t.Fatalf("expected EXAMPLE.COM from explicit krb5.conf, got %q", got)
 	}
 	t.Setenv("KRB5_CONFIG", krb5ConfPath)
-	if got := defaultRealmFromKrb5Conf(""); got != "RSYSLAB.COM" {
-		t.Fatalf("expected RSYSLAB.COM from KRB5_CONFIG env, got %q", got)
+	if got := defaultRealmFromKrb5Conf(""); got != "EXAMPLE.COM" {
+		t.Fatalf("expected EXAMPLE.COM from KRB5_CONFIG env, got %q", got)
 	}
 	if got := defaultRealmFromKrb5Conf(filepath.Join(tmpDir, "missing_krb5.conf")); got != "" {
 		t.Fatalf("expected empty realm for missing krb5.conf, got %q", got)
 	}
 
 	t.Setenv("AD_REALM", "")
-	if got := qualifyKerberosServerSPN("HTTP/myhost", "RSYSLAB.COM", ""); got != "HTTP/myhost" {
+	if got := qualifyKerberosServerSPN("HTTP/myhost", "EXAMPLE.COM", ""); got != "HTTP/myhost" {
 		t.Fatalf("non-MSSQLSvc SPN should be unchanged, got %q", got)
 	}
-	if got := qualifyKerberosServerSPN("MSSQLSvc/t15p.rsyslab.com:1433", "RSYSLAB.COM", ""); got != "MSSQLSvc/t15p.rsyslab.com:1433" {
+	if got := qualifyKerberosServerSPN("MSSQLSvc/db1.example.com:1433", "EXAMPLE.COM", ""); got != "MSSQLSvc/db1.example.com:1433" {
 		t.Fatalf("already qualified SPN should be unchanged, got %q", got)
 	}
-	if got := qualifyKerberosServerSPN("MSSQLSvc/t15p:1433", "", krb5ConfPath); got != "MSSQLSvc/t15p.RSYSLAB.COM:1433" {
+	if got := qualifyKerberosServerSPN("MSSQLSvc/db1:1433", "", krb5ConfPath); got != "MSSQLSvc/db1.EXAMPLE.COM:1433" {
 		t.Fatalf("expected SPN qualified via krb5.conf, got %q", got)
 	}
-	if got := qualifyKerberosServerSPN("MSSQLSvc/t15p:1433", "NODOTREALM", filepath.Join(tmpDir, "none.conf")); got != "MSSQLSvc/t15p:1433" {
+	if got := qualifyKerberosServerSPN("MSSQLSvc/db1:1433", "NODOTREALM", filepath.Join(tmpDir, "none.conf")); got != "MSSQLSvc/db1:1433" {
 		t.Fatalf("expected non-FQDN realm to leave SPN unchanged, got %q", got)
 	}
 
-	t.Setenv("KRB5_PRINCIPAL", "CORP\\svc_kerb@RSYSLAB.COM")
+	t.Setenv("KRB5_PRINCIPAL", "EXAMPLE\\svc_kerb@EXAMPLE.COM")
 	if got := resolveKerberosPrincipalUser(); got != "svc_kerb" {
 		t.Fatalf("expected svc_kerb from KRB5_PRINCIPAL, got %q", got)
 	}

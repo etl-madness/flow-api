@@ -97,6 +97,17 @@ CREATE TABLE
     );
 
 CREATE TABLE
+    IF NOT EXISTS flow_api_token_state (
+        jti TEXT NOT NULL,
+        token_kind TEXT NOT NULL,
+        expires_at DATETIME NOT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (jti, token_kind)
+    );
+
+CREATE INDEX IF NOT EXISTS ix_flow_api_token_state_exp ON flow_api_token_state (expires_at);
+
+CREATE TABLE
     IF NOT EXISTS flow_api_users (
         username TEXT PRIMARY KEY,
         password_hash TEXT NOT NULL,

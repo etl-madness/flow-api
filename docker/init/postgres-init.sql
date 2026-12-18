@@ -99,6 +99,17 @@ CREATE TABLE
     );
 
 CREATE TABLE
+    IF NOT EXISTS dbo.flow_api_token_state (
+        jti VARCHAR(128) NOT NULL,
+        token_kind VARCHAR(32) NOT NULL,
+        expires_at TIMESTAMPTZ NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (jti, token_kind)
+    );
+
+CREATE INDEX IF NOT EXISTS ix_flow_api_token_state_exp ON dbo.flow_api_token_state (expires_at);
+
+CREATE TABLE
     IF NOT EXISTS dbo.flow_api_users (
         username VARCHAR(255) PRIMARY KEY,
         password_hash VARCHAR(512) NOT NULL,
