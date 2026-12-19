@@ -22,6 +22,7 @@ By default, the built-in "Web Server" template doesn't allow easy SAN control or
    * **Compatibility:** Set Certification Authority and Certificate recipient to **Windows Server 2016** (ensures SHA-256 support).
    * **Request Handling:** Ensure *Purpose* is set to **Signature and encryption**. Leave "Allow private key to be exported" unchecked—your FreeBSD servers will hold their own private keys.
    * **Subject Name:** Verify **Supply in the request** is selected so the FreeBSD CSR can specify `ui1.example.com` and `api1.example.com`.
+   * **Extensions → Application Policies:** Includes **Server Authentication (`1.3.6.1.5.5.7.3.1`)** by default. If you also want to reuse certificates issued from this template for mTLS client authentication (`FLOW_API_TLS_CLIENT_CA`), click **Edit... → Add...** and add **Client Authentication (`1.3.6.1.5.5.7.3.2`)**—otherwise `FlowAPI` will reject the cert during mTLS handshakes with `x509: certificate specifies an incompatible key usage` (or create a dedicated `FlowClientAuth` template in Phase 5).
    * **Security:** Ensure your admin account or group has **Read**, **Write**, and **Enroll** permissions.
    * Click **OK** to save the template.
    * *Verification:* `Linux-FreeBSD Flow` appears in the Certificate Templates Console list.

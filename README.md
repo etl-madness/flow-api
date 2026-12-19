@@ -1,7 +1,7 @@
 # `FlowAPI` — Orchestration, Artifact CRUD, Execution & Telemetry REST API (`v1.6.0`)
 
 > **Version:** `1.6.0` | **Core Engine:** `github.com/etl-madness/flowcore v1.6.1` | **OpenAPI 3.0.3:** `/api/v1/openapi.json` | **Swagger UI:** `/swagger/`  
-> **Companion Studio UI:** `FlowUI` | **Release Notes:** [`RELEASE_NOTES.md`](./RELEASE_NOTES.md) | **Auth Architecture:** [`docs/AUTHENTICATION_ARCHITECTURE.md`](./docs/AUTHENTICATION_ARCHITECTURE.md) | **Online Docs:** [etl-madness.github.io/flow-docs](https://etl-madness.github.io/flow-docs/)
+> **Companion Studio UI:** `FlowUI` | **Release Notes:** [`RELEASE_NOTES.md`](./RELEASE_NOTES.md) | **Auth Architecture:** [`docs/AUTHENTICATION_ARCHITECTURE.md`](./docs/AUTHENTICATION_ARCHITECTURE.md) | **Client Examples:** [`docs/API_CLIENT_EXAMPLES.md`](./docs/API_CLIENT_EXAMPLES.md) | **Online Docs:** [etl-madness.github.io/flow-docs](https://etl-madness.github.io/flow-docs/)
 
 **`FlowAPI`** is the centralized REST and Server-Sent Events (SSE) API gateway for the **ETL Madness Flow Ecosystem**. It provides database-backed artifact CRUD and file upload (`pipelines`, `options`, `configs`), reusable non-runnable templates, synchronous and live-streaming pipeline execution with per-job sandboxed workspaces, granular user/group pipeline ACLs, cryptographic utilities, zero-trust Active Directory Kerberos/mTLS authentication, and full audit/telemetry logging across **SQL Server, PostgreSQL, MySQL/MariaDB, SQLite, and Oracle**.
 

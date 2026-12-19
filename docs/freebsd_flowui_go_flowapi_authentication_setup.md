@@ -49,7 +49,11 @@ Run the following commands on your Windows Server 2019 Domain Controller / CA (r
      openssl pkcs12 -in api1.pfx -nocerts -nodes -out api1.key
      openssl pkcs12 -in api1.pfx -nokeys -out api1.crt
      ```
-   * **Client mTLS Certificate (`flowui-client.crt` / `flowui-client.key`):** Issue a certificate with Client Authentication EKU for `CN=ui1.example.com` (or reuse `ui1.crt`/`ui1.key` if your WebServer template includes both Server and Client Authentication EKUs).
+   * **Client mTLS Certificate (`flowui-client.crt` / `flowui-client.key`):** Issue a certificate with **Client Authentication (`1.3.6.1.5.5.7.3.2`)** EKU for `CN=ui1.example.com` (or reuse `ui1.crt`/`ui1.key` **only** if your WebServer template includes both Server and Client Authentication EKUs). Verify the EKU before deploying—a Server-Auth-only cert will fail with `x509: certificate specifies an incompatible key usage`:
+     ```sh
+     openssl x509 -in flowui-client.crt -noout -text | grep -A 3 "Extended Key Usage"
+     # Must include: TLS Web Client Authentication
+     ```
 
 ---
 
@@ -162,8 +166,6 @@ KRB5CCNAME="FILE:/var/run/flow-api.ccache"
 ```ini
 # Frontend HTTPS Listener
 ASPNETCORE_URLS="https://0.0.0.0:443"
-ASPNETCORE_Kestrel__Certificates__Default__Path="/usr/local/etc/flow-ui/tls/ui1.crt"
-ASPNETCORE_Kestrel__Certificates__Default__KeyPath="/usr/local/etc/flow-ui/tls/ui1.key"
 
 # Upstream FlowAPI Connection & mTLS Client Cert
 FLOW_API_URL="https://api1.example.com:8444"

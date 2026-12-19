@@ -134,6 +134,8 @@ AD_DOMAIN="CORP"
 AD_REALM="CORP.EXAMPLE.COM"
 ```
 
+> **mTLS Client Certificate EKU Requirement:** Any client certificate presented to `FlowAPI` (by `flowUI` via `FLOW_API_CLIENT_CERT_PATH` or by external clients when `FLOW_API_TLS_REQUIRE_CLIENT_CERT="true"`) **must** include Extended Key Usage **`Client Authentication` (`1.3.6.1.5.5.7.3.2`)** and `Digital Signature` Key Usage. Presenting a Server-Authentication-only certificate will fail the TLS handshake with `x509: certificate specifies an incompatible key usage`. For `curl`, C#, Go, and Python client integration examples, see [`docs/API_CLIENT_EXAMPLES.md`](./API_CLIENT_EXAMPLES.md).
+
 ### Step 3: Active Directory SPN & Service Account Setup
 
 1. **Register HTTP SPNs in Active Directory** (required for passwordless `Negotiate` / Kerberos SPNEGO):

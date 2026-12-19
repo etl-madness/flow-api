@@ -287,3 +287,8 @@ curl -s http://localhost:5180/api/v1/health
    /usr/local/bin/kvno MSSQLSvc/DB.EXAMPLE.COM:1433
    /usr/local/bin/klist -ef
    ```
+
+4. **mTLS handshake fails with `x509: certificate specifies an incompatible key usage` or `tls: client didn't provide a certificate`:**
+   - **`incompatible key usage`:** The client presented a certificate issued from a Server-Authentication-only template (missing the **Client Authentication `1.3.6.1.5.5.7.3.2`** EKU). Verify with `openssl x509 -in /path/to/client.crt -noout -text | grep -A 3 "Extended Key Usage"` (must show `TLS Web Client Authentication`), add **Client Authentication** to your Windows CA template's Application Policies (or use a dedicated `FlowClientAuth` template), and re-issue the client certificate.
+   - **`client didn't provide a certificate`:** `FLOW_API_TLS_REQUIRE_CLIENT_CERT="true"` is set on `FlowAPI`, requiring every HTTPS client (including browsers hitting `/swagger/`) to present a CA-signed client leaf cert + private key. Set `FLOW_API_TLS_REQUIRE_CLIENT_CERT="false"` if browsers/CLI clients without client certs should connect (mTLS remains enforced on `/api/v1/auth/sso-exchange` whenever `FLOW_API_TLS_CLIENT_CA` is set).
+
