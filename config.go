@@ -59,6 +59,8 @@ type ServerConfig struct {
 	TLSCRLPath               string
 	TLSRevokedSerials        []string
 	JWTSecret                string
+	JWTKeyID                 string
+	JWTSigningKeys           map[string]string
 	TokenTTL                 time.Duration
 	SSOPublicKey             string
 	SSOPublicKeys            map[string]string
@@ -316,7 +318,50 @@ func LoadStartupConfig(args []string) (*ServerConfig, error) {
 		disableAuthRateLimit = true
 	}
 
-	jwtSecret := strings.TrimSpace(os.Getenv("FLOW_API_JWT_SECRET"))
+	jwtKeyID := strings.TrimSpace(os.Getenv("FLOW_JWT_KEY_ID"))
+	if jwtKeyID == "" {
+		jwtKeyID = strings.TrimSpace(os.Getenv("FLOW_API_JWT_KEY_ID"))
+	}
+	jwtSecret := strings.TrimSpace(os.Getenv("FLOW_JWT_SIGNING_KEY"))
+	if jwtSecret == "" {
+		if jwtKeyFile := strings.TrimSpace(os.Getenv("FLOW_JWT_SIGNING_KEY_FILE")); jwtKeyFile != "" {
+			data, err := readOperatorFile(jwtKeyFile)
+			if err != nil {
+				return nil, fmt.Errorf("failed reading FLOW_JWT_SIGNING_KEY_FILE %q: %w", jwtKeyFile, err)
+			}
+			jwtSecret = strings.TrimSpace(string(data))
+		}
+	}
+	if jwtSecret == "" {
+		jwtSecret = strings.TrimSpace(os.Getenv("FLOW_API_JWT_SECRET"))
+	}
+	if jwtSecret == "" {
+		if jwtKeyFile := strings.TrimSpace(os.Getenv("FLOW_API_JWT_SECRET_FILE")); jwtKeyFile != "" {
+			data, err := readOperatorFile(jwtKeyFile)
+			if err != nil {
+				return nil, fmt.Errorf("failed reading FLOW_API_JWT_SECRET_FILE %q: %w", jwtKeyFile, err)
+			}
+			jwtSecret = strings.TrimSpace(string(data))
+		}
+	}
+	var jwtSigningKeys map[string]string
+	rawJWTKeysJSON := strings.TrimSpace(os.Getenv("FLOW_JWT_SIGNING_KEYS"))
+	if rawJWTKeysJSON == "" {
+		if jwtKeysFile := strings.TrimSpace(os.Getenv("FLOW_JWT_SIGNING_KEYS_FILE")); jwtKeysFile != "" {
+			data, err := readOperatorFile(jwtKeysFile)
+			if err != nil {
+				return nil, fmt.Errorf("failed reading FLOW_JWT_SIGNING_KEYS_FILE %q: %w", jwtKeysFile, err)
+			}
+			rawJWTKeysJSON = strings.TrimSpace(string(data))
+		}
+	}
+	if rawJWTKeysJSON != "" {
+		parsed := make(map[string]string)
+		if err := json.Unmarshal([]byte(rawJWTKeysJSON), &parsed); err != nil {
+			return nil, fmt.Errorf("invalid FLOW_JWT_SIGNING_KEYS JSON: %w", err)
+		}
+		jwtSigningKeys = parsed
+	}
 	tokenTTL := time.Hour
 	if rawTTL := strings.TrimSpace(os.Getenv("FLOW_API_TOKEN_TTL")); rawTTL != "" {
 		if dur, err := time.ParseDuration(rawTTL); err == nil && dur > 0 {
@@ -393,6 +438,8 @@ func LoadStartupConfig(args []string) (*ServerConfig, error) {
 		TLSCRLPath:               tlsCRLPath,
 		TLSRevokedSerials:        tlsRevokedSerials,
 		JWTSecret:                jwtSecret,
+		JWTKeyID:                 jwtKeyID,
+		JWTSigningKeys:           jwtSigningKeys,
 		TokenTTL:                 tokenTTL,
 		SSOPublicKey:             ssoPubKey,
 		SSOPublicKeys:            ssoPubKeys,
