@@ -16,6 +16,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -24,9 +25,12 @@ import (
 )
 
 const (
-	TokenIssuerAPI       = "FlowAPI"
-	SSOAssertionIssuer   = "flowUI"
-	SSOAssertionAudience = "FlowAPI"
+	TokenIssuerAPI        = "FlowAPI"
+	TokenAudienceAPI      = "flow-api"
+	TokenAudienceInsights = "flow-insights-api"
+	DefaultJWTKeyID       = "primary"
+	SSOAssertionIssuer    = "flowUI"
+	SSOAssertionAudience  = "FlowAPI"
 
 	AuthSourceAD    = "ad"
 	AuthSourceLocal = "local"
@@ -76,24 +80,126 @@ func generateTokenJTI() (string, error) {
 	return hex.EncodeToString(buf[:]), nil
 }
 
-func (s *APIServer) resolveJWTSecret() ([]byte, error) {
-	if s.cfg != nil && strings.TrimSpace(s.cfg.JWTSecret) != "" {
-		return []byte(strings.TrimSpace(s.cfg.JWTSecret)), nil
-	}
-	if envSec := strings.TrimSpace(os.Getenv("FLOW_API_JWT_SECRET")); envSec != "" {
-		return []byte(envSec), nil
+func (s *APIServer) resolveJWTKeyRing() (string, []byte, map[string][]byte, error) {
+	ring := make(map[string][]byte)
+
+	// 1. Key ring from config or shared FLOW_JWT_SIGNING_KEYS(_FILE)
+	if s.cfg != nil && len(s.cfg.JWTSigningKeys) > 0 {
+		for k, v := range s.cfg.JWTSigningKeys {
+			if tk, tv := strings.TrimSpace(k), strings.TrimSpace(v); tk != "" && tv != "" {
+				ring[tk] = []byte(tv)
+			}
+		}
+	} else {
+		rawKeys := strings.TrimSpace(os.Getenv("FLOW_JWT_SIGNING_KEYS"))
+		if rawKeys == "" {
+			if keysFile := strings.TrimSpace(os.Getenv("FLOW_JWT_SIGNING_KEYS_FILE")); keysFile != "" {
+				data, err := readOperatorFile(keysFile)
+				if err != nil {
+					return "", nil, nil, fmt.Errorf("failed reading FLOW_JWT_SIGNING_KEYS_FILE: %w", err)
+				}
+				rawKeys = strings.TrimSpace(string(data))
+			}
+		}
+		if rawKeys != "" {
+			parsed := make(map[string]string)
+			if err := json.Unmarshal([]byte(rawKeys), &parsed); err != nil {
+				return "", nil, nil, fmt.Errorf("invalid FLOW_JWT_SIGNING_KEYS JSON: %w", err)
+			}
+			for k, v := range parsed {
+				if tk, tv := strings.TrimSpace(k), strings.TrimSpace(v); tk != "" && tv != "" {
+					ring[tk] = []byte(tv)
+				}
+			}
+		}
 	}
 
-	s.tokenStateMu.Lock()
-	defer s.tokenStateMu.Unlock()
-	if len(s.jwtSecret) == 0 {
-		buf := make([]byte, 32)
-		if _, err := rand.Read(buf); err != nil {
-			return nil, fmt.Errorf("failed generating ephemeral JWT secret: %w", err)
-		}
-		s.jwtSecret = buf
+	// 2. Active key ID
+	activeKID := ""
+	if s.cfg != nil {
+		activeKID = strings.TrimSpace(s.cfg.JWTKeyID)
 	}
-	return s.jwtSecret, nil
+	if activeKID == "" {
+		activeKID = strings.TrimSpace(os.Getenv("FLOW_JWT_KEY_ID"))
+	}
+	if activeKID == "" {
+		activeKID = strings.TrimSpace(os.Getenv("FLOW_API_JWT_KEY_ID"))
+	}
+
+	// 3. Single signing secret from config or shared/legacy env vars
+	singleSecret := ""
+	if s.cfg != nil && strings.TrimSpace(s.cfg.JWTSecret) != "" {
+		singleSecret = strings.TrimSpace(s.cfg.JWTSecret)
+	} else if envSec := strings.TrimSpace(os.Getenv("FLOW_JWT_SIGNING_KEY")); envSec != "" {
+		singleSecret = envSec
+	} else if envFile := strings.TrimSpace(os.Getenv("FLOW_JWT_SIGNING_KEY_FILE")); envFile != "" {
+		data, err := readOperatorFile(envFile)
+		if err != nil {
+			return "", nil, nil, fmt.Errorf("failed reading FLOW_JWT_SIGNING_KEY_FILE: %w", err)
+		}
+		singleSecret = strings.TrimSpace(string(data))
+	} else if envSec := strings.TrimSpace(os.Getenv("FLOW_API_JWT_SECRET")); envSec != "" {
+		singleSecret = envSec
+	} else if envFile := strings.TrimSpace(os.Getenv("FLOW_API_JWT_SECRET_FILE")); envFile != "" {
+		data, err := readOperatorFile(envFile)
+		if err != nil {
+			return "", nil, nil, fmt.Errorf("failed reading FLOW_API_JWT_SECRET_FILE: %w", err)
+		}
+		singleSecret = strings.TrimSpace(string(data))
+	}
+
+	if singleSecret != "" {
+		kid := activeKID
+		if kid == "" {
+			kid = DefaultJWTKeyID
+		}
+		if _, exists := ring[kid]; !exists {
+			ring[kid] = []byte(singleSecret)
+		}
+		if activeKID == "" {
+			activeKID = kid
+		}
+	}
+
+	// 4. Fallback to ephemeral per-process secret if no key was configured
+	if len(ring) == 0 {
+		s.tokenStateMu.Lock()
+		if len(s.jwtSecret) == 0 {
+			buf := make([]byte, 32)
+			if _, err := rand.Read(buf); err != nil {
+				s.tokenStateMu.Unlock()
+				return "", nil, nil, fmt.Errorf("failed generating ephemeral JWT secret: %w", err)
+			}
+			s.jwtSecret = buf
+		}
+		ephemeral := s.jwtSecret
+		s.tokenStateMu.Unlock()
+		ring[DefaultJWTKeyID] = ephemeral
+		return DefaultJWTKeyID, ephemeral, ring, nil
+	}
+
+	if activeKID == "" {
+		if _, ok := ring[DefaultJWTKeyID]; ok {
+			activeKID = DefaultJWTKeyID
+		} else {
+			keys := make([]string, 0, len(ring))
+			for k := range ring {
+				keys = append(keys, k)
+			}
+			sort.Strings(keys)
+			activeKID = keys[0]
+		}
+	}
+	activeSecret, ok := ring[activeKID]
+	if !ok {
+		return "", nil, nil, fmt.Errorf("configured JWT key ID %q not found in signing key ring", activeKID)
+	}
+	return activeKID, activeSecret, ring, nil
+}
+
+func (s *APIServer) resolveJWTSecret() ([]byte, error) {
+	_, secret, _, err := s.resolveJWTKeyRing()
+	return secret, err
 }
 
 func (s *APIServer) resolveTokenTTL() time.Duration {
@@ -117,7 +223,7 @@ func (s *APIServer) IssueSessionToken(username, authSource string, groups []stri
 	if username == "" {
 		return "", time.Time{}, errors.New("cannot issue session token for empty username")
 	}
-	secret, err := s.resolveJWTSecret()
+	activeKID, secret, _, err := s.resolveJWTKeyRing()
 	if err != nil {
 		return "", time.Time{}, err
 	}
@@ -133,6 +239,7 @@ func (s *APIServer) IssueSessionToken(username, authSource string, groups []stri
 		Groups:     groups,
 		RegisteredClaims: jwt.RegisteredClaims{
 			Issuer:    TokenIssuerAPI,
+			Audience:  jwt.ClaimStrings{TokenAudienceAPI, TokenAudienceInsights},
 			Subject:   username,
 			ID:        jti,
 			IssuedAt:  jwt.NewNumericDate(now),
@@ -142,6 +249,9 @@ func (s *APIServer) IssueSessionToken(username, authSource string, groups []stri
 	}
 
 	tok := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+	if activeKID != "" {
+		tok.Header["kid"] = activeKID
+	}
 	signed, err := tok.SignedString(secret)
 	if err != nil {
 		return "", time.Time{}, fmt.Errorf("failed signing session token: %w", err)
@@ -161,7 +271,7 @@ func (s *APIServer) VerifySessionToken(rawToken string) (*SessionClaims, error) 
 	if rawToken == "" {
 		return nil, errors.New("empty bearer token")
 	}
-	secret, err := s.resolveJWTSecret()
+	_, activeSecret, keyRing, err := s.resolveJWTKeyRing()
 	if err != nil {
 		return nil, err
 	}
@@ -174,7 +284,13 @@ func (s *APIServer) VerifySessionToken(rawToken string) (*SessionClaims, error) 
 		jwt.WithLeeway(ssoClockSkewLeeway),
 	)
 	tok, err := parser.ParseWithClaims(rawToken, &claims, func(t *jwt.Token) (any, error) {
-		return secret, nil
+		if kid, _ := t.Header["kid"].(string); strings.TrimSpace(kid) != "" {
+			if k, ok := keyRing[strings.TrimSpace(kid)]; ok {
+				return k, nil
+			}
+			return nil, fmt.Errorf("unknown JWT key ID %q", kid)
+		}
+		return activeSecret, nil
 	})
 	if err != nil || tok == nil || !tok.Valid {
 		if err != nil {

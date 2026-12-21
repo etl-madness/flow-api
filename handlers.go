@@ -67,6 +67,7 @@ func (s *APIServer) Handler() http.Handler {
 	// Authentication, AD Login, SSO Assertion Exchange & Session Inspection
 	mux.HandleFunc("/api/v1/auth/login", s.handleAuthLogin)
 	mux.HandleFunc("/api/v1/auth/sso-exchange", s.handleAuthSSOExchange)
+	mux.HandleFunc("/api/v1/auth/refresh", s.handleAuthRefresh)
 	mux.HandleFunc("/api/v1/auth/me", s.RequireAuth(s.handleAuthMe))
 	mux.HandleFunc("/api/v1/auth/logout", s.handleAuthLogout)
 

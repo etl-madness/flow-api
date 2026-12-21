@@ -589,3 +589,78 @@ func (s *APIServer) handleAuthLogout(w http.ResponseWriter, r *http.Request) {
 		"status": "logged_out",
 	})
 }
+
+func (s *APIServer) handleAuthRefresh(w http.ResponseWriter, r *http.Request) {
+	start := time.Now().UTC()
+	if r.Method != http.MethodPost {
+		writeJSONError(w, http.StatusMethodNotAllowed, errMsgMethodNotAllowed)
+		return
+	}
+
+	authHeader := strings.TrimSpace(r.Header.Get("Authorization"))
+	if len(authHeader) <= 7 || !strings.EqualFold(authHeader[:7], "Bearer ") {
+		w.Header().Add("WWW-Authenticate", `Bearer realm="FlowAPI"`)
+		writeJSONError(w, http.StatusUnauthorized, "Bearer token required for refresh")
+		return
+	}
+
+	rawJWT := strings.TrimSpace(authHeader[7:])
+	claims, err := s.VerifySessionToken(rawJWT)
+	if err != nil {
+		w.Header().Add("WWW-Authenticate", `Bearer realm="FlowAPI"`)
+		writeJSONError(w, http.StatusUnauthorized, fmt.Sprintf("Invalid or expired bearer token: %v", err))
+		return
+	}
+
+	username := strings.TrimSpace(claims.Subject)
+	var authedUser *APIUser
+	if claims.AuthSource == AuthSourceLocal {
+		u, lookupErr := s.LookupLocalUserRecord(r.Context(), username)
+		if lookupErr != nil || u == nil || !u.IsActive {
+			writeJSONError(w, http.StatusUnauthorized, "Account is disabled or no longer exists")
+			return
+		}
+		authedUser = u
+	} else {
+		adGroups, grpErr := s.ResolveADGroupsForSession(r.Context(), username, claims.Groups)
+		if grpErr != nil {
+			writeJSONError(w, http.StatusUnauthorized, fmt.Sprintf("Failed resolving AD groups: %v", grpErr))
+			return
+		}
+		u, winErr := s.AuthenticateWindowsIdentity(r.Context(), username, adGroups)
+		if winErr != nil || u == nil {
+			writeJSONError(w, http.StatusUnauthorized, fmt.Sprintf("Account is no longer authorized: %v", winErr))
+			return
+		}
+		authedUser = u
+	}
+
+	token, exp, err := s.IssueSessionToken(authedUser.Username, claims.AuthSource, authedUser.Groups)
+	if err != nil {
+		writeJSONError(w, http.StatusInternalServerError, fmt.Sprintf("Failed issuing refreshed token: %v", err))
+		return
+	}
+
+	s.logAPIEvent(r.Context(), APIAuditEvent{
+		OccurredAt: start,
+		EventType:  "auth.refresh",
+		HTTPMethod: r.Method,
+		Path:       r.URL.Path,
+		AuthUser:   authedUser.Username,
+		RemoteAddr: r.RemoteAddr,
+		StatusCode: http.StatusOK,
+		Status:     auditStatusSuccess,
+		DurationMs: time.Since(start).Milliseconds(),
+	})
+
+	writeJSON(w, http.StatusOK, authTokenResponse{
+		Status:          "ok",
+		Token:           token,
+		TokenType:       "Bearer",
+		ExpiresAt:       exp,
+		AuthenticatedAs: authedUser.Username,
+		Permission:      authedUser.Permission,
+		Groups:          authedUser.Groups,
+		AuthSource:      claims.AuthSource,
+	})
+}
